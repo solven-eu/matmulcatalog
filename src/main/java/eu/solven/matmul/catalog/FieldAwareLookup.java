@@ -435,6 +435,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// ref, never claimed for the bare formula.)
 			return List.of("Q", "R", "C");
 		}
+		java.util.Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
+		if (pin.isPresent()) {
+			return pin.get().fields(); // pinned external file: its class, verified at import
+		}
 		if (ref.contains("naive")) {
 			return List.of("F2", "F3", "Z", "Q", "R", "C"); // elementary products — integer
 		}
@@ -660,6 +664,11 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// as the SELF-SHAPE naive exemption in RecursiveMaterialiser).
 		if (ref.contains("naive")) {
 			return Optional.of(Field.Z);
+		}
+		// Pinned external file: its coefficient class is part of the ref (verified at import).
+		Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
+		if (pin.isPresent()) {
+			return Optional.of(pin.get().cls().equals("Q") ? Field.Q : Field.Z);
 		}
 		// Shape ref: resolve to a file via the catalog lookup by shape.
 		Matcher m = LEAF_SHAPE_REF.matcher(ref);

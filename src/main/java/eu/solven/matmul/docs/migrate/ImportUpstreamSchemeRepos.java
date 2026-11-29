@@ -28,6 +28,8 @@ import eu.solven.matmul.catalog.MatrixJsonFormatter;
 import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.docs.migrate.UpstreamSchemeRepos.UpstreamSchemeRepo;
 import eu.solven.matmul.io.RankRowSchemeJson;
+import eu.solven.matmul.io.UpstreamPin;
+import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.verifiers.Verifier;
 
 import lombok.extern.slf4j.Slf4j;
@@ -93,6 +95,9 @@ public final class ImportUpstreamSchemeRepos {
 		int maxDim = intArg(args, "--max-dim", 32);
 		int limit = intArg(args, "--limit", 0);
 		boolean dryRun = List.of(args).contains("--dry-run");
+		// Above a repository's explicit-import cap: pin (commit + sha256) instead of committing
+		// matrices — the catalog gets a stub on an Upstream(...) atom (UpstreamPin).
+		boolean pinLarge = List.of(args).contains("--pin-large");
 		String only = null;
 		for (String a : args) if (a.startsWith("--repo=")) only = a.substring("--repo=".length());
 
@@ -106,7 +111,12 @@ public final class ImportUpstreamSchemeRepos {
 		for (UpstreamSchemeRepo repo : only == null ? UpstreamSchemeRepos.ALL : List.of(UpstreamSchemeRepos.byKey(only))) {
 			log.info("=== {} ({}) ===", repo.key(), repo.repo());
 			List<String> paths = new ArrayList<>();
-			for (JsonNode t : MAPPER.readTree(ImportPerminovSchemes.fetch(repo.treeUrl())).get("tree")) {
+			// --pin-large lists the tree AT the commit it pins, so a path never names a file
+			// that changed between the listing and the download.
+			String commit = pinLarge ? headCommit(repo) : null;
+			String tree = commit == null ? repo.treeUrl()
+					: "https://api.github.com/repos/" + repo.repo() + "/git/trees/" + commit + "?recursive=1";
+			for (JsonNode t : MAPPER.readTree(ImportPerminovSchemes.fetch(tree)).get("tree")) {
 				paths.add(t.path("path").asString());
 			}
 			List<Candidate> todo = plan(repo, paths, have, slpHave, minDim, maxDim);
@@ -122,6 +132,20 @@ public final class ImportUpstreamSchemeRepos {
 				log.warn("[layout] no file under {} matches {} — the upstream layout changed; this importer is blind "
 						+ "until the registry pattern is updated", repo.repo(), repo.name());
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
+			}
+			if (pinLarge) {
+				List<Candidate> large = planLarge(repo, paths, have, maxDim);
+				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
+						commit);
+				if (dryRun) {
+					large.forEach(c -> log.info("[dry-run] {} would pin {}@{}", repo.key(), c.path(), commit));
+					continue;
+				}
+				if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
+				int[] counts = pinAll(repo, commit, large, have, lookup, limit);
+				totalWrote += counts[0];
+				totalFail += counts[1];
+				continue;
 			}
 			if (todo.isEmpty()) continue;
 			if (dryRun) {
@@ -279,6 +303,115 @@ public final class ImportUpstreamSchemeRepos {
 			out.add(c);
 		}
 		return out;
+	}
+
+	/** Candidates above the repository's explicit-import cap, within {@code maxDim}, not held. */
+	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
+			int maxDim) {
+		List<Candidate> out = new ArrayList<>();
+		for (String path : upstreamPaths) {
+			Candidate c = repo.parse(path).orElse(null);
+			if (c == null || c.reduced()) continue;
+			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
+			if (maxd <= repo.explicitMaxDim() || maxd > maxDim) continue;
+			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) continue;
+			out.add(c);
+		}
+		return out;
+	}
+
+	/** The commit the repository's branch points at now. */
+	static String headCommit(UpstreamSchemeRepo repo) throws IOException, InterruptedException {
+		String sha = MAPPER.readTree(ImportPerminovSchemes.fetch(
+				"https://api.github.com/repos/" + repo.repo() + "/commits/" + repo.branch())).path("sha").asString("");
+		if (!sha.matches("[0-9a-f]{40}")) throw new IOException("cannot resolve " + repo.repo() + "@" + repo.branch());
+		return sha;
+	}
+
+	/**
+	 * Gate each large candidate exactly like an explicit import, then write a <b>stub</b> whose
+	 * lineage is the pinned {@link UpstreamPin} atom — the matrices stay upstream (and in the
+	 * {@code solven-eu} mirror fork). Returns {@code {written, failed}}.
+	 */
+	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, Set<String> have,
+			FieldAwareLookup lookup, int limit) throws IOException, InterruptedException {
+		int wrote = 0, fail = 0, already = 0;
+		long t0 = System.nanoTime();
+		String rawAtCommit = "https://raw.githubusercontent.com/" + repo.repo() + "/" + commit + "/";
+		for (Candidate c : todo) {
+			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
+				already++;
+				continue;
+			}
+			try {
+				byte[] raw = download(rawAtCommit + c.path(), false);
+				String sha = UpstreamPin.sha256(raw);
+				NonCubicBilinearAlgorithm alg = UpstreamPin.decode(raw, c.path());
+				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "")
+						.equals(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), ""))) {
+					log.warn("[SKIP] {} content ⟨{},{},{}⟩ r{} != filename", c.path(), alg.n, alg.m, alg.p, alg.r);
+					fail++;
+					continue;
+				}
+				ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(alg, lookup);
+				if (!g.passed()) {
+					log.warn("[FAIL] {} did not pass the gate (exact={}, spot-check={})", c.path(), g.exactSymbolic(),
+							g.spotCheck());
+					fail++;
+					continue;
+				}
+				String cls = g.ternary() ? KnownSchemeKeys.ZT : g.integer() ? KnownSchemeKeys.Z : KnownSchemeKeys.Q;
+				UpstreamPin pin = new UpstreamPin(repo.repo(), cls, commit, c.path(), sha);
+				// Seed the cache: the replay checks below (and the next sweep) need no second download.
+				Files.createDirectories(UpstreamPin.cacheDir());
+				Files.write(UpstreamPin.cacheDir().resolve(sha), raw);
+				// A stub claims what its lineage proves (the PR field check): the verified fields
+				// of these bytes, capped by what the atom's class proves as a formula leaf.
+				List<String> fields = new ArrayList<>(g.fields());
+				fields.retainAll(pin.fields());
+				int maxd = Math.max(alg.n, Math.max(alg.m, alg.p));
+				Path dir = KNOWN.resolve("section" + maxd);
+				Files.createDirectories(dir);
+				File out = dir.resolve(SchemeIO.canonicalName(alg, repo.note())).toFile();
+				if (out.isFile()) {
+					already++;
+					continue;
+				}
+				SchemeIO.writeStub(alg, out, new Lineage.Atom(pin.ref()), fields);
+				ImportContributedSchemes.Options o = options(repo, g);
+				Map<String, Object> meta = new LinkedHashMap<>();
+				meta.put("fields", fields);
+				meta.put("commutative", false);
+				if (g.integer()) meta.put("zt", g.ternary()); // a stub has no coefficients to judge
+				meta.put("source", o.source());
+				meta.put("year", o.year());
+				meta.put("source_paper_url", o.sourceUrl());
+				meta.put("source_scheme_url", pin.blobUrl());
+				meta.put("original_source_path", c.path());
+				meta.put("upstream_mirror", "https://github.com/" + pin.mirror());
+				meta.put("discovery", o.discovery());
+				meta.put("discovery_note", o.discoveryNote());
+				meta.put("verified", true);
+				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
+						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
+				meta.put("notes", "Held upstream, not here: above the repository's explicit-import cap of "
+						+ repo.explicitMaxDim() + ". The lineage atom pins commit " + commit + " and the sha256 of the"
+						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
+						+ " other bytes. " + repo.citation() + ".");
+				SchemeIO.addFields(out, meta, /* apply */ true);
+				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, cls);
+				wrote++;
+				log.info("[progress] {} {}/{} pinned — {} r={} {} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
+						todo.size(), out.getName(), alg.r, cls, g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
+			} catch (RuntimeException | IOException e) {
+				log.warn("[ERR] {}: {}", c.path(), e.toString());
+				fail++;
+			}
+			if (limit > 0 && wrote >= limit) break;
+		}
+		log.info("{}: {} pinned, {} already held, {} failed ({}ms)", repo.key(), wrote, already, fail,
+				(System.nanoTime() - t0) / 1_000_000L);
+		return new int[] { wrote, fail };
 	}
 
 	/**
