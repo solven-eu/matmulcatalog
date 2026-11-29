@@ -2626,3 +2626,47 @@ Sedoglavic 0; Perminov Q/Z 0). Open:
 - Sidebottom's PLinOpt programs (⟨3,3,3⟩:23 with 55 additions, ⟨4,4,4⟩:48 with 201
   operations, ⟨4,4,4⟩:47 over F₂ with 166 XORs) and Canli's intermediate schemes are not imported.
 - `discovery` TBD on the 22 Sidebottom and 80 Stapleton files.
+
+## 2026-11-28/29 — Large schemes held upstream (pinned stubs); He's 48 ⟨17..30⟩ records; two silent verifier refusals
+
+**Claim.** The 292 open `base-candidate` rows of the 2026-11-26 scan are schemes above dimension
+16 that Sidebottom and He publish but this repository cannot hold explicitly (several GB as
+canonical JSON). They are now held as **stubs on a pinned external atom**
+`Upstream(repo,class,commit,path,sha256)` (`io.UpstreamPin`, ~4 KB each), replayed on demand from
+the origin or our `solven-eu` mirror fork. **He 2026: all 48 `schemes_large/` files pinned at
+`heht24-cyber/fmm-oblique-records@8822c8e8`** (192 KB in the repo; 12 MB of cached bytes), 47 of
+them below the catalog's previous rank over Q (e.g. ⟨20,21,22⟩ 4897 vs 5035, ⟨21,21,22⟩ 4991 vs
+5095, ⟨18,19,20⟩ 3772 vs 3878). Every rank is an upper bound; `discovery` stays TBD.
+
+**Repro.**
+```bash
+M="mvn -q -ntp exec:java -Dexec.mainClass="
+$M eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos -Dexec.args="--repo=he-oblique --pin-large"
+scripts/sync-upstream-mirrors.sh     # tags pin-<sha12> on solven-eu/fmm-oblique-records, checks reachability
+```
+
+**Breakdown.**
+1. *Durability.* Pin = commit + sha256 of the raw file (a branch name would follow force-pushes).
+   Copies: origin at the commit; fork `solven-eu/<name>` holding a `pin-<sha12>` tag on it (the
+   only write — fork branches are never synced); Software Heritage save requested per new pin.
+   The 3-hourly sync pins up to 3 new large schemes per run and tags/checks every pin
+   (`MIRROR_TOKEN` secret needed for the tags; without it the job only checks).
+2. *Silent refusal #1 — fraction recovery.* The exact gate reads coefficients as doubles and
+   recovers fractions with `SymbolicVerifier.fractionOf`, whose window stopped at denominators
+   of 10⁶ and whose 1e-12 float window accepted wrong convergents for order-1 values
+   (2125597/3226944 → 447082/678731). 9 of He's `_Q` files (denominators up to 102 760 448)
+   failed `exact` while passing the spot-check. Fix: `fractionOfExactDouble` — continued fraction
+   of the double's exact binary value, accepting only a convergent that rounds back to the same
+   double, with the magnitude-dependent uniqueness cap `q < 1/√ulp(v)`; run before the float
+   loop (noisy composed doubles still reach it unchanged). `TestFractionOfLargeDenominators`.
+3. *Silent refusal #2 — spot-check tolerance.* `passesRandomMatmulSpotCheck` used an absolute ε
+   (~10⁻⁶ here); with coefficients up to ~10³ and heavy cancellation, correct schemes exceeded
+   it under both output conventions, so `RankRowSchemeJson` refused 5 files as "not a scheme we
+   can read". Fix: ε + 10⁻¹²·‖Σₖ|Wₖ·αₖβₖ|‖ (scale of the summed terms). `TestSpotCheckScale`.
+   Both refusals were fail-safe (never a wrong scheme accepted) but silent: the sync logged a
+   WARN per file and moved on.
+
+**Status.** He done. Open: Sidebottom's 1007 large files (279 strict rows) — same command with
+`--repo=sidebottom`, a long run (ranks up to ~12 000 at dimension 32; not started); a
+`MIRROR_TOKEN` secret for CI tagging; the scan should now show He's 47 rows closed once the
+manifest is regenerated.
