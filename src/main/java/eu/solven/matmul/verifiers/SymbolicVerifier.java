@@ -333,6 +333,14 @@ public final class SymbolicVerifier {
 	 * failed the exact gate on every sync (2026-09-30). Sound either way: the
 	 * BigInteger identity is checked on the recovered fractions, so a wrong recovery
 	 * can only make an exact scheme FAIL, never make a wrong one pass.
+	 *
+	 * <p>Between the scan and the float loop, {@link #fractionOfExactDouble}: the fraction
+	 * (den ≤ {@link #exactDoubleDenCap}) whose correctly rounded double IS {@code v}. It must come before the float
+	 * loop, whose 1e-12 window otherwise accepts a wrong convergent first (2026-11-29: He's
+	 * 2125597/3226944 read as 447082/678731, so two valid ⟨17..20⟩ records failed the exact
+	 * gate). It returns nothing for a noisy double (a product of doubles during composition):
+	 * after a good approximation h/k the next convergent's denominator is ~1/(k·noise), above the cap,
+	 * so those still reach the float loop exactly as before.</p>
 	 */
 	static long[] fractionOf(double v) {
 		if (v == 0.0) return new long[] { 0, 1 };
@@ -342,6 +350,8 @@ public final class SymbolicVerifier {
 				return new long[] { Math.round(scaled), d };
 			}
 		}
+		long[] exact = fractionOfExactDouble(v);
+		if (exact != null) return exact;
 		final long denCap = 1_000_000L;
 		final double tol = 1e-12;
 		double x = Math.abs(v);
@@ -362,6 +372,63 @@ public final class SymbolicVerifier {
 			double rem = frac - a;
 			if (rem < 1e-15) return null;
 			frac = 1.0 / rem;
+		}
+		return null;
+	}
+
+	/** Hard ceiling on what {@link #fractionOfExactDouble} recovers, whatever the magnitude. */
+	static final long EXACT_DOUBLE_DEN_CAP = 1L << 40;
+
+	/**
+	 * Largest denominator a double of this magnitude identifies uniquely: {@code q < 1/√ulp(v)}.
+	 * Then {@code |v − p/q| ≤ ulp/2 < 1/(2q²)} (Legendre: {@code p/q} is a convergent), and an
+	 * earlier convergent {@code p'/q'} differs from it by {@code ≥ 1/(q·q') > 1/q² > ulp}, so it
+	 * cannot round to {@code v}. ~6·10⁷ at |v| ≈ 1, ~10¹⁰ at |v| ≈ 10⁻⁵ (He's ⟨18..19,20⟩
+	 * records use denominators up to 102 760 448 on coefficients down to ~0.13).
+	 */
+	static long exactDoubleDenCap(double v) {
+		double cap = Math.floor(1.0 / Math.sqrt(Math.ulp(Math.abs(v)))) - 1; // strict
+		return cap >= EXACT_DOUBLE_DEN_CAP ? EXACT_DOUBLE_DEN_CAP : (long) cap;
+	}
+
+	/**
+	 * The fraction {@code p/q} ({@code q ≤} {@link #exactDoubleDenCap}) whose correctly
+	 * rounded double is exactly {@code v}, or
+	 * {@code null}. The continued fraction is expanded on the double's exact binary value in
+	 * integer arithmetic (the float loop above loses its digits on long expansions).
+	 *
+	 * <p>Why it is the right fraction: a parser that reads {@code "p/q"} stores the nearest
+	 * double, so {@code |v − p/q| ≤ ulp/2}, far below {@code 1/(2q²)} — by Legendre's theorem
+	 * {@code p/q} is a convergent of {@code v}; any earlier convergent has a smaller
+	 * denominator and differs from {@code p/q} by at least {@code 1/(q·q') ≫ ulp}, so it cannot
+	 * round to {@code v}. Found 2026-11-28: He's {@code _Q} records (denominators like
+	 * 1 075 648 = 2⁶·7⁵) were refused by the exact gate although his CRT certificate and our
+	 * spot-check both pass. Sound regardless: the identity is checked on the recovered
+	 * fractions, so a wrong recovery can only make an exact scheme fail.</p>
+	 */
+	static long[] fractionOfExactDouble(double v) {
+		if (v == 0.0 || Double.isNaN(v) || Double.isInfinite(v)) return null;
+		java.math.BigDecimal exact = new java.math.BigDecimal(Math.abs(v)); // exact binary value
+		BigInteger num = exact.unscaledValue();
+		BigInteger den = BigInteger.TEN.pow(Math.max(0, exact.scale()));
+		if (exact.scale() < 0) {
+			num = num.multiply(BigInteger.TEN.pow(-exact.scale()));
+		}
+		BigInteger hPrev = BigInteger.ZERO, h = BigInteger.ONE, kPrev = BigInteger.ONE, k = BigInteger.ZERO;
+		BigInteger cap = BigInteger.valueOf(exactDoubleDenCap(v));
+		while (den.signum() != 0) {
+			BigInteger[] qr = num.divideAndRemainder(den);
+			BigInteger hNext = qr[0].multiply(h).add(hPrev), kNext = qr[0].multiply(k).add(kPrev);
+			if (kNext.compareTo(cap) > 0 || hNext.bitLength() > 53) return null; // both exact doubles: the division then rounds correctly
+			hPrev = h;
+			h = hNext;
+			kPrev = k;
+			k = kNext;
+			if ((double) h.longValue() / (double) k.longValue() == Math.abs(v)) {
+				return new long[] { v < 0 ? -h.longValue() : h.longValue(), k.longValue() };
+			}
+			num = den;
+			den = qr[1];
 		}
 		return null;
 	}
