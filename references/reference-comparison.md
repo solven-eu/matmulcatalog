@@ -4,19 +4,20 @@ Field-clean (non-commutative, char-0), 3-catalog comparison. Computed by
 `GenerateCatalogManifest` (per-scheme `external_best_*` / `solven_discovery`);
 this report aggregates `docs/catalog.json`. Supersedes `tools/compare_fmm_lille.py`.
 
-**Formats compared:** 5440  —  tie 4180, better 1245, worse 15
+**Formats compared:** 5440  —  tie 4177, better 1244, worse 19
 
 ## Classification × max-dim band
 
 | classification | ≤16 | 17–32 | >32 | total |
 |---|--:|--:|--:|--:|
-| discovery (better than both) | 0 | 1245 | 0 | 1245 |
-| tie: matches-cited | 324 | 70 | 0 | 394 |
-| tie: derived-match (reproduced computed) | 315 | 3185 | 0 | 3500 |
+| discovery (better than both) | 0 | 1244 | 0 | 1244 |
+| tie: matches-cited | 323 | 70 | 0 | 393 |
+| tie: derived-match (reproduced computed) | 315 | 3183 | 0 | 3498 |
 | tie: import-of-computed (derive!) | 40 | 246 | 0 | 286 |
-| worse: derivation-target (uncited) | 1 | 14 | 0 | 15 |
+| worse: import-gap (cited) | 1 | 1 | 0 | 2 |
+| worse: derivation-target (uncited) | 1 | 16 | 0 | 17 |
 
-## Discoveries (better than BOTH catalogs) — 1245, provisional
+## Discoveries (better than BOTH catalogs) — 1244, provisional
 
 Dropped automatically when a future FMM/Perminov sync publishes an equal/better rank.
 
@@ -208,12 +209,11 @@ Dropped automatically when a future FMM/Perminov sync publishes an equal/better 
 - 13x13x20 ours=2099 ext=2109 (fmm-lille)
 - 13x13x21 ours=2196 ext=2211 (fmm-lille)
 - 13x13x30 ours=3068 ext=3094 (fmm-lille)
-- 13x14x17 ours=1923 ext=1924 (fmm-lille)
 - 13x14x24 ours=2610 ext=2612 (fmm-lille)
 - 13x14x26 ours=2879 ext=2880 (fmm-lille)
 - 13x14x27 ours=2987 ext=2994 (fmm-lille)
 - 13x14x28 ours=3074 ext=3076 (fmm-lille)
-- 13x14x30 ours=3280 ext=3288 (fmm-lille)
+- 13x14x30 ours=3280 ext=3286 (fmm-lille)
 - 13x14x32 ours=3515 ext=3519 (fmm-lille)
 - 13x15x17 ours=2037 ext=2041 (fmm-lille)
 - 13x15x18 ours=2090 ext=2112 (perminov-serendipitous)
