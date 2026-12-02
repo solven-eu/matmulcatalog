@@ -3,20 +3,31 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 19** (import/derive targets)
-- we tie or beat FMM: 5407
+- **FMM strictly better than us: 30** (import/derive targets)
+- we tie or beat FMM: 5396
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 19 FMM-better gaps by FMM provenance
-- with a published REFERENCE (real import/cite targets): **2**
+### split of the 30 FMM-better gaps by FMM provenance
+- with a published REFERENCE (real import/cite targets): **13**
 - NO reference = FMM-derived composition (re-derivable by us): **17**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
 | shape | FMM | ours | gap | reference |
 | --- | ---: | ---: | ---: | --- |
+| ⟨8,11,17⟩ | 961 | 976 | 15 | Sidebottom:2026aa |
+| ⟨6,14,17⟩ | 914 | 926 | 12 | Sidebottom:2026aa |
+| ⟨8,12,17⟩ | 1024 | 1035 | 11 | Sidebottom:2026aa |
+| ⟨6,11,17⟩ | 717 | 727 | 10 | Sidebottom:2026aa |
+| ⟨6,13,17⟩ | 850 | 860 | 10 | Sidebottom:2026aa |
+| ⟨7,14,17⟩ | 1094 | 1102 | 8 | Sidebottom:2026aa |
+| ⟨6,16,17⟩ | 1041 | 1048 | 7 | Sidebottom:2026aa |
+| ⟨6,10,17⟩ | 653 | 658 | 5 | Sidebottom:2026aa |
+| ⟨7,10,17⟩ | 788 | 792 | 4 | Sidebottom:2026aa |
 | ⟨4,14,17⟩ | 642 | 645 | 3 | Sidebottom:2026aa |
+| ⟨8,10,17⟩ | 880 | 882 | 2 | Sidebottom:2026aa |
+| ⟨6,15,17⟩ | 979 | 980 | 1 | Sidebottom:2026aa |
 | ⟨13,14,15⟩ | 1643 | 1644 | 1 | Sidebottom:2026aa |
 
 ## (B) FMM-better with NO reference — FMM-derived, re-derivable by us (sorted by gap)
