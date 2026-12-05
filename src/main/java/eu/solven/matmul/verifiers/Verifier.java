@@ -578,6 +578,9 @@ public class Verifier {
 	 *                or use the default in {@link #passesRandomMatmulSpotCheck}
 	 * @return true iff every trial's residual is below {@code epsilon}
 	 */
+	/** Rounding allowance per unit of summed-term magnitude (~10⁴ ulps: generous for depth and rank). */
+	static final double SPOT_CHECK_RELATIVE = 1e-12;
+
 	public static boolean passesRandomMatmulSpotCheck(NonCubicBilinearAlgorithm alg,
 			int samples, double epsilon) {
 		java.util.Random rng = new java.util.Random(0xC0DE);
@@ -601,21 +604,32 @@ public class Verifier {
 
 			// C[i·p+l] = Σ_k W[:,k]·γ_k — sparse AXPY accumulation.
 			double[] cAlgo = new double[n * p];
+			// Σ_k |W[c,k]·γ_k|: the magnitude of what is summed into each entry, i.e. the scale
+			// of its rounding error. A correct scheme with large coefficients and heavy
+			// cancellation (He 2026's ⟨19,19,20⟩:3854, coefficients up to ~10³) exceeds the
+			// absolute ε below under BOTH output conventions, so RankRowSchemeJson could not
+			// read it (2026-11-29). A wrong scheme is off by O(1) in some entry, so the
+			// scale-relative allowance below only admits it if that entry's terms reach ~10¹².
+			double[] termScale = new double[n * p];
 			for (int k = 0; k < r; k++) {
-				W.axpyColumn(k, alpha[k] * beta[k], cAlgo);
+				double g = alpha[k] * beta[k];
+				W.axpyColumn(k, g, cAlgo);
+				double ag = Math.abs(g);
+				W.forEachInColumn(k, (row, val) -> termScale[row] += Math.abs(val) * ag);
 			}
 
 			// Naive matmul C[i,l] = Σ_j A[i,j] · B[j,l].
-			double sumSq = 0;
+			double sumSq = 0, scaleSq = 0;
 			for (int i = 0; i < n; i++) {
 				for (int l = 0; l < p; l++) {
 					double c = 0;
 					for (int j = 0; j < m; j++) c += aFlat[i * m + j] * bFlat[j * p + l];
 					double diff = cAlgo[i * p + l] - c;
 					sumSq += diff * diff;
+					scaleSq += termScale[i * p + l] * termScale[i * p + l];
 				}
 			}
-			if (Math.sqrt(sumSq) > epsilon) return false;
+			if (Math.sqrt(sumSq) > epsilon + SPOT_CHECK_RELATIVE * Math.sqrt(scaleSq)) return false;
 		}
 		return true;
 	}

@@ -75,6 +75,21 @@ full sequence, the sources table and the "it silently broke before"
 guards are in `research/RESYNC_PLAYBOOK.md`; run it rather than
 re-deriving the steps.
 
+**Large schemes stay upstream, pinned (2026-11).** A scheme above its
+repository's `explicitMaxDim` (Sidebottom's and He's ⟨17..32⟩ files: GBs as
+canonical JSON) is never committed here. `ImportUpstreamSchemeRepos --pin-large`
+gates it exactly like an explicit import, then writes a stub whose lineage is
+`Upstream(repo=…,class=ZT|Z|Q,commit=<40 hex>,path=…,sha256=<64 hex>)`
+(`eu.solven.matmul.io.UpstreamPin`). Never pin a branch name. Replay reads the
+local cache (`~/.cache/matmulcatalog/upstream`, keyed by sha256), then the origin
+at that commit, then our fork `solven-eu/<name>` at that commit, and refuses
+other bytes. The forks are mirrors, not scan sources: keep scanning the origin.
+`scripts/sync-upstream-mirrors.sh` (3-hourly) only tags: every pinned commit gets
+`pin-<sha12>` on the fork (branches are never synced) so it stays reachable; it requests Software Heritage
+archival on a new pin, and fails loudly if a pin is reachable nowhere. A new
+large-scheme source = a registry entry with `explicitMaxDim` + a `solven-eu`
+fork of it.
+
 ## Distinguish discoveries from re-discoveries
 
 A scheme imported under a given source (e.g. `alphatensor-Z_*`) is
