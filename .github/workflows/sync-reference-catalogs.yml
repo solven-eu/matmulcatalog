@@ -111,6 +111,32 @@ jobs:
             -Dexec.args="--download --execute" \
             || echo "LITA archive import failed (GitHub API / rate-limit); keeping existing archives"
 
+      # Schemes above a repository's explicit-import cap (Sidebottom's and He's 17..32 files)
+      # are never committed: gated exactly like explicit imports, then registered as stubs on a
+      # pinned Upstream(repo,class,commit,path,sha256) atom (eu.solven.matmul.io.UpstreamPin).
+      # The gate is heavy at these sizes, so a few per run; the backlog drains over runs.
+      - name: Pin new large upstream schemes (stubs, matrices stay upstream)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAVEN_OPTS: -Xmx6g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/
+        run: |
+          mvn -B -ntp -q exec:java \
+            -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos \
+            -Dexec.args="--pin-large --limit=3" \
+            || echo "large-scheme pinning failed (GitHub API / heap); retried next run"
+
+      # The pins' second copy: tag every pinned commit pin-<sha12> on its solven-eu fork (the
+      # only write; fork branches are never synced), archive new versions at Software
+      # Heritage, and fail loudly if a pinned commit is reachable nowhere. MIRROR_TOKEN: a token
+      # with contents:write on the forks (GITHUB_TOKEN cannot write to other repositories);
+      # without it this only checks.
+      - name: Tag pinned commits on the mirror forks + check every pin is reachable
+        continue-on-error: true   # a lost pin is annotated as an error, but must not block the sync's commit
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/sync-upstream-mirrors.sh
+
       # Regenerate when schemes changed — counting BOTH modified-tracked AND untracked-new
       # files. `git diff --quiet` alone misses brand-new files, so an import that adds ONLY
       # new schemes (no modifications) silently skipped this and committed a STALE
