@@ -262,6 +262,21 @@ They go through `ImportContributedSchemes --meta=references/contributions/<x>.me
 `discovery: "TBD"` until a human audits them against the source's own table
 (`RestampContributedProvenance`).
 
+## Licence
+
+- **Code** (Java, the catalog page's JS/HTML/CSS, scripts, workflows): [MIT](LICENSE).
+- **Our data and documentation** (schemes this project builds, lineage stubs, `docs/catalog.json`
+  and the other generated files, the prose): [CC BY 4.0](LICENSE-DATA). Credit
+  "matmulcatalog (Benoit Chatain Lacelle and contributors)" with a link to this repository, and
+  cite the paper when relevant.
+- **Imported schemes keep their upstream licence.** Each file names its origin (`source`,
+  `source_scheme_url`), and [REFERENCES.md](REFERENCES.md) gives each source's citation and
+  licence. Pinned stubs (`Upstream(...)`) contain no third-party coefficients.
+- The **paper** ([arXiv:2606.13408](https://arxiv.org/abs/2606.13408), `paper/`) is CC BY-NC-SA 4.0.
+
+The scope of each licence is in [NOTICE](NOTICE). Contributions (issues, pull requests) are
+accepted under the same terms: code under MIT, schemes and data under CC BY 4.0.
+
 ## Status
 
 - **2,353 verified scheme files** spanning sections 2 → 16.
