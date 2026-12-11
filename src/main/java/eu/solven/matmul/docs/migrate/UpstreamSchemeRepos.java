@@ -52,9 +52,26 @@ public final class UpstreamSchemeRepos {
 	 *                 {@code references/catalogs/upstream-repo-ranks.json}, read by the upstream
 	 *                 scan): the repositories that set it publish hundreds of rational schemes of
 	 *                 rank 2000–12000 whose canonical JSON runs to tens of MB each
+	 * @param index    repo-relative path of the repository's {@code matmulcatalog-index/1} file
+	 *                 ({@link eu.solven.matmul.io.SchemeRepositoryIndex}, CONTRIBUTING.md), or null when
+	 *                 it publishes none. When set, the index adds the files it lists to what
+	 *                 {@code name} matches, its published hashes are checked, its licence decides
+	 *                 copy-vs-pin, and its provenance is stamped per scheme
 	 */
 	public record UpstreamSchemeRepo(String key, String repo, String branch, Pattern name, String note, String source,
-			int year, String citation, int slpGroup, boolean rankRows, int explicitMaxDim) {
+			int year, String citation, int slpGroup, boolean rankRows, int explicitMaxDim, String index) {
+
+		/** A repository without an index file. */
+		public UpstreamSchemeRepo(String key, String repo, String branch, Pattern name, String note, String source,
+				int year, String citation, int slpGroup, boolean rankRows, int explicitMaxDim) {
+			this(key, repo, branch, name, note, source, year, citation, slpGroup, rankRows, explicitMaxDim, null);
+		}
+
+		/** The same repository, reading its index file at {@code path}. */
+		public UpstreamSchemeRepo withIndex(String path) {
+			return new UpstreamSchemeRepo(key, repo, branch, name, note, source, year, citation, slpGroup, rankRows,
+					explicitMaxDim, path);
+		}
 
 		/** A Perminov-layout repository, imported explicitly at every dimension. */
 		public UpstreamSchemeRepo(String key, String repo, String branch, Pattern name, String note, String source,
@@ -74,6 +91,29 @@ public final class UpstreamSchemeRepos {
 
 		public String rawBase() {
 			return "https://raw.githubusercontent.com/" + repo + "/" + branch + "/";
+		}
+
+		/** The scheme candidate a path stands for: the index entry when the index lists it, else the pattern. */
+		public Optional<ImportUpstreamSchemeRepos.Candidate> parse(String path,
+				eu.solven.matmul.io.SchemeRepositoryIndex idx) {
+			if (idx != null) {
+				var e = idx.entry(path);
+				if (e.isPresent()) {
+					var x = e.get();
+					boolean reduced = parse(path).map(ImportUpstreamSchemeRepos.Candidate::reduced).orElse(false);
+					return Optional.of(new ImportUpstreamSchemeRepos.Candidate(path, x.n(), x.m(), x.p(), x.rank(),
+							KnownSchemeKeys.classOfTag(x.cls()), reduced));
+				}
+			}
+			return parse(path);
+		}
+
+		/**
+		 * The explicit-import cap in force: the registry's, except that an index declaring no
+		 * licence forces pin-only (0) - we never copy the coefficients of an unlicensed repository.
+		 */
+		public int explicitMaxDim(eu.solven.matmul.io.SchemeRepositoryIndex idx) {
+			return idx != null && !idx.licensed() ? 0 : explicitMaxDim;
 		}
 
 		public String blobBase() {
@@ -198,8 +238,26 @@ public final class UpstreamSchemeRepos {
 					+ "attribution (README)",
 			0, true, Integer.MAX_VALUE);
 
+	/**
+	 * ZortexHQ's certificates — REFERENCES [98], issue #31 (KwunHei Tsang). 499 files
+	 * {@code schemes_all_438/RECORD_{shape}_m{rank}_{ZT|Z|Q}.json.gz} (438 primary records + 61
+	 * ternary variants), dense rank rows with {@code w} column-major. Built by uneven block
+	 * substitution of known schemes (e.g. a ⟨3,4,6⟩:54 outer scheme), without a published
+	 * replayable history. The repository carries <b>no licence file</b>, so nothing is copied:
+	 * {@code explicitMaxDim = 0} makes every file a pinned stub ({@code --pin-large}), the bytes
+	 * staying upstream and on the solven-eu fork.
+	 */
+	public static final UpstreamSchemeRepo ZORTEX = new UpstreamSchemeRepo("zortex",
+			"ZortexHQ/fast-matrix-multiplication-certificates", "main",
+			Pattern.compile("^schemes_all_438/RECORD_(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json\\.gz$"), "zortex_2026",
+			"Zortex 2026", 2026,
+			"ZortexHQ (KwunHei Tsang), Matrix multiplication with certificates, "
+					+ "github.com/ZortexHQ/fast-matrix-multiplication-certificates — no licence file; referenced by "
+					+ "pinned commit, not redistributed",
+			0, true, 0);
+
 	public static final List<UpstreamSchemeRepo> ALL = List.of(WITTEVEEN, CLOUDROOM, MIZOPL, SIDEBOTTOM, HE_OBLIQUE,
-			CANLI, STAPLETON, SHUKLA);
+			CANLI, STAPLETON, SHUKLA, ZORTEX);
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()
