@@ -50,10 +50,16 @@ public final class UpstreamRepoRanks {
 
 	/** Lowest rank per sorted shape among the paths the repository's pattern names. */
 	public static RepoRanks of(UpstreamSchemeRepo repo, List<String> upstreamPaths) {
+		return of(repo, upstreamPaths, repo::parse);
+	}
+
+	/** {@link #of(UpstreamSchemeRepo, List)} reading paths with {@code parser} (pattern and/or index). */
+	public static RepoRanks of(UpstreamSchemeRepo repo, List<String> upstreamPaths,
+			java.util.function.Function<String, java.util.Optional<Candidate>> parser) {
 		Map<CanonicalShape, Integer> ranks = new TreeMap<>(ORDER);
 		Map<CanonicalShape, String> paths = new TreeMap<>(ORDER);
 		for (String path : upstreamPaths) {
-			Candidate c = repo.parse(path).orElse(null);
+			Candidate c = parser.apply(path).orElse(null);
 			if (c == null) continue;
 			CanonicalShape sh = Shape.of(c.n(), c.m(), c.p()).canonical();
 			Integer held = ranks.get(sh);
@@ -70,8 +76,15 @@ public final class UpstreamRepoRanks {
 
 	/** Replace the entries of the listed repositories in {@code file}, keeping the others. */
 	public static void merge(Path file, Map<UpstreamSchemeRepo, List<String>> listings) throws IOException {
+		merge(file, listings, Map.of());
+	}
+
+	/** {@link #merge(Path, Map)} with a per-repository path parser (falls back to the registry pattern). */
+	public static void merge(Path file, Map<UpstreamSchemeRepo, List<String>> listings,
+			Map<UpstreamSchemeRepo, java.util.function.Function<String, java.util.Optional<Candidate>>> parsers)
+			throws IOException {
 		Map<String, RepoRanks> all = new TreeMap<>(read(file));
-		listings.forEach((repo, paths) -> all.put(repo.key(), of(repo, paths)));
+		listings.forEach((repo, paths) -> all.put(repo.key(), of(repo, paths, parsers.getOrDefault(repo, repo::parse))));
 		ObjectNode root = MAPPER.createObjectNode();
 		root.put("generated_by", ImportUpstreamSchemeRepos.class.getName());
 		root.put("note", "Lowest rank per format (sorted shape) that each UpstreamSchemeRepos repository publishes, read"

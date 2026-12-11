@@ -262,6 +262,10 @@ They go through `ImportContributedSchemes --meta=references/contributions/<x>.me
 `discovery: "TBD"` until a human audits them against the source's own table
 (`RestampContributedProvenance`).
 
+**Publishing a repository of schemes** (rather than one issue) is the scalable route: we wire it
+into the 3-hourly sync. How to do it, the file layouts and the index file: [CONTRIBUTING.md](CONTRIBUTING.md). What we expect from it (layout, naming, licence, append-only history)
+and how we reference it (pinned commits, `solven-eu` mirror forks): [references/EXTERNAL_SCHEME_REPOSITORIES.md](references/EXTERNAL_SCHEME_REPOSITORIES.md).
+
 ## Licence
 
 - **Code** (Java, the catalog page's JS/HTML/CSS, scripts, workflows): [MIT](LICENSE).

@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.Optional;
 import java.util.zip.GZIPInputStream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
@@ -28,6 +30,7 @@ import eu.solven.matmul.catalog.MatrixJsonFormatter;
 import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.docs.migrate.UpstreamSchemeRepos.UpstreamSchemeRepo;
 import eu.solven.matmul.io.RankRowSchemeJson;
+import eu.solven.matmul.io.SchemeRepositoryIndex;
 import eu.solven.matmul.io.UpstreamPin;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.verifiers.Verifier;
@@ -108,6 +111,7 @@ public final class ImportUpstreamSchemeRepos {
 		FieldAwareLookup lookup = null;
 		int totalWrote = 0, totalFail = 0;
 		Map<UpstreamSchemeRepo, List<String>> digest = new LinkedHashMap<>();
+		Map<UpstreamSchemeRepo, Function<String, Optional<Candidate>>> parsers = new LinkedHashMap<>();
 		for (UpstreamSchemeRepo repo : only == null ? UpstreamSchemeRepos.ALL : List.of(UpstreamSchemeRepos.byKey(only))) {
 			log.info("=== {} ({}) ===", repo.key(), repo.repo());
 			List<String> paths = new ArrayList<>();
@@ -119,12 +123,22 @@ public final class ImportUpstreamSchemeRepos {
 			for (JsonNode t : MAPPER.readTree(ImportPerminovSchemes.fetch(tree)).get("tree")) {
 				paths.add(t.path("path").asString());
 			}
-			List<Candidate> todo = plan(repo, paths, have, slpHave, minDim, maxDim);
-			long upstream = paths.stream().filter(p -> repo.parse(p).isPresent()).count();
-			long listedOnly = paths.stream().map(repo::parse).flatMap(java.util.Optional::stream)
-					.filter(c -> Math.max(c.n(), Math.max(c.m(), c.p())) > repo.explicitMaxDim()).count();
+			String ref = commit != null ? commit : repo.branch();
+			String indexUrl = repo.index() == null ? null
+					: "https://raw.githubusercontent.com/" + repo.repo() + "/" + ref + "/" + repo.index();
+			SchemeRepositoryIndex idx = loadIndex(repo, indexUrl, paths);
+			Function<String, Optional<Candidate>> parser = p -> repo.parse(p, idx);
+			int cap = repo.explicitMaxDim(idx);
+			if (cap != repo.explicitMaxDim()) {
+				log.warn("{}: the index declares no licence - pinned only, no coefficient is copied", repo.key());
+			}
+			parsers.put(repo, parser);
+			List<Candidate> todo = plan(parser, cap, repo.source(), paths, have, slpHave, minDim, maxDim);
+			long upstream = paths.stream().filter(p -> parser.apply(p).isPresent()).count();
+			long listedOnly = paths.stream().map(parser).flatMap(Optional::stream)
+					.filter(c -> Math.max(c.n(), Math.max(c.m(), c.p())) > cap).count();
 			log.info("{}: {} upstream schemes, {} not held yet{}", repo.key(), upstream, todo.size(), listedOnly == 0 ? ""
-					: ", " + listedOnly + " above the explicit-import cap of " + repo.explicitMaxDim()
+					: ", " + listedOnly + " above the explicit-import cap of " + cap
 							+ " (listed in " + UpstreamRepoRanks.FILE + ", not imported)");
 			digest.put(repo, paths);
 			if (upstream == 0) {
@@ -134,7 +148,7 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = planLarge(repo, paths, have, maxDim);
+				List<Candidate> large = planLarge(parser, cap, paths, have, maxDim);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
 						commit);
 				if (dryRun) {
@@ -142,7 +156,7 @@ public final class ImportUpstreamSchemeRepos {
 					continue;
 				}
 				if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
-				int[] counts = pinAll(repo, commit, large, have, lookup, limit);
+				int[] counts = pinAll(repo, commit, large, have, lookup, limit, idx, indexUrl);
 				totalWrote += counts[0];
 				totalFail += counts[1];
 				continue;
@@ -154,21 +168,22 @@ public final class ImportUpstreamSchemeRepos {
 				continue;
 			}
 			if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
-			int[] counts = importAll(repo, todo, have, slpHave, lookup, limit);
+			int[] counts = importAll(repo, todo, have, slpHave, lookup, limit, idx, indexUrl);
 			totalWrote += counts[0];
 			totalFail += counts[1];
 		}
 		if (!dryRun) {
 			// What every repository publishes, at every dimension - the scan's view of the
 			// schemes above an explicit-import cap, which nothing else in the catalog records.
-			UpstreamRepoRanks.merge(UpstreamRepoRanks.FILE, digest);
+			UpstreamRepoRanks.merge(UpstreamRepoRanks.FILE, digest, parsers);
 		}
 		log.info("ImportUpstreamSchemeRepos: {} imported, {} failed. Next: GenerateCatalogManifest.", totalWrote, totalFail);
 	}
 
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
 	static int[] importAll(UpstreamSchemeRepo repo, List<Candidate> todo, Set<String> have,
-			Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit) throws IOException, InterruptedException {
+			Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx,
+			String indexUrl) throws IOException, InterruptedException {
 		int wrote = 0, attached = 0, kept = 0, fail = 0, already = 0;
 		long t0 = System.nanoTime();
 		for (Candidate c : todo) {
@@ -180,7 +195,11 @@ public final class ImportUpstreamSchemeRepos {
 			}
 			Path tmp = Files.createTempFile(repo.key() + "-", ".json");
 			try {
-				Files.write(tmp, download(repo.rawBase() + c.path(), c.path().endsWith(".gz")));
+				byte[] raw = download(repo.rawBase() + c.path(), false);
+				byte[] json = c.path().endsWith(".gz") ? gunzip(raw) : raw;
+				SchemeRepositoryIndex.Entry entry = idx == null ? null : idx.entry(c.path()).orElse(null);
+				if (entry != null) SchemeRepositoryIndex.checkBytes(entry, raw, json);
+				Files.write(tmp, json);
 				// A rank-row repository may still publish some files in Perminov's dense layout
 				// (Sidebottom: schemes/ is dense, large/ and products/ are rank rows) - the file's
 				// own structure decides, and the exact gate below refuses a misread either way.
@@ -249,6 +268,7 @@ public final class ImportUpstreamSchemeRepos {
 				Map<String, Object> provenance = new LinkedHashMap<>();
 				provenance.put("original_source_path", c.path());
 				provenance.put("source_scheme_url", repo.blobBase() + c.path());
+				if (entry != null) provenance.putAll(entry.stamp(idx, indexUrl));
 				SchemeIO.addFields(out, provenance, /* apply */ true);
 				if (program != null) {
 					attachProgram(out, alg, program, programMethod(repo), repo.source());
@@ -288,15 +308,21 @@ public final class ImportUpstreamSchemeRepos {
 	 */
 	public static List<Candidate> plan(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
 			Map<String, Set<String>> slpHave, int minDim, int maxDim) {
+		return plan(repo::parse, repo.explicitMaxDim(), repo.source(), upstreamPaths, have, slpHave, minDim, maxDim);
+	}
+
+	/** {@link #plan} with an explicit path parser (pattern and/or index) and explicit-import cap. */
+	public static List<Candidate> plan(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, Map<String, Set<String>> slpHave, int minDim, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
-			Candidate c = repo.parse(path).orElse(null);
+			Candidate c = parser.apply(path).orElse(null);
 			if (c == null) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
-			if (maxd < minDim || maxd > maxDim || maxd > repo.explicitMaxDim()) continue;
+			if (maxd < minDim || maxd > maxDim || maxd > cap) continue;
 			if (c.reduced()) {
 				Set<String> sources = slpHave.get(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), c.cls()));
-				if (sources != null && sources.contains(repo.source())) continue;
+				if (sources != null && sources.contains(source)) continue;
 			} else if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
 				continue;
 			}
@@ -308,16 +334,49 @@ public final class ImportUpstreamSchemeRepos {
 	/** Candidates above the repository's explicit-import cap, within {@code maxDim}, not held. */
 	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
 			int maxDim) {
+		return planLarge(repo::parse, repo.explicitMaxDim(), upstreamPaths, have, maxDim);
+	}
+
+	/** {@link #planLarge} with an explicit path parser (pattern and/or index) and explicit-import cap. */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap,
+			List<String> upstreamPaths, Set<String> have, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
-			Candidate c = repo.parse(path).orElse(null);
+			Candidate c = parser.apply(path).orElse(null);
 			if (c == null || c.reduced()) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
-			if (maxd <= repo.explicitMaxDim() || maxd > maxDim) continue;
+			if (maxd <= cap || maxd > maxDim) continue;
 			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) continue;
 			out.add(c);
 		}
 		return out;
+	}
+
+	/**
+	 * The repository's index at {@code url}, or null when it has none. A broken index is reported
+	 * (and the pattern alone is used) rather than read as "nothing new": the annotation surfaces it
+	 * in the sync job. Paths the index lists but the tree lacks are reported too.
+	 */
+	static SchemeRepositoryIndex loadIndex(UpstreamSchemeRepo repo, String url, List<String> paths)
+			throws InterruptedException {
+		if (url == null) return null;
+		try {
+			SchemeRepositoryIndex idx = SchemeRepositoryIndex.parse(MAPPER.readTree(download(url, false)));
+			Set<String> listed = new java.util.HashSet<>(paths);
+			List<String> missing = idx.schemes().keySet().stream().filter(p -> !listed.contains(p)).toList();
+			if (!missing.isEmpty()) {
+				log.warn("{}: the index lists {} file(s) absent from the tree, e.g. {}", repo.key(), missing.size(),
+						missing.get(0));
+				System.out.println("::warning title=" + repo.repo() + " index::" + missing.size()
+						+ " listed file(s) absent from the repository");
+			}
+			log.info("{}: index {} — {} schemes, licence {}", repo.key(), url, idx.schemes().size(), idx.licence());
+			return idx;
+		} catch (IOException | RuntimeException e) {
+			log.warn("{}: unreadable index {}: {} — using the path pattern only", repo.key(), url, e.getMessage());
+			System.out.println("::warning title=" + repo.repo() + " index unreadable::" + e.getMessage());
+			return null;
+		}
 	}
 
 	/** The commit the repository's branch points at now. */
@@ -334,7 +393,8 @@ public final class ImportUpstreamSchemeRepos {
 	 * {@code solven-eu} mirror fork). Returns {@code {written, failed}}.
 	 */
 	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, Set<String> have,
-			FieldAwareLookup lookup, int limit) throws IOException, InterruptedException {
+			FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl)
+			throws IOException, InterruptedException {
 		int wrote = 0, fail = 0, already = 0;
 		long t0 = System.nanoTime();
 		String rawAtCommit = "https://raw.githubusercontent.com/" + repo.repo() + "/" + commit + "/";
@@ -345,6 +405,10 @@ public final class ImportUpstreamSchemeRepos {
 			}
 			try {
 				byte[] raw = download(rawAtCommit + c.path(), false);
+				SchemeRepositoryIndex.Entry entry = idx == null ? null : idx.entry(c.path()).orElse(null);
+				if (entry != null) {
+					SchemeRepositoryIndex.checkBytes(entry, raw, c.path().endsWith(".gz") ? gunzip(raw) : raw);
+				}
 				String sha = UpstreamPin.sha256(raw);
 				NonCubicBilinearAlgorithm alg = UpstreamPin.decode(raw, c.path());
 				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "")
@@ -395,9 +459,10 @@ public final class ImportUpstreamSchemeRepos {
 				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
 						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
 				meta.put("notes", "Held upstream, not here: above the repository's explicit-import cap of "
-						+ repo.explicitMaxDim() + ". The lineage atom pins commit " + commit + " and the sha256 of the"
+						+ repo.explicitMaxDim(idx) + ". The lineage atom pins commit " + commit + " and the sha256 of the"
 						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
 						+ " other bytes. " + repo.citation() + ".");
+				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
 				SchemeIO.addFields(out, meta, /* apply */ true);
 				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, cls);
 				wrote++;

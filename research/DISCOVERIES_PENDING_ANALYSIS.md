@@ -7,6 +7,64 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-11 — issues #31–#58: which outer bases win, and three tricks our engine lacks (NEXT STEP, not started)
+
+**Claim.** The 28 intake issues of 2026-12-08..11 come from three authors. Two of them
+(Zortex #31, Aviv Orly #32–#56 and #58) are **our own uneven block recombination**,
+run over outer bases our default pool does not offer and followed by saving steps we do
+not run. The third (kjhq #57) is a flip-graph walk on Sidebottom's schemes. Every one of
+their records is a record our closure *could* reach. Which ones it misses tells us what the
+pool and the engine lack.
+
+**Outer bases that produced records.** From Aviv's `r02..r10/PROVENANCE.tsv` (1 237 rows,
+`aviv-stack/matmul-explicit-schemes`); the orbit is merged by hand:
+
+| outer base | rows | in our default pool? |
+|---|---:|---|
+| ⟨2,4,4⟩:26 | 226 | yes (root base since issue #8) |
+| **⟨3,4,6⟩:54** (all orientations: 68+50+29) | **147** | **no**: dim 6 > `maxBaseDim` 5, offered only via `ProvenOuterBases` |
+| ⟨2,5,6⟩:47 / ⟨2,6,5⟩ | 61 | no (dim 6) |
+| ⟨2,3,3⟩:15 / ⟨3,3,2⟩ | 70 | yes |
+| ⟨2,4,5⟩:32 / ⟨2,5,4⟩ | 63 | yes |
+| ⟨2,2,2⟩:7 (Strassen orbit, 2-way uneven cuts) | 41 | yes |
+| ⟨2,3,4⟩:20 (Perminov's serendipitous base) | 39 | check: `cubicOnly=false` pools only |
+| ⟨2,5,5⟩:40, ⟨3,4,5⟩:47 | 38 | yes |
+| **⟨4,4,10⟩:115** | 12 | **no** (dim 10) |
+| ⟨3,7,5⟩:79 | 7 | no (dim 7) |
+
+Zortex #31 names ⟨3,4,6⟩:54 too (⟨16,18,19⟩=3144 over ⟨4,3,6⟩ with blocks
+(4,4,4,4)×(6,6,6)×(4,3,3,3,3,3)).
+
+**Saving steps after assembly** (529 of Aviv's rows carry one):
+1. *Structurally zero products* (193 rows): a product whose U or V reads only padded zeros,
+   possibly **after an invertible change of basis**, is dropped. We drop the trivial case
+   only, if at all; to be checked.
+2. *Merging products that share a factor* (385 rows): the serendipitous mechanism applied
+   **after** assembly, on the term list, not only at the outer-base level as our bud
+   product does.
+3. *Products vanishing on restriction* (12 rows): products that become zero after projecting
+   a padded scheme back to the target format.
+4. *Hopcroft–Kerr pair packing* for ⟨2,m,n⟩ (405 rows, #56/#58): thin tiles of public
+   ⟨2,m',n'⟩ schemes laid along shared lines, with changes of basis chosen so tiles share
+   anchor products, which are counted once; plus an integer variant that replaces each crossed
+   pair by three integer products. This is a construction family of its own.
+5. *Flip-graph walk on large schemes* (#57): our `search/flip/FlipGraphWalk` exists but was
+   never run on Sidebottom's ⟨≥17⟩ schemes; kjhq takes 1–10 products off 25 of them over Q.
+
+**Next steps, in order.**
+- Reproduce one record per mechanism with our engine. The first is ⟨16,18,19⟩=3144: offer
+  ⟨3,4,6⟩:54 as a root base (`--base=`) and compare with 3204. Any miss becomes a guard
+  test (`TestSweepSpotsSota` style, `≤`).
+- Admit ⟨3,4,6⟩:54, ⟨2,5,6⟩:47 and ⟨4,4,10⟩:115 to the default pool, or raise `maxBaseDim`
+  for non-cubic bases. Then re-sweep the stubs standing on those shapes (cf. issue #8).
+- Implement saving steps 1–3 as a post-assembly pass on materialised schemes, gated exactly.
+- Run the flip walk on the pinned Sidebottom / He schemes.
+
+**Data intake (done separately).** Zortex is wired as `UpstreamSchemeRepos.ZORTEX`, pinned
+only because the repository has no licence. Aviv's repository is CC BY 4.0 (sparse catalog
+JSON, `r*/orly_2026-*.json`) and kjhq's is Apache-2.0 (`schemes/*_m*_Q.json.gz`). Both can
+be wired the same way.
+
 ## 2026-11-02 — issue #20 (mizopl / we*star): ZT records, addition-reduced programs, and additions as a first-class axis
 
 **Source:** `github.com/mizopl/we-star` (`solutions/fast-matrix-multiplication/`, MIT), issue #20,
