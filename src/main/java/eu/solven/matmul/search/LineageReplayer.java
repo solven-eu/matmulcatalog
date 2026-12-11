@@ -549,7 +549,8 @@ public final class LineageReplayer {
 	 */
 	public static boolean isParametricRef(String ref) {
 		return DIS09_LEMMA4.matcher(ref).matches() || TA_LITA.matcher(ref).matches()
-				|| TA_LITA_NPZ.matcher(ref).matches() || TA_SZ.matcher(ref).matches();
+				|| TA_LITA_NPZ.matcher(ref).matches() || TA_SZ.matcher(ref).matches()
+				|| eu.solven.matmul.io.UpstreamPin.isRef(ref);
 	}
 
 	private NonCubicBilinearAlgorithm resolveParametric(String ref) {
@@ -572,6 +573,16 @@ public final class LineageReplayer {
 		if (sz.matches()) {
 			return eu.solven.matmul.papers.schwartzzwecher2025.TaNew25Construction
 					.build(Integer.parseInt(sz.group(1)));
+		}
+		// A scheme held in an external repository, pinned by commit + sha256 (too large to
+		// commit here); fetched on demand from the origin or our solven-eu mirror fork.
+		java.util.Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
+		if (pin.isPresent()) {
+			try {
+				return pin.get().build();
+			} catch (java.io.IOException e) {
+				throw new IllegalStateException(e.getMessage(), e);
+			}
 		}
 		return null;
 	}
