@@ -1,0 +1,57 @@
+name: Wire a scheme repository
+description: Ask the catalog to follow your repository of matrix multiplication schemes (see CONTRIBUTING.md).
+title: "Wire repository: <owner/name>"
+labels: ["upstream-repository"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please read [CONTRIBUTING.md](https://github.com/solven-eu/matmulcatalog/blob/master/CONTRIBUTING.md) first: file naming, layouts, the index file and licences.
+  - type: input
+    id: repo
+    attributes:
+      label: Repository URL
+      placeholder: https://github.com/owner/name
+    validations:
+      required: true
+  - type: input
+    id: index
+    attributes:
+      label: Index file URL, at a commit (matmulcatalog-index/1)
+      description: Optional, but recommended. Without one, give the path pattern of your scheme files below.
+      placeholder: https://github.com/owner/name/blob/<commit>/matmulcatalog-index.json
+  - type: input
+    id: pattern
+    attributes:
+      label: Path pattern of the scheme files
+      placeholder: schemes/{n}x{m}x{p}_m{rank}_{ZT|Z|Q}.json.gz
+  - type: dropdown
+    id: layout
+    attributes:
+      label: File layout
+      options:
+        - dense rows (Perminov)
+        - sparse rank rows ([position, coefficient] or {index, value})
+        - this catalog's sparse form (u_sparse {"i", "c"})
+        - other (describe below)
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence (SPDX id, or "none")
+      placeholder: CC-BY-4.0
+    validations:
+      required: true
+  - type: textarea
+    id: citation
+    attributes:
+      label: How to cite you
+      description: Authors, title, year, paper or DOI if any.
+    validations:
+      required: true
+  - type: textarea
+    id: construction
+    attributes:
+      label: How the schemes are built
+      description: Search method, or composition of which published schemes (outer schemes, block sizes, inputs). This lets us credit the underlying work and reproduce your records.

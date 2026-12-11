@@ -89,6 +89,9 @@ other bytes. The forks are mirrors, not scan sources: keep scanning the origin.
 archival on a new pin, and fails loudly if a pin is reachable nowhere. A new
 large-scheme source = a registry entry with `explicitMaxDim` + a `solven-eu`
 fork of it.
+A repository **without a licence** is pinned only (`explicitMaxDim = 0`): we
+never copy its coefficients. Design, force-push/deletion handling, licence policy:
+`references/EXTERNAL_SCHEME_REPOSITORIES.md`.
 
 ## Distinguish discoveries from re-discoveries
 
