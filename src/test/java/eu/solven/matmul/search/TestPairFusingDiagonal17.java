@@ -46,16 +46,16 @@ public class TestPairFusingDiagonal17 {
 		List<BlockSplitSearch.NamedBase> pool = new ArrayList<>();
 
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		pool.add(new BlockSplitSearch.NamedBase("Strassen ⟨2,2,2⟩=7", strassen));
 
 		NonCubicBilinearAlgorithm laderman = NonCubicBilinearAlgorithm.fromCubic(Laderman23.get());
 		pool.add(new BlockSplitSearch.NamedBase("Laderman ⟨3,3,3⟩=23", laderman));
 
 		tryAdd(pool, "AT-Z ⟨2,2,3⟩=11",
-				"src/main/resources/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json");
+				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json");
 		tryAdd(pool, "AT-Z ⟨2,3,3⟩=15",
-				"src/main/resources/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json");
+				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json");
 
 		pool.add(new BlockSplitSearch.NamedBase("mul211 ⟨2,1,1⟩=2", AxisSplitBases.mul211()));
 		pool.add(new BlockSplitSearch.NamedBase("mul121 ⟨1,2,1⟩=2", AxisSplitBases.mul121()));
@@ -161,7 +161,7 @@ public class TestPairFusingDiagonal17 {
 		System.out.println();
 		System.out.println("=== Other ⟨2,2,2⟩=7 schemes on [9,8]³ ===");
 		String[] variants = {
-				"src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
+				"src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
 		};
 		for (String pth : variants) {
 			File f = new File(pth);

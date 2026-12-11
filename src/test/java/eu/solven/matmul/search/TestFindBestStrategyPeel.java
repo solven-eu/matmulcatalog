@@ -35,7 +35,7 @@ class TestFindBestStrategyPeel {
 		// Strassen-only pool — otherwise Laderman ⟨3,3,3⟩=23 in the
 		// default pool would dominate by direct allocation (1,1,1)³.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		List<BlockSplitSearch.NamedBase> simplePool =
 				List.of(new BlockSplitSearch.NamedBase("Strassen ⟨2,2,2⟩=7", strassen, null));
 

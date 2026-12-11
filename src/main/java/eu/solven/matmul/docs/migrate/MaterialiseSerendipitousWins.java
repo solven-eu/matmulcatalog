@@ -60,7 +60,7 @@ public final class MaterialiseSerendipitousWins {
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		List<BlockSplitSearch.NamedBase> pool = BlockSplitSearch.defaultPool();
 		RecursiveClosureSota sota = new RecursiveClosureSota(lookup, pool, true, true);
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		// writeRoot=root, writeNewSchemes=true, balancedOnly=false, improveExisting=true, deriveBest=false.
 		RecursiveMaterialiser mat =
 				new RecursiveMaterialiser(lookup, pool, sota, root, true, false, true, false);

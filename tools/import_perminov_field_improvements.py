@@ -31,7 +31,7 @@ import urllib.request
 
 STATUS_URL = "https://raw.githubusercontent.com/dronperminov/FastMatrixMultiplication/master/schemes/status.json"
 LOCAL_STATUS = "/tmp/perminov_status.json"
-SCHEMES_ROOT = "src/main/resources/schemes"
+SCHEMES_ROOT = "src/main/resources/catalog/schemes"
 
 
 def load_status(force_refresh: bool = False):
@@ -140,7 +140,7 @@ def main() -> int:
             # regex `_(\d+)x(\d+)x(\d+)_r(\d+)` matching. Perminov upstream uses
             # `_m{rank}_` ("m" for the number of multiplications); we rename on
             # download so future re-scans correctly detect this scheme as present.
-            out = f"src/main/resources/schemes/section{sec}/perminov-{args.field}_{shape_str}_r{per_field}_{args.field}.json"
+            out = f"src/main/resources/catalog/schemes/section{sec}/perminov-{args.field}_{shape_str}_r{per_field}_{args.field}.json"
             try:
                 urllib.request.urlretrieve(url, out)
                 print(f"  wrote {out}")

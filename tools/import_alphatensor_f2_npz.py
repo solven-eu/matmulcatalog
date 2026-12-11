@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 
-SCHEMES_ROOT = Path("src/main/resources/schemes")
+SCHEMES_ROOT = Path("src/main/resources/catalog/schemes")
 NPZ_PATH = "/tmp/at_f2.npz"
 
 

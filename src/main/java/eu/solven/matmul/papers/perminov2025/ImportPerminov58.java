@@ -140,7 +140,7 @@ public final class ImportPerminov58 {
 			throw new IllegalStateException("reconstructed scheme does not compute matmul — check SLP transcription");
 		}
 
-		File dir = new File("src/main/resources/schemes/known/section3");
+		File dir = new File("src/main/resources/catalog/schemes/known/section3");
 		File f = new File(dir, SchemeIO.canonicalName(alg, "perminov_2025"));
 		SchemeIO.write(alg, f);
 

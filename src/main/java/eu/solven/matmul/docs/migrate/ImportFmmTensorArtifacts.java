@@ -49,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class ImportFmmTensorArtifacts {
 	private ImportFmmTensorArtifacts() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	static final String NOTE = "fmm_lille";
 	static final String SOURCE = "FMM-Lille";
 

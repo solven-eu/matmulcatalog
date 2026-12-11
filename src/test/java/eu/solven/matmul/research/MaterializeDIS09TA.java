@@ -39,7 +39,7 @@ public final class MaterializeDIS09TA {
 
 	private static final int MIN_N = 4;
 	private static final int MAX_N = 32;
-	private static final String SCHEMES_DIR = "src/main/resources/schemes";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes";
 
 	public static void main(String[] args) throws Exception {
 		int wrote = 0, skipped = 0, failed = 0;

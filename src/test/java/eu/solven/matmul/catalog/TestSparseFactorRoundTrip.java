@@ -24,7 +24,7 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
 public class TestSparseFactorRoundTrip {
 
 	private static final Path LEGACY =
-			Path.of("src/main/resources/schemes/known/section4/4x4x4-r48-dumas_pernet_sedoglavic_2025-929db4e.json");
+			Path.of("src/main/resources/catalog/schemes/known/section4/4x4x4-r48-dumas_pernet_sedoglavic_2025-929db4e.json");
 
 	@Test
 	public void roundTripLegacyToNew() throws IOException {
@@ -67,7 +67,7 @@ public class TestSparseFactorRoundTrip {
 	@Test
 	public void pair_list_sparse_rows_read_as_the_same_scheme_and_unknown_rows_are_refused() throws Exception {
 		NonCubicBilinearAlgorithm strassen = eu.solven.matmul.catalog.SchemeIO.readBilinear(new java.io.File(
-				"src/main/resources/schemes/known/section2/2x2x2-r7-perminov_cr15_cn24_ZT_reduced-e498eb7.json"));
+				"src/main/resources/catalog/schemes/known/section2/2x2x2-r7-perminov_cr15_cn24_ZT_reduced-e498eb7.json"));
 		tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
 		tools.jackson.databind.node.ObjectNode root = mapper.createObjectNode();
 		root.putArray("n").add(strassen.n).add(strassen.m).add(strassen.p);

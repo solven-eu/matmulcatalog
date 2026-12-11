@@ -29,7 +29,7 @@ public class TestCommutativeRecombination {
 	@Test
 	public void scan_commutative_cubic_via_strassen_recombine() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		CommutativeBounds cmt = new CommutativeBounds();
 		Recombination.SotaResolver sota = cmt.asSotaResolver();
 

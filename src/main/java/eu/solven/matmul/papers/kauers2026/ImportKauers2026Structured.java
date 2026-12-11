@@ -89,7 +89,7 @@ public final class ImportKauers2026Structured {
 				continue;
 			}
 			int adds = Verifier.additionCount(alg);
-			File outDir = new File("src/main/resources/schemes/known/section" + Math.max(n, Math.max(m, p)));
+			File outDir = new File("src/main/resources/catalog/schemes/known/section" + Math.max(n, Math.max(m, p)));
 			outDir.mkdirs();
 			// Field (Q vs F2) lives in fields[] content, not the filename; the content
 			// hash distinguishes the two variants (different U/V/W → different name).

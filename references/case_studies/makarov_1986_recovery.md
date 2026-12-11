@@ -269,7 +269,7 @@ re-audited along the same lines.
 
 If this case study is useful to a reader, the catalog entry for
 Makarov 1986 lives at
-[`src/main/resources/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json`](../../src/main/resources/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json).
+[`src/main/resources/catalog/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json`](../../src/main/resources/catalog/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json).
 The Russian primary source is archived at
 [`references/papers/makarov_1986_RU_zvmmf4056.pdf`](../papers/makarov_1986_RU_zvmmf4056.pdf).
 The bibliographic ledger entry is

@@ -38,7 +38,7 @@ public final class ExactifyRationalCoeffs {
 		List<String> a = List.of(args);
 		boolean apply = a.contains("--apply");
 		String filter = a.stream().filter(s -> !s.startsWith("--")).findFirst().orElse("");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 
 		List<Path> files;
 		try (var s = Files.walk(root)) {

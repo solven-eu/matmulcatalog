@@ -21,7 +21,7 @@ public class TestOrientAsTranspose {
 	@Test
 	public void perminov_9_11_12_orient_as_9_12_11_passes_spot_check() throws Exception {
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section12/perminov_Q-9x11x12_m738_a39061.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section12/perminov_Q-9x11x12_m738_a39061.json"));
 		System.out.printf("Original ⟨%d,%d,%d⟩=%d%n", orig.n, orig.m, orig.p, orig.r);
 		assertThat(Verifier.passesRandomMatmulSpotCheck(orig))
 				.as("⟨9,11,12⟩ original passes spot-check").isTrue();
@@ -44,7 +44,7 @@ public class TestOrientAsTranspose {
 	public void strassen_222_transpose_passes_spot_check() throws Exception {
 		// Cubic case: ⟨2,2,2⟩ transposed is still ⟨2,2,2⟩, sanity check.
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		assertThat(Verifier.passesRandomMatmulSpotCheck(s.transpose())).isTrue();
 	}
 }

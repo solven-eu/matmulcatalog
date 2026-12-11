@@ -47,7 +47,7 @@ public final class CraftFmmRecombination {
 	private CraftFmmRecombination() {}
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
-	private static final String ROOT = "src/main/resources/schemes";
+	private static final String ROOT = "src/main/resources/catalog/schemes";
 
 	/** Outer bases observed across the FMM-Lille recombination pages. */
 	private static final String[] BASES = {

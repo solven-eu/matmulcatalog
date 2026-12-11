@@ -137,7 +137,7 @@ public final class AugmentOrientAsAxisMaps {
 	}
 
 	private static int[] fileShapeForHash(String hash) {
-		java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/schemes");
+		java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/catalog/schemes");
 		String h7 = hash.substring(0, Math.min(7, hash.length()));
 		try (var s = java.nio.file.Files.walk(dir)) {
 			var hit = s.filter(p -> p.getFileName().toString().endsWith(".json")

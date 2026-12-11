@@ -34,8 +34,8 @@ public final class ProbeFmmSerendip202425 {
 	public static void main(String[] args) throws Exception {
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		Map<String, String> bases = Map.of(
-				"ours-61a6cb7", "src/main/resources/schemes/known/section12/5x5x12-r204-perminov_ZT-61a6cb7.json",
-				"fmm-a2326", "src/main/resources/schemes/bud-bases/section12/fmm-lille_5x5x12_r204_a2326.json");
+				"ours-61a6cb7", "src/main/resources/catalog/schemes/known/section12/5x5x12-r204-perminov_ZT-61a6cb7.json",
+				"fmm-a2326", "src/main/resources/catalog/schemes/bud-bases/section12/fmm-lille_5x5x12_r204_a2326.json");
 		String[] perms = { "ABC->ABC", "ABC->ACB", "ABC->BAC", "ABC->BCA", "ABC->CAB", "ABC->CBA" };
 		for (Map.Entry<String, String> e : bases.entrySet()) {
 			NonCubicBilinearAlgorithm raw = SchemeIO.read(new File(e.getValue()));

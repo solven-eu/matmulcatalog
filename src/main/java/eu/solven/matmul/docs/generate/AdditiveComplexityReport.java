@@ -15,7 +15,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  *
  * <p>Run: {@code mvn -q -o exec:java
  * -Dexec.mainClass=eu.solven.matmul.docs.generate.AdditiveComplexityReport
- * -Dexec.args="src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json [--program]"}</p>
+ * -Dexec.args="src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json [--program]"}</p>
  */
 public final class AdditiveComplexityReport {
 

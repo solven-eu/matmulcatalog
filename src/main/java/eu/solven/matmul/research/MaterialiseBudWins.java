@@ -71,7 +71,7 @@ public final class MaterialiseBudWins {
 				replayOk = false;
 			}
 
-			File dir = new File("src/main/resources/schemes/derived/section" + Math.max(N, Math.max(M, P)));
+			File dir = new File("src/main/resources/catalog/schemes/derived/section" + Math.max(N, Math.max(M, P)));
 			dir.mkdirs();
 			File f = new File(dir, SchemeIO.canonicalName(built, "derived_serendipitous"));
 			if (replayOk) {

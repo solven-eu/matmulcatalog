@@ -48,7 +48,7 @@ public final class MaterializeRosowskiTheorem2 {
 	private static final int MIN_P = 3;
 	private static final int MAX_P = CatalogPolicy.MATERIALISE_MAX_DIM;
 	// Formula constructors live under schemes/constructed/ (alongside HK71).
-	private static final String SCHEMES_DIR = "src/main/resources/schemes/constructed";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes/constructed";
 
 	public static void main(String[] args) throws Exception {
 		int wrote = 0, skipped = 0;

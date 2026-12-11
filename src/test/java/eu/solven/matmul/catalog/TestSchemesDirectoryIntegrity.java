@@ -22,7 +22,7 @@ import eu.solven.matmul.verifiers.Verifier;
 import eu.solven.matmul.catalog.SchemeIO;
 
 /**
- * Sanity check: every scheme file under {@code src/main/resources/schemes/}
+ * Sanity check: every scheme file under {@code src/main/resources/catalog/schemes/}
  * loads via {@link SchemeIO} and verifies as an exact decomposition of the
  * matmul tensor of its declared format.
  *
@@ -34,7 +34,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 @Tag("catalog-iterating")
 public class TestSchemesDirectoryIntegrity {
 
-	private static final File SCHEMES_DIR = new File("src/main/resources/schemes");
+	private static final File SCHEMES_DIR = new File("src/main/resources/catalog/schemes");
 
 	private static final Pattern FILE_NAME = Pattern.compile(
 			"(?<source>.*)_(?<n>\\d+)x(?<m>\\d+)x(?<p>\\d+)_(?:r|m)(?<rank>\\d+)[^/]*\\.json");

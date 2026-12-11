@@ -36,7 +36,7 @@ public class TestComposeSparse {
 	public void concatRight_of_real_strassen_blocks_is_exact() throws java.io.IOException {
 		// Strassen ⟨2,2,2⟩=7 concatenated with itself on P → exact ⟨2,2,4⟩=14.
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				new File("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				new File("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm cat = Compose.concatRight(s, s);
 
 		assertThat(cat.n).isEqualTo(2);

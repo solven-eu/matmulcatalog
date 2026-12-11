@@ -14,7 +14,7 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.SchemeIO;
 
 /**
- * One-shot migration: walks {@code src/main/resources/schemes/} (flat layout)
+ * One-shot migration: walks {@code src/main/resources/catalog/schemes/} (flat layout)
  * and reorganizes into per-max-dim subdirectories
  * ({@code section2/}, {@code section3/}, …, {@code section32/}). For
  * dense schemes with {@code max(n,m,p) ≥ SchemeIO.SPARSE_DIM_THRESHOLD} the
@@ -30,7 +30,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class MigrateSchemes {
 
-	private static final File ROOT = new File("src/main/resources/schemes");
+	private static final File ROOT = new File("src/main/resources/catalog/schemes");
 	private static final Pattern NAME = Pattern.compile(
 			"(?<source>.*)_(?<n>\\d+)x(?<m>\\d+)x(?<p>\\d+)_(?:r|m)(?<rank>\\d+)[^/]*\\.json");
 

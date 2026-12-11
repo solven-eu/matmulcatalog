@@ -30,7 +30,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Combined per-JSON sanity migration (task #174).
  *
- * <p>For each bilinear scheme JSON under {@code src/main/resources/schemes/}:
+ * <p>For each bilinear scheme JSON under {@code src/main/resources/catalog/schemes/}:
  * <ol>
  *   <li>Run {@link SymbolicVerifier} across {F2, F3, Z, Q, R, C} and collect
  *       the fields where the trilinear identity verifies vs fails.</li>
@@ -54,7 +54,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <pre>
  *   # Pilot on a single file:
  *   mvn -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.SanityCatalogMigration \
- *       -Dexec.args="--pilot src/main/resources/schemes/section2/strassen-2x2x2_m7_a18.json"
+ *       -Dexec.args="--pilot src/main/resources/catalog/schemes/section2/strassen-2x2x2_m7_a18.json"
  *
  *   # Pilot multiple files (no in-place writes; emits target/migration-preview/):
  *   mvn -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.SanityCatalogMigration \
@@ -71,7 +71,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 public final class SanityCatalogMigration {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Path PILOT_OUT = Path.of("target/migration-preview");
 
 	/**

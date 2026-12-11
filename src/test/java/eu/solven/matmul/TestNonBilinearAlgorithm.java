@@ -33,7 +33,7 @@ public class TestNonBilinearAlgorithm {
 	@Test
 	public void bilinear_strassen_lifts_and_still_verifies() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonBilinearAlgorithm lifted = NonBilinearAlgorithm.fromBilinear(strassen);
 		assertThat(lifted.isPurelyBilinear()).isTrue();
 		assertThat(Verifier.isExactNonBilinear(lifted)).isTrue();

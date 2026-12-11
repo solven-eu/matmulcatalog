@@ -25,7 +25,7 @@ public class TestFmmLille17VerifyImported {
         // wrong subject. Skip (don't vacuously pass) while the import is absent;
         // reactivates automatically if it is ever re-imported.
         File f = eu.solven.matmul.catalog.SchemeResolver.byHintStrict(
-                "src/main/resources/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
+                "src/main/resources/catalog/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
         org.junit.jupiter.api.Assumptions.assumeTrue(f != null && f.exists(),
                 "FMM ⟨17,17,17⟩ m2945 import not in catalog (purged 2026-06) — skipping");
 

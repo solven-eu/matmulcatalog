@@ -27,7 +27,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * One-shot generator: walks {@code src/main/resources/schemes/} and
+ * One-shot generator: walks {@code src/main/resources/catalog/schemes/} and
  * {@link KnownAlgorithmCatalog}, then writes {@code COVERAGE.md} at the repo
  * root showing what's verified vs. what's only known from the literature.
  *
@@ -47,7 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class CoverageMatrixGenerator {
 
-	private static final File SCHEMES_DIR = new File("src/main/resources/schemes");
+	private static final File SCHEMES_DIR = new File("src/main/resources/catalog/schemes");
 	private static final File OUTPUT = new File("generated/COVERAGE.md");
 
 	private static final Pattern SCHEME_FILE = Pattern.compile(
@@ -217,12 +217,12 @@ public class CoverageMatrixGenerator {
 		try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(OUTPUT)))) {
 			pw.println("# Matrix-Multiplication Algorithm Coverage");
 			pw.println();
-			pw.println("Auto-generated from `src/main/resources/schemes/` + `KnownAlgorithmCatalog`.");
+			pw.println("Auto-generated from `src/main/resources/catalog/schemes/` + `KnownAlgorithmCatalog`.");
 			pw.println("Re-run via `java … CoverageMatrixGenerator`.");
 			pw.println();
 			pw.println("Cell legend:");
 			pw.println();
-			pw.println("- **✓ r=N** — verified scheme on disk at `src/main/resources/schemes/`. N is the multiplication count.");
+			pw.println("- **✓ r=N** — verified scheme on disk at `src/main/resources/catalog/schemes/`. N is the multiplication count.");
 			pw.println("- **📄 r=N** — known from the literature, no scheme file yet.");
 			pw.println("- **—** — not tracked at all.");
 			pw.println();
@@ -283,7 +283,7 @@ public class CoverageMatrixGenerator {
 			pw.println("## How to fill gaps");
 			pw.println();
 			pw.println("- A `📄` cell becomes `✓` once a scheme file is committed to");
-			pw.println("  `src/main/resources/schemes/` and round-trips through `SchemeIO` + `Verifier`.");
+			pw.println("  `src/main/resources/catalog/schemes/` and round-trips through `SchemeIO` + `Verifier`.");
 			pw.println("- A `—` cell becomes `📄` once an entry is added to");
 			pw.println("  `eu.solven.matmul.catalog.KnownAlgorithmCatalog`.");
 			pw.println("- Important format-field cells we know exist but don't have schemes for:");

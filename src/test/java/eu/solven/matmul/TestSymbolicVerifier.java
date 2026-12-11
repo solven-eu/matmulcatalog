@@ -22,7 +22,7 @@ public class TestSymbolicVerifier {
 	@Test
 	public void strassen_has_no_symbolic_discrepancies() throws Exception {
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		List<Verifier.SymbolicDiff> diffs = Verifier.symbolicDiscrepancies(s);
 		assertThat(diffs).as("Strassen 1969 must have zero symbolic discrepancies").isEmpty();
 	}
@@ -37,7 +37,7 @@ public class TestSymbolicVerifier {
 	@Test
 	public void corrupted_strassen_emits_precise_diagnostic() throws Exception {
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		double[][] srcU = s.denseU();
 		double[][] srcV = s.denseV();
 		double[][] srcW = s.denseW();

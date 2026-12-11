@@ -63,7 +63,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public class AuditLineageRefs {
 
-	private static final Path ROOT = Path.of("src/main/resources/schemes");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** Sampled-verify only replays shapes up to this max dim — replaying ⟨30,30,30⟩
 	 *  stubs is exactly the off-heap blowup the long-running discipline warns about. */
 	private static final int VERIFY_MAX_DIM = 12;

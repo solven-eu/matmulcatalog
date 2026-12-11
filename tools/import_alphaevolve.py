@@ -6,7 +6,7 @@ Usage:
 
 Defaults:
     notebook_path = /tmp/alphaevolve.ipynb (or downloaded into it)
-    output_dir = src/main/resources/schemes
+    output_dir = src/main/resources/catalog/schemes
 
 What it does:
     1. Walks the AlphaEvolve mathematical_results.ipynb notebook
@@ -228,7 +228,7 @@ def collect_decompositions(nb: dict) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("notebook", nargs="?", default=DEFAULT_NOTEBOOK_PATH)
-    ap.add_argument("output_dir", nargs="?", default="src/main/resources/schemes")
+    ap.add_argument("output_dir", nargs="?", default="src/main/resources/catalog/schemes")
     args = ap.parse_args()
 
     nb_path = ensure_notebook(args.notebook)

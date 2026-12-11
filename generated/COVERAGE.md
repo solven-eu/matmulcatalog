@@ -1,11 +1,11 @@
 # Matrix-Multiplication Algorithm Coverage
 
-Auto-generated from `src/main/resources/schemes/` + `KnownAlgorithmCatalog`.
+Auto-generated from `src/main/resources/catalog/schemes/` + `KnownAlgorithmCatalog`.
 Re-run via `java … CoverageMatrixGenerator`.
 
 Cell legend:
 
-- **✓ r=N** — verified scheme on disk at `src/main/resources/schemes/`. N is the multiplication count.
+- **✓ r=N** — verified scheme on disk at `src/main/resources/catalog/schemes/`. N is the multiplication count.
 - **📄 r=N** — known from the literature, no scheme file yet.
 - **—** — not tracked at all.
 
@@ -749,7 +749,7 @@ invariant under axis permutation).
 ## How to fill gaps
 
 - A `📄` cell becomes `✓` once a scheme file is committed to
-  `src/main/resources/schemes/` and round-trips through `SchemeIO` + `Verifier`.
+  `src/main/resources/catalog/schemes/` and round-trips through `SchemeIO` + `Verifier`.
 - A `—` cell becomes `📄` once an entry is added to
   `io.cormoran.strassen.v3.catalog.KnownAlgorithmCatalog`.
 - Important format-field cells we know exist but don't have schemes for:

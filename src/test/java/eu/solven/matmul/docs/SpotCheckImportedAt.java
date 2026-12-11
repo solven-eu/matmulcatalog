@@ -18,7 +18,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class SpotCheckImportedAt {
 
 	public static void main(String[] args) throws Exception {
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		int total = 0, pass = 0, fail = 0;
 		try (Stream<Path> walk = Files.walk(root)) {
 			for (Path p : (Iterable<Path>) walk::iterator) {

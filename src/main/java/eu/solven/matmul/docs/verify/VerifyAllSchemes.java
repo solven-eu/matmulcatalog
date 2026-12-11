@@ -32,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Generic catalog-integrity tool: walk every {@code *.json} under
- * {@code src/main/resources/schemes/}, load it via {@link SchemeIO},
+ * {@code src/main/resources/catalog/schemes/}, load it via {@link SchemeIO},
  * verify the matmul tensor identity via {@link Verifier}, and report
  * a structured summary.
  *
@@ -56,7 +56,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public final class VerifyAllSchemes {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	/** Weight (= r·(nm+mp+np)) above which a scheme densifies to roughly &ge;30 MB of
 	 *  factor matrices and is throttled to bounded concurrency to cap peak heap. */

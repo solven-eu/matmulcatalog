@@ -24,12 +24,12 @@ public class TestMaterialiseTransform {
 
 	@Test
 	public void transforms_realise_frontier_and_compute_matmul_2x2x2() {
-		check("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json", 2);
+		check("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json", 2);
 	}
 
 	@Test
 	public void transforms_realise_frontier_and_compute_matmul_2x2x3() {
-		check("src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json", 2);
+		check("src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json", 2);
 	}
 
 	private void check(String path, int bound) {

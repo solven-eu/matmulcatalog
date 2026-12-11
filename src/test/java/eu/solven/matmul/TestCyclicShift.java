@@ -20,7 +20,7 @@ public class TestCyclicShift {
 	@Test
 	public void cyclic_shift_on_strassen_222_round_trips_and_verifies() throws Exception {
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		assertThat(orig.n).isEqualTo(2);
 		assertThat(Verifier.isExactNonCubic(orig)).isTrue();
 
@@ -38,7 +38,7 @@ public class TestCyclicShift {
 	public void cyclic_shift_on_non_cubic_334_yields_343_and_433() throws Exception {
 		// Find any ⟨3,3,4⟩ scheme.
 		// Use the integer (Z) variant; skip F2 since it doesn't verify under real arithmetic.
-		File f = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
+		File f = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(f);
 		assertThat(orig.n).isEqualTo(3);
 		assertThat(orig.m).isEqualTo(3);
@@ -69,7 +69,7 @@ public class TestCyclicShift {
 
 	@Test
 	public void orient_as_reaches_all_cyclic_orientations() throws Exception {
-		File f = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
+		File f = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(f);
 
 		assertThat(orig.orientAs(3, 3, 4)).isPresent();

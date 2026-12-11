@@ -29,7 +29,7 @@ import os
 import re
 from collections import defaultdict
 
-SCHEMES_DIR = "src/main/resources/schemes"
+SCHEMES_DIR = "src/main/resources/catalog/schemes"
 FMM_CATALOG = "references/catalogs/fmm-lille-catalog.json"
 OUT_REPORT = "references/best-composition-report.md"
 OUT_IMPORT_LIST = "references/import-from-fmm.txt"
@@ -45,7 +45,7 @@ def canonical(n: int, m: int, p: int) -> tuple[int, int, int]:
 
 
 def load_direct_catalog() -> dict[tuple[int, int, int], int]:
-    """Walk src/main/resources/schemes/, return canonical-format → best direct rank."""
+    """Walk src/main/resources/catalog/schemes/, return canonical-format → best direct rank."""
     out: dict[tuple[int, int, int], int] = {}
     for root, _, files in os.walk(SCHEMES_DIR):
         for fn in files:

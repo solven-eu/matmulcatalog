@@ -29,7 +29,7 @@ import eu.solven.matmul.catalog.SerendipitousSearch;
 public class TestSerendipitousStubInner {
 
 	private static final String FMM_BASE =
-			"src/main/resources/schemes/bud-bases/section7/fmm-lille_5x7x7_r176_a3315.json";
+			"src/main/resources/catalog/schemes/bud-bases/section7/fmm-lille_5x7x7_r176_a3315.json";
 
 	private static FieldAwareLookup lookup;
 	private static NonCubicBilinearAlgorithm base;
@@ -120,7 +120,7 @@ public class TestSerendipitousStubInner {
 	@Test
 	public void ambiguous_orientation_stub_replays_exactly() {
 		File stub = new File(
-				"src/main/resources/schemes/derived/section30/21x28x30-r9468-derived-42a9bdc.json");
+				"src/main/resources/catalog/schemes/derived/section30/21x28x30-r9468-derived-42a9bdc.json");
 		assertThat(stub).exists();
 		NonCubicBilinearAlgorithm replayed =
 				LineageReplayer.withDefaultPool(lookup).replayFromFile(stub);
@@ -141,7 +141,7 @@ public class TestSerendipitousStubInner {
 	@Test
 	public void serendip_stub_with_stub_inner_replays() {
 		File stub = new File(
-				"src/main/resources/schemes/derived/section28/20x28x28-r8422-derived-1582718.json");
+				"src/main/resources/catalog/schemes/derived/section28/20x28x28-r8422-derived-1582718.json");
 		assertThat(stub).exists();
 		NonCubicBilinearAlgorithm replayed =
 				LineageReplayer.withDefaultPool(lookup).replayFromFile(stub);

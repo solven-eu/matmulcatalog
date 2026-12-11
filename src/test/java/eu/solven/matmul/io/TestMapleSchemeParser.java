@@ -73,7 +73,7 @@ public class TestMapleSchemeParser {
 		// Waksman scheme). Skip cleanly while the subject is absent; the test revives
 		// if ImportFmmLille17 re-emits it.
 		File catalog = eu.solven.matmul.catalog.SchemeResolver.byHintStrict(
-				"src/main/resources/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
+				"src/main/resources/catalog/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
 		org.junit.jupiter.api.Assumptions.assumeTrue(catalog != null && catalog.isFile(),
 				"fmm_lille ⟨17,17,17⟩=2945 not in the catalog (retired) — skipping round-trip");
 		NonCubicBilinearAlgorithm alg = SchemeIO.read(catalog);

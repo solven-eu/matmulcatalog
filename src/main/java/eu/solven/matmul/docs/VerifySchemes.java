@@ -62,7 +62,7 @@ import tools.jackson.databind.JsonNode;
  *   --check=all                        lineage,coefficients,full,rank
  *   --field=Z|Q|R|C|F2|F3              restrict to schemes declaring this field
  *   --shape=NxMxP[,NxMxP…]             restrict to these shapes (sorted-agnostic)
- *   --schemes-root=PATH                default src/main/resources/schemes
+ *   --schemes-root=PATH                default src/main/resources/catalog/schemes
  *   --max-report=N                     cap printed failures (default 50)
  * </pre>
  *
@@ -100,7 +100,7 @@ public final class VerifySchemes {
 		Set<Check> checks = parseChecks(arg(argv, "--check", "lineage,coefficients,slp"));
 		Optional<Field> fieldFilter = parseField(arg(argv, "--field", null));
 		Set<String> shapeFilter = parseShapes(arg(argv, "--shape", null));
-		Path root = Path.of(arg(argv, "--schemes-root", "src/main/resources/schemes"));
+		Path root = Path.of(arg(argv, "--schemes-root", "src/main/resources/catalog/schemes"));
 		int maxReport = Integer.parseInt(arg(argv, "--max-report", "50"));
 
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");

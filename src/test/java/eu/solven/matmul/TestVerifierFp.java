@@ -20,7 +20,7 @@ import eu.solven.matmul.verifiers.Verifier;
  */
 public class TestVerifierFp {
 
-	private static final String KNOWN = "src/main/resources/schemes/known/";
+	private static final String KNOWN = "src/main/resources/catalog/schemes/known/";
 
 	@Test
 	public void integer_scheme_reduces_mod_both_primes() throws Exception {

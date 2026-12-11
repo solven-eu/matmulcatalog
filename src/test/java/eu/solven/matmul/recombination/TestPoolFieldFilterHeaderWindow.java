@@ -26,7 +26,7 @@ public class TestPoolFieldFilterHeaderWindow {
 
 	/** The real committed regression file: F₂-only, fields[] at byte ~11570. */
 	private static final File FLIPS_445 = new File(
-			"src/main/resources/schemes/known/section5/4x4x5-r60-flips_mod2-e7a8ee8.json");
+			"src/main/resources/catalog/schemes/known/section5/4x4x5-r60-flips_mod2-e7a8ee8.json");
 
 	@Test
 	public void real_payload_first_f2_file_rejected_from_char0_pools() {

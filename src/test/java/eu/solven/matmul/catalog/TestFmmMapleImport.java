@@ -50,7 +50,7 @@ public class TestFmmMapleImport {
 	/** Locate `fmm-lille_{n}x{m}x{p}_r{rank}_a*.json` under the schemes tree. */
 	private static File findFmmScheme(int n, int m, int p, int rank) throws IOException {
 		String prefix = String.format("fmm-lille_%dx%dx%d_r%d_", n, m, p, rank);
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		try (Stream<Path> s = Files.walk(root)) {
 			Optional<Path> hit = s.filter(pp -> pp.getFileName().toString().startsWith(prefix))
 					.findFirst();

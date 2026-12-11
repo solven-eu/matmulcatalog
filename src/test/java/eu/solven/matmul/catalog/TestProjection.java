@@ -18,7 +18,7 @@ public class TestProjection {
 
 	private static NonCubicBilinearAlgorithm laderman() throws Exception {
 		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(
-				"src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json"));
+				"src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json"));
 	}
 
 	@Test

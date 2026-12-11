@@ -40,7 +40,7 @@ public final class RehashRationalsComplex {
 
 	private RehashRationalsComplex() {}
 
-	private static final Path ROOT = Path.of("src/main/resources/schemes");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** {@code <shape>-r<rank>-<note>-<hash7>.json}; note is greedy so it may contain '-'. */
 	private static final Pattern NAME = Pattern.compile("^(\\d+x\\d+x\\d+)-r(\\d+)-(.+)-([0-9a-f]{7})\\.json$");
 

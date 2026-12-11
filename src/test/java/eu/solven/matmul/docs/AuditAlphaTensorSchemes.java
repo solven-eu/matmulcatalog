@@ -21,7 +21,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class AuditAlphaTensorSchemes {
 
 	public static void main(String[] args) throws Exception {
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<Path> bad = new ArrayList<>();
 		int total = 0, passed = 0;
 		try (Stream<Path> walk = Files.walk(root)) {

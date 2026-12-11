@@ -24,7 +24,7 @@ import eu.solven.matmul.recombination.AnalyticalMaskSearch.SchemeSupports;
 public class TestAllocationOptimizer {
 
 	private static NonCubicBilinearAlgorithm strassen() throws Exception {
-		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 	}
 
 	/** Catalog-backed SOTA over R, naive fallback for un-catalogued sub-shapes. */
@@ -101,7 +101,7 @@ public class TestAllocationOptimizer {
 	@Test
 	public void stagnation_capped_run_finds_single_axis_unbalanced_optimum() throws Exception {
 		NonCubicBilinearAlgorithm hk = SchemeIO.read(new File(
-				"src/main/resources/schemes/constructed/section3/2x3x3-r15-hk71-d169dc7.json"));
+				"src/main/resources/catalog/schemes/constructed/section3/2x3x3-r15-hk71-d169dc7.json"));
 		FieldAwareLookup lk = new FieldAwareLookup("Q");
 		SotaResolver disk = (p, q, r) -> {
 			if (p == 1) return q * r;

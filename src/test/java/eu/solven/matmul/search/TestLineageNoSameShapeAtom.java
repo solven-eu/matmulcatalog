@@ -34,7 +34,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class TestLineageNoSameShapeAtom {
 
-	private static final Path DERIVED = Path.of("src/main/resources/schemes/derived");
+	private static final Path DERIVED = Path.of("src/main/resources/catalog/schemes/derived");
 	private static final Pattern SHAPE = Pattern.compile("(\\d+)x(\\d+)x(\\d+)");
 
 	@Test

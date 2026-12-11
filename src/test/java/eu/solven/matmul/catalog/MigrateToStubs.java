@@ -64,7 +64,7 @@ public final class MigrateToStubs {
 
 	private MigrateToStubs() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final int MAX_FLAT_DIM = 16;
 	private static final Pattern SHAPE = Pattern.compile("_(\\d+)x(\\d+)x(\\d+)_");
 

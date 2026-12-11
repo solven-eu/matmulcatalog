@@ -33,7 +33,7 @@ public class TestMapleLRPInvestigation {
 	// rawJsonAvailable() true with the WRONG scheme. Strict returns null when the
 	// import is absent, and the @EnabledIf gate disables the test honestly.
 	private static final File RAW_JSON = eu.solven.matmul.catalog.SchemeResolver.byHintStrict(
-			"src/main/resources/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
+			"src/main/resources/catalog/schemes/known/section17/fmm_lille_2025-17x17x17_m2945_a68812.json");
 
 	static boolean lrpAvailable() { return LRP.isFile(); }
 	static boolean rawJsonAvailable() { return RAW_JSON != null && RAW_JSON.isFile(); }

@@ -36,7 +36,7 @@ import eu.solven.matmul.search.LineageReplayer;
 public final class Sweep2x2x2AllSupports {
 	private Sweep2x2x2AllSupports() {}
 
-	private static final String ROOT = "src/main/resources/schemes";
+	private static final String ROOT = "src/main/resources/catalog/schemes";
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");

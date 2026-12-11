@@ -12,7 +12,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class SparseSmoke {
 	public static void main(String[] args) throws Exception {
-		File in = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/derived_laderman2-9x9x9_r529.json");
+		File in = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/derived_laderman2-9x9x9_r529.json");
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(in);
 		System.out.printf("loaded %s: ⟨%d,%d,%d⟩ r=%d residual=%.2e%n",
 				in.getName(), orig.n, orig.m, orig.p, orig.r, Verifier.residualNonCubic(orig));

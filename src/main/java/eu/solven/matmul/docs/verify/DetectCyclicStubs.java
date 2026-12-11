@@ -48,7 +48,7 @@ public final class DetectCyclicStubs {
 	public static void main(String[] args) throws Exception {
 		boolean delete = List.of(args).contains("--delete");
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 
 		List<Path> stubs;
 		try (var s = Files.walk(root)) {

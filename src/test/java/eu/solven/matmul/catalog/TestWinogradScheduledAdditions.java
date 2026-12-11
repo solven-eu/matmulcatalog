@@ -22,7 +22,7 @@ import tools.jackson.databind.JsonNode;
 public class TestWinogradScheduledAdditions {
 
 	private static final File WINOGRAD =
-			eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json");
+			eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json");
 
 	@Test
 	public void winograd_222_scheduled_is_15_flat_is_24() throws Exception {

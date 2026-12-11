@@ -49,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
  *       no writes; renders a markdown comparison report.</li>
  *   <li>{@link Mode#MATERIALIZE} — single config, parallel workers,
  *       {@link RecursiveMaterialiser}. Writes any newly-composed scheme
- *       to {@code src/main/resources/schemes/sectionN/}, recursively
+ *       to {@code src/main/resources/catalog/schemes/sectionN/}, recursively
  *       filling in sub-shapes. One pass.</li>
  *   <li>{@link Mode#CLOSURE} — single config, sequential, flat
  *       materialiser via {@link Recombination#constructWithAllocation}.
@@ -145,7 +145,7 @@ import lombok.extern.slf4j.Slf4j;
  * ── I/O ────────────────────────────────────────────────────────────────────
  *   --out=PATH                            report path (evaluate; default under target/)
  *   --schemes-root=PATH                   write root (materialize/closure). Default
- *                                         src/main/resources/schemes; point at
+ *                                         src/main/resources/catalog/schemes; point at
  *                                         target/staging-schemes to inspect before
  *                                         promoting. Writes land in derived/sectionN/.
  *   --threads=N                           parallelism (materialize only)
@@ -161,7 +161,7 @@ import lombok.extern.slf4j.Slf4j;
  *   --mode=materialize --field=Q \
  *       --base=2x2x2,2x2x3,2x3x3,3x3x3,2x2x4,2x4x4,4x4x4 \
  *       --shape-file=target/fmm-gaps-non5.txt \
- *       --schemes-root=src/main/resources/schemes --threads=6
+ *       --schemes-root=src/main/resources/catalog/schemes --threads=6
  *
  * # Dig one shape with an explicit base, staged write for inspection:
  *   --mode=materialize --field=Q --shape=5x23x32 --base=2x4x4 \
@@ -186,7 +186,7 @@ public final class SchemeSweep {
 	private static final Path DEFAULT_REPORT_OUT = Path.of("target/scheme-sweep/coverage-summary.md");
 
 	/** Default catalog write root for materialize / closure modes. */
-	private static final Path DEFAULT_SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path DEFAULT_SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** Materialize write-gate. DEFAULT = improve: revisit existing entries and
 	 *  rewrite when a verified composition is strictly better — closing gaps is the
 	 *  tool's primary job. Filling missing-only is the special case, opted into with

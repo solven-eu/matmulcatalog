@@ -78,7 +78,7 @@ public final class MaterializeTriple18 {
 		Lineage.Node lineageCube = new Lineage.ConcatCols(kronHalf, kronHalf);  // same object reused
 
 		Path out = Path.of(String.format(
-				"src/main/resources/schemes/known/section18/derived_kron_concat-%dx%dx%d_m%d_a%d.json",
+				"src/main/resources/catalog/schemes/known/section18/derived_kron_concat-%dx%dx%d_m%d_a%d.json",
 				18, 18, 18, cube.r, adds));
 		Files.createDirectories(out.getParent());
 		SchemeIO.write(cube, out.toFile(), lineageCube);
@@ -89,7 +89,7 @@ public final class MaterializeTriple18 {
 		// and is reusable for other compositions (e.g. concat-n with ⟨18,18,9⟩
 		// for ⟨36,18,9⟩, or further Kronecker products).
 		Path mid = Path.of(String.format(
-				"src/main/resources/schemes/known/section18/derived_kron-%dx%dx%d_m%d_a%d.json",
+				"src/main/resources/catalog/schemes/known/section18/derived_kron-%dx%dx%d_m%d_a%d.json",
 				18, 18, 9, leftHalf.r, Verifier.additionCount(leftHalf)));
 		Files.createDirectories(mid.getParent());
 		SchemeIO.write(leftHalf, mid.toFile(), kronHalf);

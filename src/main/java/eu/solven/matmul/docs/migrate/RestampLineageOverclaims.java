@@ -52,7 +52,7 @@ public final class RestampLineageOverclaims {
 		// --overclaims-only: repair just what VerifySchemes --check=lineage refuses (a char-0 field
 		// declared below the lineage floor), not the wider "honest stub form" normalisation.
 		boolean overclaimsOnly = List.of(args).contains("--overclaims-only");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 
 		List<Path> files;

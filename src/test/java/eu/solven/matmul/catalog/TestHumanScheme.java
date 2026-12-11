@@ -17,7 +17,7 @@ public class TestHumanScheme {
 	@Test
 	public void strassen_222_renders_7_products_and_4_elements() throws Exception {
 		NonCubicBilinearAlgorithm strassen =
-				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		HumanScheme.Readable hr = HumanScheme.of(strassen);
 
 		assertThat(hr.multiplications()).hasSize(7);

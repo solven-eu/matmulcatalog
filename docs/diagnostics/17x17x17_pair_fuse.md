@@ -170,7 +170,7 @@ each of those.
 **Action:** sweep the catalog (FMM-Lille, Perminov ZT, Smirnov 2013)
 for schemes explicitly tagged as "with zero entries" / "conditional"
 / "specialized" and import them under a new
-`src/main/resources/schemes/specialized/` tree, with metadata
+`src/main/resources/catalog/schemes/specialized/` tree, with metadata
 `"zero_blocks": [[axis, idx], …]` so the resolver can match.
 
 ### Lead 2 — Islam-MS Chapter 4 / DIS09 "S_{X,Y,Z} transform" gap

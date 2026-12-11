@@ -35,7 +35,7 @@ public final class LitaNpzCubes {
 	private LitaNpzCubes() {}
 
 	/** Resource directory holding the upstream archives (see its README for provenance). */
-	public static final Path DIR = Path.of("src/main/resources/external/khoruzhii-lita");
+	public static final Path DIR = Path.of("src/main/resources/catalog/external/khoruzhii-lita");
 
 	private static final Pattern NAME = Pattern.compile("^(\\d+)x(\\d+)x(\\d+)_r(\\d+)\\.npz$");
 

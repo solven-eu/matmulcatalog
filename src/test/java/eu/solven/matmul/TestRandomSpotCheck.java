@@ -21,7 +21,7 @@ public class TestRandomSpotCheck {
 	@Test
 	public void strassen_passes_spot_check() throws Exception {
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		assertThat(Verifier.passesRandomMatmulSpotCheck(s)).isTrue();
 	}
 
@@ -34,7 +34,7 @@ public class TestRandomSpotCheck {
 	@Test
 	public void corrupted_strassen_fails_spot_check() throws Exception {
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		// Flip a single sign in W to break the algorithm.
 		double[][] srcU = s.denseU();
 		double[][] srcV = s.denseV();

@@ -55,7 +55,7 @@ public final class StubDIS09Cubes {
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(new FieldAwareLookup(Field.Q));
 
 		List<Path> files;

@@ -10,7 +10,7 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
 
 /**
  * Convenience helpers for building large matmul algorithms by composing
- * smaller verified schemes from {@code src/main/resources/schemes/}.
+ * smaller verified schemes from {@code src/main/resources/catalog/schemes/}.
  *
  * <p>For target format {@code ⟨a·b, c·d, e·f⟩} valid compositions are
  * {@code ⟨a, c, e⟩ ⊗ ⟨b, d, f⟩} (Kronecker product, see
@@ -28,7 +28,7 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
  */
 public final class Compositions {
 
-	private static final File SCHEMES = new File("src/main/resources/schemes");
+	private static final File SCHEMES = new File("src/main/resources/catalog/schemes");
 
 	private Compositions() {}
 

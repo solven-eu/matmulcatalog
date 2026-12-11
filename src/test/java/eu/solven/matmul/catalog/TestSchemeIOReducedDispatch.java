@@ -22,9 +22,9 @@ import eu.solven.matmul.verifiers.Verifier;
 final class TestSchemeIOReducedDispatch {
 
 	private static final String P244 =
-			"src/main/resources/schemes/known/section4/2x4x4-r26-perminov_cr92_cn130_ZT_reduced-8dabbe0.json";
+			"src/main/resources/catalog/schemes/known/section4/2x4x4-r26-perminov_cr92_cn130_ZT_reduced-8dabbe0.json";
 	private static final String P444 =
-			"src/main/resources/schemes/known/section4/4x4x4-r49-perminov_cr159_fv100_cn474_ZT_reduced-2c050f4.json";
+			"src/main/resources/catalog/schemes/known/section4/4x4x4-r49-perminov_cr159_fv100_cn474_ZT_reduced-2c050f4.json";
 
 	@Test
 	void read_loads_reduced_perminov_244_and_verifies() throws Exception {

@@ -30,11 +30,11 @@ public class TestTernaryAnalysis {
 
 	/** The exact derived scheme that surfaced the gap: ⟨2,2,3⟩=11, all coeffs ∈ {-1,0,1}. */
 	private static final File DERIVED_223 =
-			new File("src/main/resources/schemes/derived/section3/2x2x3-r11-derived-29e94cf.json");
+			new File("src/main/resources/catalog/schemes/derived/section3/2x2x3-r11-derived-29e94cf.json");
 
 	/** A rational (non-integer) scheme: ZT is meaningless, so nothing is stamped. */
 	private static final File ROSOWSKI_223 =
-			new File("src/main/resources/schemes/constructed/section3/2x2x3-r10-rosowski_2019_thm2-576d992.json");
+			new File("src/main/resources/catalog/schemes/constructed/section3/2x2x3-r10-rosowski_2019_thm2-576d992.json");
 
 	@Test
 	public void ternary_is_in_the_default_enrichment_set() {

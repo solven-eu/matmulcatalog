@@ -23,7 +23,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 class TestCatalog2x2x2DiscreteOrbits {
 
-	private static final String SECTION2 = "src/main/resources/schemes/known/section2/";
+	private static final String SECTION2 = "src/main/resources/catalog/schemes/known/section2/";
 
 	@Test
 	void audit_section2_rank7_discrete_orbits() throws Exception {

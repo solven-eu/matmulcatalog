@@ -55,7 +55,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class MaterialiseVectorProjections {
 	private MaterialiseVectorProjections() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final String NOTE = "rebased_vector_margin";
 
 	/** A factor representative; {@code file} is null for a rebase that no win has pinned yet. */

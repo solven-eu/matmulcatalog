@@ -47,7 +47,7 @@ public class TestBaseFingerprint {
 	public void fingerprintCostMatchesShapesAt_strassen_and_alphaevolve() throws Exception {
 		SotaResolver sota = sota();
 
-		NonCubicBilinearAlgorithm strassen = read("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		NonCubicBilinearAlgorithm strassen = read("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		SchemeSupports supS = SchemeSupports.extract(strassen);
 		BaseFingerprint fpS = BaseFingerprint.of(strassen);
 		// Several allocations of ⟨9,9,9⟩ over ⟨2,2,2⟩ (incl. unbalanced).
@@ -59,7 +59,7 @@ public class TestBaseFingerprint {
 					.isEqualTo(refCost(supS, sota, alloc[0], alloc[1], alloc[2]));
 		}
 
-		NonCubicBilinearAlgorithm ae = read("src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
+		NonCubicBilinearAlgorithm ae = read("src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
 		SchemeSupports supA = SchemeSupports.extract(ae);
 		BaseFingerprint fpA = BaseFingerprint.of(ae);
 		for (int[][] alloc : new int[][][] {
@@ -73,7 +73,7 @@ public class TestBaseFingerprint {
 
 	@Test
 	public void distinctPatterns_compressesProducts() throws Exception {
-		BaseFingerprint fpA = BaseFingerprint.of(read("src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json"));
+		BaseFingerprint fpA = BaseFingerprint.of(read("src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json"));
 		// 93 products collapse to strictly fewer distinct support patterns.
 		assertThat(fpA.r).isEqualTo(93);
 		assertThat(fpA.distinctPatterns()).isLessThanOrEqualTo(93).isPositive();

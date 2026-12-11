@@ -3,7 +3,7 @@
 Source: `references/papers/rosowski_2019_commutative_matmul_arxiv1904.07683.pdf`
 (arXiv:1904.07683, A. Rosowski, *Fast Commutative Matrix Algorithm*).
 
-## Why these aren't in `src/main/resources/schemes/`
+## Why these aren't in `src/main/resources/catalog/schemes/`
 
 Rosowski's algorithms are **non-bilinear**: their products mix A and B
 entries in both factors (e.g. `(a12 + b12)(a11 + b21)`). Our standard

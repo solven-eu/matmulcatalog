@@ -18,7 +18,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'src/main/resources/schemes/**'
+      - 'src/main/resources/catalog'   # the submodule pointer
       - 'src/main/java/eu/solven/matmul/**'
       - 'src/main/java/eu/solven/matmul/docs/GenerateCatalogManifest.java'
       - 'src/main/java/eu/solven/matmul/docs/GenerateCitedBounds.java'
@@ -58,6 +58,12 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+          submodules: true
+
+      # Follow the schemes repository: a PR merged there reaches the manifest (and main's
+      # submodule pointer) by the next daily run at the latest.
+      - name: Advance the catalog submodule to matmulcatalog_schemes master
+        run: git submodule update --remote --checkout src/main/resources/catalog
 
       - name: Set up JDK 25
         uses: actions/setup-java@v5
@@ -118,6 +124,7 @@ jobs:
         id: diff
         run: |
           changed_files=$(git diff --name-only -- \
+              src/main/resources/catalog \
               docs/catalog.json \
               docs/cited-bounds.json \
               docs/derived-from-cited-bounds.json \
@@ -148,13 +155,13 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add docs/catalog.json docs/cited-bounds.json docs/derived-from-cited-bounds.json \
+          git add src/main/resources/catalog docs/catalog.json docs/cited-bounds.json docs/derived-from-cited-bounds.json \
                   references/fmm-cross-check.md references/reference-comparison.md \
                   docs/comparison/fmm-gap-report.md
           git commit -m "Regenerate docs/*.json + upstream comparison reports
 
           Auto-commit from the regenerate-catalog workflow. Source of truth
-          is src/main/resources/schemes/** + the digests + the Generate*/
+          is solven-eu/matmulcatalog_schemes (the submodule) + the digests + the Generate*/
           FmmCrossCheck/CompareReferenceCatalogs code — these files are
           regenerated, not hand-edited."
           git push origin HEAD:master

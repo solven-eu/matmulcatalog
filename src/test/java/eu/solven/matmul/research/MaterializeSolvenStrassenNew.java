@@ -47,7 +47,7 @@ public final class MaterializeSolvenStrassenNew {
 		};
 
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		// Search uses formula-aware bounds (Pan TA + Hopcroft-Kerr) on top of the
 		// catalog so unmatched leaves get a tighter estimate. Materialisation
@@ -90,7 +90,7 @@ public final class MaterializeSolvenStrassenNew {
 							: (scheme.r == b.dis09 ? "TIE" : "LOSE"),
 					scheme.r - b.dis09);
 
-			Path dir = Path.of("src/main/resources/schemes/known/section" + b.n);
+			Path dir = Path.of("src/main/resources/catalog/schemes/known/section" + b.n);
 			Files.createDirectories(dir);
 			File out = dir.resolve(String.format(
 					"solven_strassen_2026_%dx%dx%d_r%d_a%d.json",

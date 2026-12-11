@@ -14,7 +14,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class MaterializeSolvenStrassen777 {
 	public static void main(String[] args) throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 
 		record Target(int n, int[] alloc) {}
@@ -38,7 +38,7 @@ public final class MaterializeSolvenStrassen777 {
 					scheme.r, adds, ok ? "PASS" : "FAIL");
 			if (!ok) { System.err.println("  ABORTING write"); continue; }
 			Path out = Path.of(String.format(
-					"src/main/resources/schemes/known/section%d/solven_strassen_2026-%dx%dx%d_m%d_a%d.json",
+					"src/main/resources/catalog/schemes/known/section%d/solven_strassen_2026-%dx%dx%d_m%d_a%d.json",
 					t.n, t.n, t.n, t.n, scheme.r, adds));
 			Lineage.Node lineage = new Lineage.RecombinationN(
 					new Lineage.Atom("Strassen<2,2,2>=7"),

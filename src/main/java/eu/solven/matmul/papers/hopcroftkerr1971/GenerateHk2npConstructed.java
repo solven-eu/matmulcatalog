@@ -43,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class GenerateHk2npConstructed {
 
-	private static final Path ROOT = Path.of("src/main/resources/schemes/constructed");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes/constructed");
 	private static final int MAX_DIM = 32;
 
 	public static void main(String[] args) throws Exception {

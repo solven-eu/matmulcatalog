@@ -139,10 +139,10 @@ FMM factor matrices here is to serve a reaction, and the JSON goes
 into the matching **base folder**:
 
 - **Projection base** (margin-rich; rank-worse than catalog is fine if
-  projection-valuable) → `src/main/resources/schemes/margin-bases/sectionN/`
+  projection-valuable) → `src/main/resources/catalog/schemes/margin-bases/sectionN/`
   — policy in `references/PROJECTION_MARGIN_TRADEOFF.md`.
 - **Serendipity base** (bud-rich) →
-  `src/main/resources/schemes/bud-bases/sectionN/`
+  `src/main/resources/catalog/schemes/bud-bases/sectionN/`
   — policy in `references/BUD_STRUCTURE_THEORY.md`.
 
 Retention follows `references/PURGE_REFCOUNT_POLICY.md`: keep the base

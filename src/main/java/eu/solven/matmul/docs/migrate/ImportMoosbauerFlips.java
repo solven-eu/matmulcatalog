@@ -78,7 +78,7 @@ public final class ImportMoosbauerFlips {
 	private static final String BLOB_BASE =
 			"https://github.com/jakobmoosbauer/flips/blob/main/solutions/";
 	private static final String USER_AGENT = "solven-matmul-catalog/flips-import";
-	private static final Path KNOWN = Path.of("src/main/resources/schemes/known");
+	private static final Path KNOWN = Path.of("src/main/resources/catalog/schemes/known");
 
 	/** Origin attribution — the original flip-graph paper (arXiv:2212.01175);
 	 *  matches the {@code jakobmoosbauer_flips} case in {@code PerminovKnownAttribution}. */

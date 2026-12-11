@@ -25,7 +25,7 @@ import eu.solven.matmul.search.SearchBudget;
 /**
  * Register a GL-frontier recombination win to the catalog. Injects the single best GL-orbit member
  * of ⟨2,2,2⟩ for the target into the pool and materialises with {@code writeNewSchemes=true} into
- * {@code src/main/resources/schemes/derived/section{maxDim}/}.
+ * {@code src/main/resources/catalog/schemes/derived/section{maxDim}/}.
  *
  * <p>Costing uses a DISK-READING sota ({@link FieldAwareLookup#findRank}) — NOT
  * {@code RecursiveClosureSota}, which re-runs the full {@code findBestStrategy} for every shape
@@ -59,7 +59,7 @@ public final class RegisterGLWin {
 
 		// Find the single best GL ⟨2,2,2⟩ frontier member for this shape.
 		NonCubicBilinearAlgorithm str = SchemeIO.read(
-				new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
+				new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
 		Result orbit = RecombinationMultisetOrbit.enumerate(str, 2);
 		NonCubicBilinearAlgorithm bestMem = null; long bestR = Long.MAX_VALUE;
 		for (String key : orbit.dominanceFrontier()) {
@@ -78,7 +78,7 @@ public final class RegisterGLWin {
 		pool.add(new NamedBase("GL222_win", bestMem));
 
 		// writeNewSchemes=true, improveExisting=true → persist the improvement to the real catalog.
-		Path schemesRoot = Path.of("src/main/resources/schemes");
+		Path schemesRoot = Path.of("src/main/resources/catalog/schemes");
 		RecursiveMaterialiser mat = new RecursiveMaterialiser(lk, pool, sota, schemesRoot, true, false, true);
 
 		long t0 = System.nanoTime();

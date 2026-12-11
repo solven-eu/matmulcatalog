@@ -13,7 +13,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 /**
  * Driver that parses the FMM-Lille {@code 17x17x17_LRP.mpl} scheme via
  * {@link MapleLRPParser} and writes the catalog JSON to
- * {@code src/main/resources/schemes/known/section17/fmm_lille_2025_17x17x17_r{rank}_a{adds}_Q.json}.
+ * {@code src/main/resources/catalog/schemes/known/section17/fmm_lille_2025_17x17x17_r{rank}_a{adds}_Q.json}.
  *
  * <p>The {@code _LRP.mpl} file is FMM-Lille's already-kin-row-reduced
  * encoding (in their convention) — it contains a single Maple expression
@@ -35,7 +35,7 @@ public final class ImportFmmLille17LRP {
 		NonCubicBilinearAlgorithm alg = MapleLRPParser.parse(lrp, 17, 17, 17);
 		int adds = Verifier.additionCount(alg);
 		String name = SchemeIO.canonicalName(alg, "fmm_lille_2025");
-		File out = new File("src/main/resources/schemes/known/section17/" + name);
+		File out = new File("src/main/resources/catalog/schemes/known/section17/" + name);
 		writeWithMetadata(alg, out, adds);
 		System.out.println("[ImportFmmLille17LRP] wrote " + out
 				+ " (r=" + alg.r + ", additions=" + adds + ")");

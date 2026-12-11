@@ -39,7 +39,7 @@ public final class ScanProjectionMargin {
 	public static void main(String[] args) throws Exception {
 		int maxDim = args.length > 0 ? Integer.parseInt(args[0]) : 8;
 		FieldAwareLookup lookup = new FieldAwareLookup(Field.Q);
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<Row> rows = new ArrayList<>();
 		try (Stream<Path> walk = Files.walk(root)) {
 			for (Path p : (Iterable<Path>) walk::iterator) {

@@ -21,8 +21,8 @@ import eu.solven.matmul.verifiers.Verifier;
  */
 public class TestVectorProjection {
 
-	private static final File STRASSEN = new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
-	private static final File SMIRNOV_336 = new File("src/main/resources/schemes/known/section6/3x3x6-r40-smirnov13-d246191.json");
+	private static final File STRASSEN = new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
+	private static final File SMIRNOV_336 = new File("src/main/resources/catalog/schemes/known/section6/3x3x6-r40-smirnov13-d246191.json");
 
 	/** The group action is exact for any invertible basis, on every axis (and composed). */
 	@Test

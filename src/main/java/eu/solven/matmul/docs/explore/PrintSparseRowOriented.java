@@ -14,14 +14,14 @@ import eu.solven.matmul.catalog.SchemeIO;
  *
  * <pre>
  * mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.explore.PrintSparseRowOriented \
- *   -Dexec.args=src/main/resources/schemes/known/section4/dumas_pernet_sedoglavic_2025-4x4x4_m48_a960.json
+ *   -Dexec.args=src/main/resources/catalog/schemes/known/section4/dumas_pernet_sedoglavic_2025-4x4x4_m48_a960.json
  * </pre>
  */
 public final class PrintSparseRowOriented {
 
 	public static void main(String[] args) throws Exception {
 		Path in = eu.solven.matmul.catalog.SchemeResolver.byHint(args.length > 0 ? args[0]
-				: "src/main/resources/schemes/known/section4/dumas_pernet_sedoglavic_2025-4x4x4_m48_a960.json").toPath();
+				: "src/main/resources/catalog/schemes/known/section4/dumas_pernet_sedoglavic_2025-4x4x4_m48_a960.json").toPath();
 		NonCubicBilinearAlgorithm alg = SchemeIO.read(Files.readString(in));
 		String out = SchemeIO.toJsonSparse(alg);
 		Path target = Path.of("target", "preview-row-oriented.json");

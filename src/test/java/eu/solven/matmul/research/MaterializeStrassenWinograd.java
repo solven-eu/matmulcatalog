@@ -80,7 +80,7 @@ public final class MaterializeStrassenWinograd {
 
 		Lineage.Node lineage = new Lineage.Atom("winograd-1971-7mult");
 		File out = new File(String.format(
-				"src/main/resources/schemes/known/section2/winograd-1971_2x2x2_m7_a%d.json", naiveAdds));
+				"src/main/resources/catalog/schemes/known/section2/winograd-1971_2x2x2_m7_a%d.json", naiveAdds));
 		out.getParentFile().mkdirs();
 		SchemeIO.write(alg, out, lineage);
 		System.out.println("wrote " + out);

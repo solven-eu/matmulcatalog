@@ -112,7 +112,7 @@ public class TestScanUpstreamSources {
 	/** The real catalog: thousands of shapes, ⟨2,2,2⟩=7 — a regex-blind loader returns ~7 shapes. */
 	@Test
 	public void real_catalog_yields_thousands_of_shapes() throws Exception {
-		Map<CanonicalShape, Integer> local = ScanUpstreamSources.loadLocalRanks(Path.of("src/main/resources/schemes"));
+		Map<CanonicalShape, Integer> local = ScanUpstreamSources.loadLocalRanks(Path.of("src/main/resources/catalog/schemes"));
 		assertThat(local.size()).as("content-driven load must see the whole catalog").isGreaterThan(4000);
 		assertThat(local).containsEntry(Shape.of(2, 2, 2).canonical(), 7);
 	}

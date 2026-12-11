@@ -34,7 +34,7 @@ public class TestRecursiveMaterialiserDurableLeaf {
 
 	/** First non-cubic stub (maxDim&gt;16, lineage-only, distinct dims) on disk. */
 	private static Path findNonCubicStub() throws IOException {
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		try (Stream<Path> files = Files.walk(root)) {
 			return files.filter(p -> p.toString().endsWith(".json"))
 					.filter(TestRecursiveMaterialiserDurableLeaf::isDistinctDimStub)
