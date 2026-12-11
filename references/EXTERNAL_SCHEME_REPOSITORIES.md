@@ -1,0 +1,183 @@
+# External scheme repositories: design and policy
+
+*Status: in force since 2026-11 (PR #29). The SPA on-the-fly reconstruction (§6) is planned,
+not implemented yet.*
+
+The catalog increasingly depends on schemes published in **other people's repositories**:
+Perminov's FastMatrixMultiplication, Witteveen, Cloudroom, mizopl, Sidebottom, He, Shukla,
+Zortex. This note says what we expect from such a repository, how we reference it, what we
+do when it changes or disappears, and how licences shape what we copy.
+
+## 1. Two ways to hold a scheme
+
+| | Explicit file | Pinned stub |
+|---|---|---|
+| What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q,commit=<40 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`) |
+| Where the matrices live | Here | In the origin repository at one commit, and in our fork |
+| Chosen when | The format fits the repository's `explicitMaxDim` **and** the licence allows redistribution | The scheme is large (tens of MB as canonical JSON), **or** the licence does not allow copying |
+| Gate | Exact proof, random spot check, mod-p reduction, disk round-trip | **The same gate**, run on the pinned bytes before the stub is written |
+
+A stub is a full catalog citizen: it has `n`, `m`, `fields`, `zt`, `source`, `additions`
+when known, and a content `hash`. Replay (`LineageReplayer`) turns it back into matrices on
+demand. The rank tables, the upstream scan and the closure treat it like any other scheme.
+The registry entry decides which of the two it gets: `UpstreamSchemeRepo.explicitMaxDim`
+(`Integer.MAX_VALUE` = always explicit, `16` = explicit up to 16 and pinned above,
+`0` = always pinned).
+
+## 2. What we expect from an external repository
+
+This is what makes a repository cheap to wire in: one registry entry in
+`UpstreamSchemeRepos`, no new parser. Send it to contributors who ask "what format do you
+want?".
+
+**Must have**
+- **One scheme per file, with the format and rank in the path**, for example
+  `{n}x{m}x{p}_m{rank}[_{ZT|Z|Q}].json[.gz]`. The scan lists the tree and decides what is
+  new from the path alone, without downloading anything. The optional class tag (ZT =
+  coefficients in {−1,0,1}, Z = integers, Q = rationals) lets a ZT scheme count as new
+  when we only hold a Q scheme at the same rank.
+- **One of the layouts we already read:**
+  - Perminov's dense layout (`n`, `m`, `u`, `v`, `w`);
+  - our sparse layout (`u_sparse` / `v_sparse` / `w_sparse`, README "Scheme JSON");
+  - the rank-row layout (`io.RankRowSchemeJson`: one row per product). The orientation of
+    `w` (row- or column-major) is **detected from the identity**, so either works.
+- **Exact coefficients:** integers, or rationals as `"a/b"` strings. Doubles are accepted:
+  we recover fractions exactly when the double determines them uniquely
+  (`SymbolicVerifier.fractionOfExactDouble`). Strings remove the question.
+- **A licence file** (§5).
+- **Append-only history** on the default branch: no force-push, no rewritten files (§4).
+
+**Nice to have**
+- An index file, `matmulcatalog-index/1` (CONTRIBUTING.md § "The index file",
+  `io.SchemeRepositoryIndex`, the registry's `index` path). It adds the licence, published
+  hashes (checked) and per-scheme provenance. A licence of `none` forces pin-only.
+- A SHA-256 manifest of the decompressed files (Zortex publishes one). We compute our own,
+  but a published one lets a reader check our pin against the author's statement.
+- A provenance table per scheme: construction, outer scheme, block sizes, input files
+  (Aviv Orly's `PROVENANCE.tsv`). It is what lets us reproduce the record with our own
+  engine and see which bases win.
+- Tags or releases per batch, so a citation can name a version rather than a commit.
+
+**Not required:** a particular naming beyond shape + rank, a gzip choice (`.json` and
+`.json.gz` both work), or Perminov's directory layout.
+
+## 3. What a pin guarantees
+
+- **A pin names a commit, never a branch.** `UpstreamPin` refuses anything but 40 hex
+  digits. The scan lists the tree *at the commit it pins*, so a path cannot change between
+  listing and download.
+- **A pin names the bytes.** Replay recomputes the sha256 and refuses different bytes, from
+  any source, cache included (a corrupted cache entry is dropped and fetched again).
+- **Replay order:** the local cache (`~/.cache/matmulcatalog/upstream`, keyed by sha256),
+  then the origin at the commit, then our fork `solven-eu/<name>` at the commit. If none
+  serves the right bytes, replay fails loudly ("upstream pin unavailable from every
+  source"). It never falls back to a different scheme.
+- **The stub stays true when the upstream moves on.** A new version of a file upstream is
+  a new pin (new commit, new sha256). It is imported only if its (format, rank, class) is
+  new to us. Existing stubs keep their old pin; they are never silently re-pointed.
+
+## 4. Long-term management: forks, history, force-pushes, deletions
+
+**Forks are mirrors, not scan sources.** For each repository we pin, `solven-eu` holds a
+GitHub fork. We keep **scanning the origin**: it is ahead, and it is the author's record.
+The fork exists only to keep pinned commits reachable.
+
+**The only write is a tag.** `scripts/sync-upstream-mirrors.sh` (3-hourly) creates
+`pin-<sha12>` on the fork for every pinned commit and never touches the fork's branches.
+Why a tag, and why only a tag:
+- On GitHub a fork keeps only the commits its own refs reach. A commit pushed upstream
+  after the fork was made lives in the shared fork-network storage. If the origin is
+  deleted it may be garbage-collected unless something in our fork points to it. The tag
+  is that pointer.
+- Syncing branches would buy nothing, since replay fetches by commit, not by branch. It
+  would also import exactly what we must not follow: an upstream force-push or a deletion
+  would propagate into our copy.
+
+**If the origin force-pushes or rewrites history:**
+1. The pinned commit drops out of the origin's branches. GitHub may still serve it by sha
+   for a while, then garbage-collects it. Our `pin-*` tag keeps it on the fork, and replay
+   falls through to the fork transparently.
+2. The reachability check reports the pin as **single copy** (`origin=0 mirror=1`), a
+   warning, not an error.
+3. The next scan sees the new history. Files whose (format, rank, class) we already hold
+   are *not* re-pinned: the stub keeps its old pin, which stays valid and verified. A
+   genuinely new scheme gets a new pin at the new commit.
+4. We do **not** re-point an old stub to the rewritten commit, even when a file of the same
+   name exists there: different bytes are a different scheme until the gate says
+   otherwise. Re-pinning is a deliberate, reviewed step (re-run `--pin-large` after
+   deleting the stub), never automatic.
+
+**If the origin is deleted:** the same as above, with every pin of that repository on a
+single copy. The fork and our tags keep serving replay. The catalog is unchanged.
+
+**If our fork is lost too:** the check reports `::error upstream pin lost` and fails
+its step. Two more copies remain:
+- **Software Heritage**: every new pin triggers a save request for the origin
+  (`archive.softwareheritage.org`, keyed by the same commit ids). Recovery from there is
+  manual today.
+- **Local caches**: any machine that replayed the stub holds the verified bytes, keyed by
+  sha256.
+
+**Adding a repository that will hold pins:** a registry entry with `explicitMaxDim`, a
+`solven-eu` fork, a REFERENCES entry and an SPA source mapping (`docs/catalog.js`). CI needs
+the `MIRROR_TOKEN` secret (contents:write on the forks) to tag. Without it the step only
+checks, so a one-off `scripts/sync-upstream-mirrors.sh` with a personal `gh` login is
+needed after a manual import.
+
+## 5. Licences
+
+What we may do with a repository's files depends on its licence, and the two holding modes
+give us room:
+
+| Upstream licence | Explicit copy here | Pinned stub |
+|---|---|---|
+| CC BY 4.0, Apache-2.0, MIT (Witteveen, Aviv Orly, kjhq, mizopl, He, Sidebottom) | Yes, with attribution (`source`, `discovery_note`, REFERENCES) | Yes |
+| Reuse "with attribution" stated in a README, no licence file (Shukla) | Yes, citing the README statement | Yes |
+| **No licence at all** (Zortex) | **No:** default copyright, even when the author asked us to import | **Yes:** `explicitMaxDim = 0` |
+
+**Why a stub works without a licence.** A stub copies no coefficient: it carries metadata
+(format, rank, field, which we derive ourselves by verification) and a reference (repository,
+commit, path, hash). Verifying a published file and citing it is what any reader does.
+Matrices are rebuilt on demand from the author's own host:
+- by `LineageReplayer` on our machines and in CI;
+- by the reader's browser in the SPA (§6).
+In neither case do we host the file.
+
+**The fork is the grey zone.** Forking is a GitHub function the platform's terms allow for
+public repositories, and replay only uses it when the origin is gone. Serving an unlicensed
+author's files from our fork after they deleted their own repository is exactly the case a
+licence would settle. So for every unlicensed source we **ask the author to add a licence**,
+in the intake issue. Until then:
+- the stub cites the origin first;
+- the REFERENCES entry states "no licence file; referenced by pinned commit, not
+  redistributed".
+
+(This is engineering policy, not legal advice.)
+
+## 6. The SPA: dense matrices on the fly (planned)
+
+Today the SPA's entry modal shows a stub's metadata and its lineage, but no matrices.
+A pinned stub carries everything the browser needs to rebuild them itself:
+1. Fetch `https://raw.githubusercontent.com/<repo>/<commit>/<path>`. GitHub serves it with
+   `Access-Control-Allow-Origin: *`. If that fails, fetch the same path from
+   `solven-eu/<name>`.
+2. Gunzip with `DecompressionStream('gzip')`.
+3. Check `crypto.subtle.digest('SHA-256', bytes)` against the pin's `sha256`. On a mismatch,
+   show nothing.
+4. Decode the layout (dense, sparse or rank rows) and render it, or offer the download.
+   The stub must record the `w` orientation the importer detected; it does not today.
+
+The bytes go from the author's host to the reader. We publish only the pointer and the
+check. This also lets the SPA offer large explicit schemes without our pages or this
+repository growing. To implement it, the manifest must carry the `Upstream(...)` atom, or
+its parts, for pinned rows.
+
+## 7. Where things live
+
+- Registry: `eu.solven.matmul.docs.migrate.UpstreamSchemeRepos`.
+- Import: `ImportUpstreamSchemeRepos` (explicit), `--pin-large` (stubs).
+- The pin: `eu.solven.matmul.io.UpstreamPin` (parse, fetch, verify, cache, decode).
+- Mirrors: `scripts/sync-upstream-mirrors.sh`, run by `.github/workflows/sync-reference-catalogs.yml`.
+- Ranks above the explicit cap that are not pinned yet: `references/catalogs/upstream-repo-ranks.json`,
+  read by the upstream scan.
+- The full resync sequence: `research/RESYNC_PLAYBOOK.md`.

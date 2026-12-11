@@ -64,6 +64,7 @@ function referencesMdAnchor(sourceKey) {
   if (sourceKey === "Canli 2026")                                  return "95-canli-2026-quantavane";
   if (sourceKey === "Stapleton 2026")                              return "96-stapleton-2026-addition-reduced";
   if (sourceKey === "Shukla 2026")                                 return "97-shukla-2026-fmm-decompositions";
+  if (sourceKey === "Zortex 2026")                                 return "98-zortex-2026-certificates";
   if (sourceKey.startsWith("Schwartz") && sourceKey.includes("2025")) return "19-schwartz-zwecher25";
   if (sourceKey.startsWith("Drevet") && sourceKey.includes("2010")) return "20-drevet-schost-poster";
   if (sourceKey.startsWith("Sedoglavic 2017"))                     return "21-sedoglavic17";

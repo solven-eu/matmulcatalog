@@ -241,6 +241,7 @@ add the **Local PDF** line linking the file path.
 | [95](#95-canli-2026-quantavane) | canli-2026-quantavane | 2026 | algorithm (ℚ⟨9,10,11⟩=640, ℚ⟨9,11,11⟩=708) | Arhan Canli, *Quantavane FMM records*, [github.com/arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records). Read from Perminov's JSON mirror (`schemes/known/arhancanli/`) by `UpstreamSchemeRepos.CANLI`. |
 | [96](#96-stapleton-2026-addition-reduced) | stapleton-2026-addition-reduced | 2026 | algorithm (**80 addition-reduced ternary programs** — addition counts, upper bounds) | Joshua Stapleton, addition-reduced ZT schemes published in Perminov's repository (`schemes/known/stapleton/additions_reduced_ZT/`, 2026-11-12). Pulled by `UpstreamSchemeRepos.STAPLETON`; every program replayed on import. |
 | [97](#97-shukla-2026-fmm-decompositions) | shukla-2026-fmm-decompositions | 2026 | algorithm (ℤ⟨14,18,19⟩=2829, ℤ⟨10,19,24⟩=2723, ℤ⟨10,13,36⟩=2786) | Chandan Shukla, *Verified bilinear decompositions for three small matrix formats*, [github.com/chandanshukla1989/fmm_decompositions](https://github.com/chandanshukla1989/fmm_decompositions) — no licence file, data offered for reuse with attribution. Integer schemes built from Perminov components taken from this catalog; FMM-Lille's `Shukla:2026aa`. Pulled by `UpstreamSchemeRepos.SHUKLA`. |
+| [98](#98-zortex-2026-certificates) | zortex-2026-certificates | 2026 | algorithm (499 explicit schemes, 438 formats ≤32, e.g. ℤ⟨16,18,19⟩=3144 ternary) | ZortexHQ (KwunHei Tsang), *Matrix multiplication with certificates*, [github.com/ZortexHQ/fast-matrix-multiplication-certificates](https://github.com/ZortexHQ/fast-matrix-multiplication-certificates) — no licence file, so held as pinned stubs only (issue #31). Uneven block substitution of known schemes. Pulled by `UpstreamSchemeRepos.ZORTEX`. |
 
 ---
 
@@ -1722,6 +1723,31 @@ Cited in: `docs/cited-bounds.json` (Waksman ⟨3,3,3⟩=23 cmt),
 [SMALL_MATMUL_CATALOG.md](paper/theory/SMALL_MATMUL_CATALOG.md).
 
 ---
+
+
+## [98] <a name="98-zortex-2026-certificates"></a>zortex-2026-certificates
+
+```bibtex
+@misc{zortex2026certificates,
+  author       = {{ZortexHQ} and Tsang, KwunHei},
+  title        = {Matrix multiplication with certificates},
+  howpublished = {\url{https://github.com/ZortexHQ/fast-matrix-multiplication-certificates}},
+  year         = {2026},
+  note         = {No licence file. Submitted to this catalog as issue \#31}
+}
+```
+
+499 explicit non-commutative schemes (438 primary records, 61 ternary variants) for
+formats up to 32, in classes ZT (209 files), Z (232) and Q (58), each published with its
+decompressed SHA-256 and an exact-residual checker. **Construction**: uneven block
+substitution of known schemes into an outer scheme, e.g. ℤ⟨16,18,19⟩=3144 over a
+⟨4,3,6⟩:54 outer scheme with axis partitions (4,4,4,4)×(6,6,6)×(4,3,3,3,3,3) — the uneven
+block recombination this catalog's engine implements, over outer bases its default pool
+does not offer. The full composition history is not published. `discovery: "TBD"`.
+
+Channel: `UpstreamSchemeRepos.ZORTEX` → `ImportUpstreamSchemeRepos --pin-large`. Because
+the repository has no licence, `explicitMaxDim = 0`: no file is copied here, each one is a
+stub on a pinned `Upstream(...)` atom, mirrored by a `pin-*` tag on `solven-eu`'s fork.
 
 ## [30] solven-strassen
 

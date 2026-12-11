@@ -1,0 +1,271 @@
+# Contributing schemes
+
+The catalog collects explicit fast matrix multiplication schemes and the rank records
+they establish. There are two ways to send us schemes:
+
+| | Wire your repository (recommended) | One-off issue |
+|---|---|---|
+| You publish | A public Git repository of scheme files, plus an index file | Factor matrices attached to an issue (or a gist) |
+| We do | Add one registry entry; the 3-hourly sync then imports every new file, now and later | Import the files once |
+| Good for | Anything you will keep producing, or more than a handful of files | One or two schemes |
+
+Either way every scheme goes through the same gate before it enters the catalog:
+- an exact proof of the matrix-multiplication identity, over ℚ;
+- a random numeric spot check;
+- reduction mod 2 and mod 3, to decide the finite fields it holds over;
+- a round-trip through our own file format.
+
+Imported schemes are stamped `discovery: "TBD"` until a person checks the claim against
+the published tables.
+
+---
+
+## Wiring your repository
+
+### Step by step
+
+1. **Publish** your schemes in a public GitHub repository. Use one of the file layouts
+   below, one scheme per file, with the format and rank in the file name.
+2. **Add a licence file** (§ Licence). CC BY 4.0, Apache-2.0 and MIT all work.
+3. **Add an index file** at a stable path, for example `matmulcatalog-index.json` at the
+   root (§ The index file). It is optional today, but it is what lets us check your
+   hashes, show your licence and credit your construction precisely.
+4. **Open an issue** with the template *"Wire a scheme repository"*. Give:
+   - the repository URL;
+   - the URL of the index file at a commit (or, without an index, the path pattern of
+     your scheme files);
+   - the coefficient class of your files;
+   - how to cite you.
+5. We add an entry to
+   [`UpstreamSchemeRepos`](src/main/java/eu/solven/matmul/docs/migrate/UpstreamSchemeRepos.java),
+   a REFERENCES entry and a fork under `solven-eu`, and run the first import. From then on
+   the sync picks up every new file on its own, and the weekly upstream scan reports
+   the formats where your repository beats the catalog.
+
+What happens to your files afterwards (pinning, forks, force-pushes, licences) is in
+[references/EXTERNAL_SCHEME_REPOSITORIES.md](references/EXTERNAL_SCHEME_REPOSITORIES.md).
+In short:
+- small schemes may be copied into the catalog **if your licence allows it**;
+- large ones, and any scheme from a repository without a licence, are **referenced by
+  commit and SHA-256**, never copied.
+
+### Repository rules
+
+- **Never force-push or rewrite history on the default branch.** We pin commits; a
+  rewrite makes your origin stop serving what the catalog cites, and replay falls back
+  to our mirror. Add new files, or new versions under new names; don't rewrite old ones.
+- **One scheme per file**, with the format and rank in the **path**: we decide what is
+  new from the file listing alone, before downloading anything. Recommended:
+
+  ```
+  schemes/{n}x{m}x{p}_m{rank}_{class}.json[.gz]
+  ```
+
+  - `{n}x{m}x{p}` is the format ⟨n,m,p⟩: A is n×m, B is m×p.
+  - `{class}` is one of:
+    - `ZT`: every coefficient in {−1, 0, 1};
+    - `Z`: integers;
+    - `Q`: rationals.
+
+    It is optional but recommended. Without it a ZT scheme at the rank of a Q scheme we
+    already hold looks "already held".
+  - Any directory prefix and any extra token before the class tag are fine, as long as
+    one pattern matches all files. Examples that are wired today:
+    `schemes/7x7x9_m314_ZT.json` (Witteveen),
+    `schemes_all_438/RECORD_16x18x19_m3144_ZT.json.gz` (Zortex),
+    `schemes/4x11x13_397_dyadic/4x11x13_m397_Q.json.gz` (Sidebottom).
+- **Exact coefficients**: JSON integers, or rationals as strings `"a/b"`. Decimal
+  doubles are tolerated: we recover the fraction only when the double determines it
+  uniquely, and refuse the file otherwise.
+- **gzip** (`.json.gz`) is welcome above a few hundred kB.
+- Non-commutative schemes only (no `a·b = b·a`), unless you say otherwise: commutative
+  schemes are catalogued separately.
+
+### Scheme file layouts we read
+
+All three layouts use the same conventions:
+- `n = [n, m, p]` and `m = rank`;
+- A has n×m entries `a_ij`, flattened **row-major**, `a_ij → i·m + j` (0-based);
+- B has m×p entries, flattened row-major, `b_jk → j·p + k`;
+- C has n×p entries, flattened **column-major**, `c_ik → k·n + i` (Perminov's
+  convention).
+
+  We also accept row-major C (`i·p + k`) in the rank-row layouts: the reader tries both
+  conventions and keeps the one that computes the product. State it in the index to
+  save us the guess.
+
+Product `r` is `(Σ u[r][x]·A_x) · (Σ v[r][y]·B_y)`, and it adds `w[r][z]` times
+itself to C_z.
+
+#### Layout 1: dense rows (Perminov's layout)
+
+`u`, `v`, `w` are lists of `rank` rows, each a full row of coefficients. Used by Perminov's
+FastMatrixMultiplication, Witteveen, Cloudroom, Sidebottom (`schemes/`), Zortex.
+Strassen's ⟨2,2,2⟩:7, from
+[Perminov's `known/alpha_tensor/2x2x2_m7_ZT.json`](https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/known/alpha_tensor/2x2x2_m7_ZT.json)
+(extra human-readable keys omitted):
+
+```json
+{
+    "n": [2, 2, 2],
+    "m": 7,
+    "u": [[0, 0, 1, -1], [1, 0, 1, -1], [1, -1, 1, -1], [0, 1, 0, 0], [1, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]],
+    "v": [[0, 1, 0, 0], [0, 1, 1, 1], [0, 0, 1, 1], [0, 0, 1, 0], [1, 1, 1, 1], [1, 0, 0, 0], [0, 1, 0, 1]],
+    "w": [[0, 0, -1, 1], [0, -1, 1, 0], [0, 0, -1, 0], [1, 0, -1, 0], [0, 1, 0, 0], [1, -1, 0, 0], [0, -1, 0, 1]]
+}
+```
+
+Row 0 of `u` is `a21 − a22` (positions 2 and 3, row-major). Row 3 of `w` is `+1` at 0
+(`c11`) and `−1` at 2 (`c12`: column-major, k·n + i = 1·2 + 0). Good up to roughly
+dimension 16; above that prefer a sparse layout.
+
+#### Layout 2: sparse rank rows
+
+`u`/`v`/`w` (or `u_sparse`/`v_sparse`/`w_sparse`) are lists of `rank` rows, each the list
+of the row's **non-zero** entries, as `[position, coefficient]` pairs or as
+`{"index": position, "value": coefficient}` objects. Used by He
+([`schemes_classic_le16/9x11x11_m702_dyadic.json.gz`](https://github.com/heht24-cyber/fmm-oblique-records/blob/main/schemes_classic_le16/9x11x11_m702_dyadic.json.gz)),
+Sidebottom (`large/`, `products/`) and Shukla. Excerpt from He's file (first entries of
+row 0, and his extra metadata kept: unknown keys are ignored):
+
+```json
+{
+    "n": [9, 11, 11],
+    "m": 702,
+    "ring": "Z[1/2]",
+    "u_sparse": [[[0, 1], [1, -1], [2, 1], [3, -1], [4, 1], …], …],
+    "v_sparse": [[[11, 1], [12, 8], [16, -8], [17, 2], …], …],
+    "w_sparse": [[[2, "-1/64"], [3, "-1/64"], [4, "-1/8"], …], …]
+}
+```
+
+#### Layout 3: this catalog's own sparse form
+
+A map from product index to `{"i": positions, "c": coefficients}`, the form our own
+files use above dimension 16 (README, "JSON scheme format"). Used by Aviv Orly's
+[`r01/orly_2026-10x22x22_m2918.json`](https://github.com/aviv-stack/matmul-explicit-schemes/blob/main/r01/orly_2026-10x22x22_m2918.json):
+
+```json
+{
+    "n": [10, 22, 22],
+    "m": 2918,
+    "fields": ["F2", "F3", "Z", "Q", "R", "C"],
+    "u_sparse": {"0": {"i": [70, 72, 73, 78, 80, 92, 95, 100, 180, 182, 183, 202, 205],
+                       "c": [1, 1, -1, -1, -1, -1, 1, 1, -1, -1, 1, 1, -1]}, …},
+    "v_sparse": {…},
+    "w_sparse": {…}
+}
+```
+
+Your own metadata keys (`ring`, `omega`, certificates, …) are welcome in any layout. We
+ignore what we don't read and derive fields, ZT-ness and additions ourselves from the
+coefficients.
+
+### The index file
+
+One JSON file that describes the repository and lists every scheme in it. It is what turns
+"a folder of files" into a source we can cite, check and credit file by file.
+
+```json
+{
+    "spec": "matmulcatalog-index/1",
+    "name": "Example FMM records",
+    "authors": ["Jane Doe <https://orcid.org/0000-0000-0000-0000>"],
+    "licence": "CC-BY-4.0",
+    "citation": "Jane Doe, Example FMM records, 2026, https://github.com/jdoe/fmm-records",
+    "paper": "https://arxiv.org/abs/0000.00000",
+    "layout": "dense-rows",
+    "c_order": "column-major",
+    "schemes": [
+        {
+            "path": "schemes/16x18x19_m3144_ZT.json.gz",
+            "format": [16, 18, 19],
+            "rank": 3144,
+            "class": "ZT",
+            "sha256": "<SHA-256 of the file's bytes as stored, i.e. of the .gz>",
+            "json_sha256": "<SHA-256 of the decompressed JSON, optional>",
+            "construction": "uneven block recombination",
+            "outer_scheme": "<4,3,6>:54",
+            "blocks_per_axis": [[4, 4, 4, 4], [6, 6, 6], [4, 3, 3, 3, 3, 3]],
+            "built_from": ["https://github.com/dronperminov/FastMatrixMultiplication/blob/<commit>/schemes/..."],
+            "claim": "new",
+            "note": "free text"
+        }
+    ]
+}
+```
+
+**Required:** `spec`, `licence` (an [SPDX id](https://spdx.org/licenses/), or `"none"`),
+`citation`, and per scheme `path`, `format`, `rank`, `class`.
+
+**Recommended:**
+- `sha256`: lets us confirm that the bytes we pin are the bytes you published. Without
+  it we compute our own and pin that.
+- `layout` and `c_order`, at the top level or per scheme. Layout is one of `dense-rows`,
+  `sparse-rows`, `catalog-sparse`; `c_order` is `column-major` or `row-major`.
+- `authors`, `paper`.
+
+**Provenance, optional but valuable:** `construction`, `outer_scheme`, `blocks_per_axis`,
+`built_from`, `claim` (`new`, `rediscovery` or `unknown`). When your scheme is
+a composition of published schemes, this is what lets us rebuild it with our own engine,
+credit both you and the schemes underneath, and learn which bases work.
+
+Index files already published by wired repositories, which this spec generalises:
+- Zortex's
+  [`all_438_certified_manifest.json`](https://github.com/ZortexHQ/fast-matrix-multiplication-certificates/blob/main/all_438_certified_manifest.json):
+  one entry per scheme with `format`, `new_rank`, `ring`, `file`, `json_sha256`. For
+  example `{"format": [3, 20, 26], "new_rank": 1151, "ring": "Z", "file":
+  "schemes_all_438/RECORD_3x20x26_m1151_Z.json.gz", "json_sha256": "8541c380…"}`.
+- Aviv Orly's `r*/INDEX.tsv` and `r*/PROVENANCE.tsv`: per scheme, the construction,
+  outer scheme, block sizes and input files.
+- Perminov's
+  [`schemes/status.json`](https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/status.json):
+  per format, the best rank per class and the file holding it.
+
+**What the importer does with your index** (`io.SchemeRepositoryIndex`, read when your
+registry entry names it):
+- Every file it lists is a candidate, even when it doesn't follow the naming pattern.
+  Its format, rank and class come from the index.
+- A published `sha256` / `json_sha256` must match the downloaded bytes; otherwise the
+  file is refused.
+- `"licence": "none"` makes the whole repository pin-only: nothing is copied.
+- `licence`, `citation` and each scheme's provenance are stamped on the catalog file under
+  `upstream_*` keys.
+- `claim` is recorded but does not set `discovery`: that stays `"TBD"` until a person
+  audits it.
+- An unreadable index is reported, and the naming pattern alone is used meanwhile.
+- A future `matmulcatalog-index/2` is refused rather than misread.
+
+### Licence
+
+Without a licence, nobody may legally copy your files, including us. We then hold your
+schemes only as **references** (repository, commit, path, SHA-256), and the matrices are
+fetched from your repository when someone needs them. That works, but:
+- a copy is more robust;
+- a licence lets the catalog keep serving your schemes from our mirror if your
+  repository ever disappears.
+
+CC BY 4.0, Apache-2.0 and MIT all keep your name on every copy. We credit you in each
+scheme's `source`, in [REFERENCES.md](REFERENCES.md) and on the catalog page.
+
+This repository itself is MIT for code and CC BY 4.0 for data ([NOTICE](NOTICE)).
+
+---
+
+## One-off schemes
+
+Open an issue with:
+- the factor matrices, in any layout above, attached or linked;
+- the format, the rank and the field you claim;
+- where the scheme comes from.
+
+We import them with `ImportContributedSchemes`, through the same gate. Past examples:
+issues [#7](https://github.com/solven-eu/matmulcatalog/issues/7) and
+[#12](https://github.com/solven-eu/matmulcatalog/issues/12); records under
+[references/contributions/](references/contributions/).
+
+## Code
+
+Pull requests are welcome. Read [CLAUDE.md](CLAUDE.md) for the project conventions: field
+discipline, optimality labels, and a regression test for every silent bug. Contributions
+are accepted under this repository's licences.
