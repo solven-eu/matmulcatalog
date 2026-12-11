@@ -10,7 +10,7 @@ public final class FindFallbackRefSources {
   }
   public static void main(String[] x) throws Exception {
     int[] scanned={0},hits={0};
-    Files.walk(Path.of("src/main/resources/schemes")).filter(p->p.toString().endsWith(".json")).forEach(p->{
+    Files.walk(Path.of("src/main/resources/catalog/schemes")).filter(p->p.toString().endsWith(".json")).forEach(p->{
       try { var root=SchemeIO.parseJson(p.toFile()); var lin=SchemeIO.readLineage(root).orElse(null);
         scanned[0]++;
         if (lin!=null && hasFallback(lin)){ hits[0]++; System.out.println("CORRUPT-SOURCE "+p.getFileName()); }

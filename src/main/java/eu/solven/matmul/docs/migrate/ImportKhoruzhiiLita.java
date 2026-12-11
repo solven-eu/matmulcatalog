@@ -74,7 +74,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class ImportKhoruzhiiLita {
 	private ImportKhoruzhiiLita() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final String REPO_URL = "https://github.com/khoruzhii/lita";
 	private static final String RAW_BASE = "https://github.com/khoruzhii/lita/blob/master/schemes/";
 	/** Dense mod-p verification budget: dimU·dimV·dimW·r triple products. ~2·10¹¹ ≈ a few minutes. */

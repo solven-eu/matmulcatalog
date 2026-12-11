@@ -40,7 +40,7 @@ public class TestVerifySchemes {
 	// shape+token so the 2026 filename migration ('derived_recursive-3x3x8_m55_a920_b0'
 	// → '3x3x8-r55-derived-{hash7}') and future re-hashes cannot orphan this test.
 	private static final Path DERIVED_338 = eu.solven.matmul.catalog.SchemeResolver
-			.byHint("src/main/resources/schemes/derived/section8/derived-3x3x8_m55.json").toPath();
+			.byHint("src/main/resources/catalog/schemes/derived/section8/derived-3x3x8_m55.json").toPath();
 
 	@BeforeAll
 	static void setup() {
@@ -149,7 +149,7 @@ public class TestVerifySchemes {
 	 */
 	@Test
 	void slp_check_flags_a_program_that_does_not_replay_or_miscounts(@TempDir Path dir) throws Exception {
-		Path committed = Path.of("src/main/resources/schemes/known/section2/2x2x2-r7-alphatensor_F2-89207d8.json");
+		Path committed = Path.of("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-alphatensor_F2-89207d8.json");
 		JsonNode clean = SchemeIO.parseJson(committed.toFile());
 		assertThat(VerifySchemes.checkOne(committed, clean, SchemeIO.fieldTags(clean),
 				EnumSet.of(VerifySchemes.Check.SLP), lookup)).isEmpty();

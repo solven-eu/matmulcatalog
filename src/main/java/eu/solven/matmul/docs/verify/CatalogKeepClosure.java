@@ -53,7 +53,7 @@ public final class CatalogKeepClosure {
 
 	private CatalogKeepClosure() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** {@code <shape>-r<rank>-<note>-<hash7>} — shape, rank and hash straight from the label. */
 	private static final Pattern FN =
 			Pattern.compile("^(\\d+x\\d+x\\d+)-r(\\d+)-.+-([0-9a-f]{4,})$");

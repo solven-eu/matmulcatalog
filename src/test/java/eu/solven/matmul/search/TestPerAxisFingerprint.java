@@ -46,7 +46,7 @@ public class TestPerAxisFingerprint {
 	@Test
 	public void costMatchesShapesAt() throws Exception {
 		SotaResolver sota = sota();
-		NonCubicBilinearAlgorithm ae = read("src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
+		NonCubicBilinearAlgorithm ae = read("src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
 		SchemeSupports sup = SchemeSupports.extract(ae);
 		PerAxisFingerprint fp = PerAxisFingerprint.of(ae);
 		for (int[][] alloc : new int[][][] {
@@ -60,7 +60,7 @@ public class TestPerAxisFingerprint {
 
 	@Test
 	public void perAxisCompressesWhereFullTupleDidNot() throws Exception {
-		NonCubicBilinearAlgorithm ae = read("src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
+		NonCubicBilinearAlgorithm ae = read("src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
 		PerAxisFingerprint fp = PerAxisFingerprint.of(ae);
 		assertThat(fp.r).isEqualTo(93);
 		// Each axis has at most r groups, and at least one axis strictly compresses.

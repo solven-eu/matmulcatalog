@@ -61,7 +61,7 @@ public final class CraftBucketAKron {
 		boolean apply = List.of(args).contains("--apply");
 		FieldAwareLookup lookup = new FieldAwareLookup(Field.Q);
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
-		String root = "src/main/resources/schemes";
+		String root = "src/main/resources/catalog/schemes";
 
 		int ok = 0, fail = 0;
 		for (Recipe r : RECIPES) {

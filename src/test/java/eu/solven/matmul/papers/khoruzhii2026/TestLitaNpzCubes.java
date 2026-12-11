@@ -19,7 +19,7 @@ import eu.solven.matmul.verifiers.Verifier;
 
 /**
  * The {@code TA_lita_npz(n=N,r=R)} data-backed atom: the KGP 2026 LITA cubes as published
- * ({@code src/main/resources/external/khoruzhii-lita/*.npz}), read without NumPy.
+ * ({@code src/main/resources/catalog/external/khoruzhii-lita/*.npz}), read without NumPy.
  * A whole band of projection stubs pins these cubes by {@code NxNxN@contentHash}, so
  * the reader must be deterministic and convention-exact — a transposed axis or a
  * mis-scaled rational still yields a scheme of the right shape and rank, it just no
@@ -83,7 +83,7 @@ public class TestLitaNpzCubes {
 	public void atom_is_parametric_and_replays_to_the_stubs_stamped_hash() throws Exception {
 		assertThat(LineageReplayer.isParametricRef("TA_lita_npz(n=13)")).isTrue();
 		assertThat(LineageReplayer.isParametricRef("TA_lita(n=19)")).isTrue();
-		Path dir = Path.of("src/main/resources/schemes/known/section13");
+		Path dir = Path.of("src/main/resources/catalog/schemes/known/section13");
 		Path stub;
 		try (Stream<Path> ls = Files.list(dir)) {
 			stub = ls.filter(p -> p.getFileName().toString().startsWith("13x13x13-r1379-khoruzhii_2026-"))

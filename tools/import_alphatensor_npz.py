@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 
-SCHEMES_ROOT = Path("src/main/resources/schemes")
+SCHEMES_ROOT = Path("src/main/resources/catalog/schemes")
 NPZ_PATH = "/tmp/at_r.npz"
 
 # The 27 broken-AT-Z formats we identified — all are in DeepMind's R npz.

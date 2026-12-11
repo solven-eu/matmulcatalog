@@ -252,6 +252,14 @@ This repository itself is MIT for code and CC BY 4.0 for data ([NOTICE](NOTICE))
 
 ---
 
+## Pull requests with scheme files
+
+Scheme files live in
+[solven-eu/matmulcatalog_schemes](https://github.com/solven-eu/matmulcatalog_schemes), not here.
+Open the PR there: its CI checks the changed files with this repository's code (canonical
+formatting, field claims). This repository picks the change up when its submodule pointer
+advances, at the latest with the daily regeneration.
+
 ## One-off schemes
 
 Open an issue with:

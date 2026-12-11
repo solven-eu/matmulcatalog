@@ -47,7 +47,7 @@ public final class FixFmmLille {
 	private FixFmmLille() {}
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
-	private static final String ROOT = "src/main/resources/schemes";
+	private static final String ROOT = "src/main/resources/catalog/schemes";
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");

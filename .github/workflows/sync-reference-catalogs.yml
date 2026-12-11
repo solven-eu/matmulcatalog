@@ -42,6 +42,12 @@ jobs:
         with:
           fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
+          submodules: true   # the catalog data: solven-eu/matmulcatalog_schemes at src/main/resources/catalog
+
+      # Work on the schemes repository's head, not on the commit main last recorded: a PR merged
+      # there since must not be overwritten, and the pointer bump below records the new head.
+      - name: Advance the catalog submodule to matmulcatalog_schemes master
+        run: git submodule update --remote --checkout src/main/resources/catalog
 
       - name: Set up JDK 25
         uses: actions/setup-java@v5
@@ -143,8 +149,7 @@ jobs:
       # docs/catalog.json that lacked the freshly-imported schemes.
       - name: Regenerate catalog manifest if schemes changed
         run: |
-          if ! git diff --quiet -- src/main/resources/schemes \
-             || [ -n "$(git ls-files --others --exclude-standard -- src/main/resources/schemes)" ]; then
+          if [ -n "$(git -C src/main/resources/catalog status --porcelain -- schemes)" ]; then
             mvn -B -ntp -q exec:java \
               -Dexec.mainClass=eu.solven.matmul.docs.generate.GenerateCatalogManifest
           else
@@ -162,15 +167,32 @@ jobs:
             -Dexec.mainClass=eu.solven.matmul.docs.VerifySchemes \
             -Dexec.args="--check=lineage,coefficients,slp"
 
-      - name: Commit digest + imported schemes
+      # Two repositories, in order: the schemes first (solven-eu/matmulcatalog_schemes, with
+      # SCHEMES_TOKEN - GITHUB_TOKEN cannot push to another repository), then main's digests,
+      # manifest and submodule pointer. If main's push loses a race, the schemes are already
+      # pushed and the next run's "advance" step picks them up.
+      - name: Commit imported schemes (matmulcatalog_schemes), then digests + pointer (main)
+        env:
+          SCHEMES_TOKEN: ${{ secrets.SCHEMES_TOKEN }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name  "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          sub=src/main/resources/catalog
+          git -C "$sub" add schemes external/khoruzhii-lita
+          if ! git -C "$sub" diff --cached --quiet; then
+            if [ -z "$SCHEMES_TOKEN" ]; then
+              echo "::error title=SCHEMES_TOKEN missing::imported schemes cannot be pushed to solven-eu/matmulcatalog_schemes"
+              exit 1
+            fi
+            git -C "$sub" commit -q -m "Import upstream schemes (sync-reference-catalogs, ${GITHUB_SHA::8})"
+            # Drop the checkout's GITHUB_TOKEN header (an empty value resets the list) and push with SCHEMES_TOKEN.
+            git -C "$sub" -c http.https://github.com/.extraheader= push \
+              "https://x-access-token:${SCHEMES_TOKEN}@github.com/solven-eu/matmulcatalog_schemes.git" HEAD:master
+          fi
           # upstream-repo-ranks.json: what each UpstreamSchemeRepos repository publishes (lowest rank
           # per format, from its file listing) - the scan's only view above an explicit-import cap.
           git add references/catalogs/perminov-catalog.json references/catalogs/fmm-lille-catalog.json \
-                  references/catalogs/upstream-repo-ranks.json \
-                  src/main/resources/schemes src/main/resources/external/khoruzhii-lita docs/catalog.json
+                  references/catalogs/upstream-repo-ranks.json docs/catalog.json "$sub"
           if git diff --cached --quiet; then
             echo "No reference-catalog or scheme changes."
           else

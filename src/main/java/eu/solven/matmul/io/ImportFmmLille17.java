@@ -13,7 +13,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 /**
  * One-shot driver that parses the FMM-Lille {@code 17x17x17_raw.mpl}
  * scheme via {@link MapleSchemeParser} and writes the catalog JSON to
- * {@code src/main/resources/schemes/known/section17/fmm_lille_2025_17x17x17_r{rank}_a{adds}_Q.json}.
+ * {@code src/main/resources/catalog/schemes/known/section17/fmm_lille_2025_17x17x17_r{rank}_a{adds}_Q.json}.
  *
  * <p>The output is the standard sparse-format JSON emitted by
  * {@link SchemeIO#toJsonSparse} with extra header metadata injected
@@ -35,7 +35,7 @@ public final class ImportFmmLille17 {
 		NonCubicBilinearAlgorithm alg = MapleSchemeParser.parseRawFmmLille(raw, 17, 17, 17);
 		int adds = Verifier.additionCount(alg);
 		String name = SchemeIO.canonicalName(alg, "fmm_lille_2025");
-		File out = new File("src/main/resources/schemes/known/section17/" + name);
+		File out = new File("src/main/resources/catalog/schemes/known/section17/" + name);
 		writeWithMetadata(alg, out, adds);
 		System.out.println("[ImportFmmLille17] wrote " + out
 				+ " (r=" + alg.r + ", additions=" + adds + ")");

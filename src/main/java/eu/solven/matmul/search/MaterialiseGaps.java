@@ -43,7 +43,7 @@ import eu.solven.matmul.verifiers.Verifier;
 public final class MaterialiseGaps {
 
 	private static final int MAX_DIM = CatalogLimits.MAX_DIM;
-	private static final String SCHEMES_ROOT = "src/main/resources/schemes";
+	private static final String SCHEMES_ROOT = "src/main/resources/catalog/schemes";
 
 	private MaterialiseGaps() {}
 

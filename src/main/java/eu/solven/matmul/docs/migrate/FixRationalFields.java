@@ -47,7 +47,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 public final class FixRationalFields {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	private FixRationalFields() {}
 

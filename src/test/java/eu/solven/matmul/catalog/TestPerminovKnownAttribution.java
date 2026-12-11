@@ -127,7 +127,7 @@ class TestPerminovKnownAttribution {
 	 */
 	@Test
 	void no_known_scheme_remains_credited_to_perminov() throws Exception {
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		if (!Files.isDirectory(root)) {
 			return; // resources not present in this run — nothing to assert
 		}

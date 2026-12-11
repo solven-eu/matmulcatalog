@@ -88,9 +88,9 @@ public final class CommutativeRecombinationProbe {
 		};
 
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm laderman = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
 		Recombination.SotaResolver commSota = CommutativeRecombinationProbe::commutativeRank;
 
 		record OuterBase(String name, NonCubicBilinearAlgorithm alg) {}

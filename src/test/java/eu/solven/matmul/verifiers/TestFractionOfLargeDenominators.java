@@ -65,7 +65,7 @@ public class TestFractionOfLargeDenominators {
 	@SuppressWarnings("deprecation")
 	public void exact_gate_accepts_a_scheme_with_a_large_denominator() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO
-				.readBilinear(new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
+				.readBilinear(new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
 		for (long[] a : new long[][] { { 1_075_648, 25 }, { 1_000_003, 7 } }) {
 			double[][] u = strassen.denseU(), v = strassen.denseV(), w = strassen.denseW();
 			// Product 0 scaled by a in U and 1/a in W: the same bilinear map, still exact.

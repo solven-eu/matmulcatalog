@@ -102,7 +102,7 @@ public final class AllocationSymmetryProbe {
 		// exactly 3 orderings. We vary axis A's ordering, hold B=C=(2,1,1).
 		// ============================================================
 		NonCubicBilinearAlgorithm lad =
-				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
+				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
 		SchemeSupports supL = SchemeSupports.extract(lad);
 		System.out.println("================ CASE 1: Laderman ⟨3,3,3⟩=23  on target ⟨4,4,4⟩ ================");
 		System.out.println("partition of axis A = {2,1,1} (the only one); B=C fixed at (2,1,1).");
@@ -124,7 +124,7 @@ public final class AllocationSymmetryProbe {
 		// Measure spread over orderings of two partitions, B=C balanced.
 		// ============================================================
 		NonCubicBilinearAlgorithm ae =
-				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json"));
+				SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json"));
 		SchemeSupports supA = SchemeSupports.extract(ae);
 		int[] bal16 = { 4, 3, 3, 3, 3 };
 		System.out.println("============ CASE 2: AlphaEvolve ⟨5,5,5⟩=93  on target ⟨16,16,16⟩ ============");

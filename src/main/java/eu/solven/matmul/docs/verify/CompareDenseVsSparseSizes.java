@@ -29,7 +29,7 @@ public final class CompareDenseVsSparseSizes {
 	private static final int MAX_PER_DIM = 40;
 
 	public static void main(String[] args) {
-		File root = new File("src/main/resources/schemes");
+		File root = new File("src/main/resources/catalog/schemes");
 		// dim -> [count, sumDense, sumSparse, sumRank, sparseSmallerCount]
 		TreeMap<Integer, long[]> byDim = new TreeMap<>();
 

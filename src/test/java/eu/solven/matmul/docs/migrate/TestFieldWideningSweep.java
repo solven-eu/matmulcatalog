@@ -23,11 +23,11 @@ public class TestFieldWideningSweep {
 
 	/** Hand-picked alphatensor-Z scheme — coefficients are all in {-1,0,+1} ∪ {2} (Z). */
 	private static final Path ALPHATENSOR_Z_333 =
-			Path.of("src/main/resources/schemes/known/section3/alphatensor_Z-3x3x3_m23_a110.json");
+			Path.of("src/main/resources/catalog/schemes/known/section3/alphatensor_Z-3x3x3_m23_a110.json");
 
 	/** Strassen — coefficients are all in {-1,0,+1}, F2-compatible after sign-strip. */
 	private static final Path STRASSEN_222 =
-			Path.of("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+			Path.of("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 
 	@Test
 	public void smallest_denominator_recognises_integers() {

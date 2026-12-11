@@ -114,6 +114,25 @@ improve the addition count of a scheme, several external projects help
   (catalog expansion, stabilizer integration, fmm-lille biblio import,
   Phase 1.6/2 SAT runs, ω-history backfill).
 
+## Two repositories: code here, schemes in `matmulcatalog_schemes`
+
+The scheme files (1.1 GB, ~13.5k JSON) and the third-party archives live in
+[solven-eu/matmulcatalog_schemes](https://github.com/solven-eu/matmulcatalog_schemes), mounted
+here as a git submodule at `src/main/resources/catalog/` (`schemes/`, `external/`, `frontiers/`,
+`intermediate_binaries/`). This repository holds the code, the catalog page (`docs/`), the paper
+and the notes.
+
+```bash
+git clone --recurse-submodules https://github.com/solven-eu/matmulcatalog.git
+# existing clone:
+git submodule update --init
+```
+
+Each commit here pins one commit of the schemes, so code and catalog stay reproducible together.
+The 3-hourly sync commits imported schemes to `matmulcatalog_schemes` and then advances the
+pointer here; the daily regeneration also advances it, so a PR merged in the schemes repository
+reaches the catalog page within a day.
+
 ## Code layout
 
 ### `io.cormoran.strassen.v3.catalog` — algorithm catalog + tooling
@@ -160,7 +179,7 @@ improve the addition count of a scheme, several external projects help
   [\[78\]](REFERENCES.md#78-perminov-2025-additive) (arXiv:2512.13365),
   [\[79\]](REFERENCES.md#79-perminov-2025-3x3-a58) (arXiv:2512.21980).
 
-### `src/main/resources/schemes/section{N}/` — verified factor matrices
+### `src/main/resources/catalog/schemes/section{N}/` — verified factor matrices
 
 ~7,300 algorithm scheme files organized into `section{N}` by `max(n,m,p)`,
 e.g.:
@@ -206,6 +225,9 @@ fully residual-checked, larger load-checked and sampled).
 ## Quick-start commands
 
 ```bash
+# The schemes are a submodule: fetch them first (once per clone).
+git submodule update --init
+
 # Run the full test suite (Verifier, SAT pipeline, catalog round-trips, ...).
 mvn test
 

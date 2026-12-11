@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Promote serendipitous / closure wins from a staging schemes-root into the
- * committed catalog ({@code src/main/resources/schemes}).
+ * committed catalog ({@code src/main/resources/catalog/schemes}).
  *
  * <p>This is the "proven at commit" half of the
  * <em>bound-during-search, proven-at-commit</em> split: the search loop only
@@ -45,7 +45,7 @@ public final class PromoteStagingWins {
 	private static final Pattern SHAPE_RANK =
 			Pattern.compile("(\\d+)x(\\d+)x(\\d+)_m(\\d+)");
 
-	private static final Path COMMITTED_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path COMMITTED_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	public static void main(String[] args) throws Exception {
 		Path staging = null;

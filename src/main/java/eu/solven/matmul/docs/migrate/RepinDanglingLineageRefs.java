@@ -66,7 +66,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 public class RepinDanglingLineageRefs {
 
-	private static final Path ROOT = Path.of("src/main/resources/schemes");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Pattern PINNED = Pattern.compile("^(\\d+)x(\\d+)x(\\d+)@([0-9a-f]{6,})$");
 	private static final Pattern FILE_HASH7 = Pattern.compile("-([0-9a-f]{7})\\.json$");
 	private static final int MAX_COMBOS = 64;

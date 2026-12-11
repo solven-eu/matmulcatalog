@@ -57,7 +57,7 @@ public class TestPublishedCatalogVerifies {
 				continue;
 			}
 			String fileRel = fileNode.asText();
-			Path file = Path.of("src/main/resources/schemes", fileRel);
+			Path file = Path.of("src/main/resources/catalog/schemes", fileRel);
 			total++;
 			// Skip non-bilinear schemes — they use a different verifier
 			// (Verifier.isExactNonBilinear), tracked separately.

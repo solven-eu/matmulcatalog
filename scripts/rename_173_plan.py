@@ -21,7 +21,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path("src/main/resources/schemes")
+ROOT = Path("src/main/resources/catalog/schemes")
 SHAPE_RE = re.compile(r"^(.+?)[_-](\d+x\d+x\d+_(?:m|r)\d+(?:_a\d+)?)(.*?)(\.json)$")
 
 TRAILING_FIELD_RE = re.compile(

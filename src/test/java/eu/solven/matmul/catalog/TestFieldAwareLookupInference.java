@@ -135,7 +135,7 @@ public class TestFieldAwareLookupInference {
 		// mismatch. Derived schemes live under derived/; filenames are pure
 		// labels (post-2026 rename), so we select by folder + the JSON's own
 		// lineage, never a filename prefix.
-		java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/schemes/derived");
+		java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/catalog/schemes/derived");
 		if (!java.nio.file.Files.isDirectory(root)) return;  // packaged JAR test → skip
 		int processed = 0, mismatches = 0;
 		java.util.Map<String, Integer> byPair = new java.util.TreeMap<>();

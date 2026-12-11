@@ -418,7 +418,7 @@ they don't feed back into the NC recursion.
 
 `docs/derived-bounds.json` already lists `⟨3,3,3⟩ = 21` attributed to
 Rosowski 2019 — but only as a rank claim. The explicit factor matrices
-have not been emitted to `src/main/resources/schemes/section3/`.
+have not been emitted to `src/main/resources/catalog/schemes/section3/`.
 
 The Rosowski 2019 paper (arXiv:1904.07683) gives Thm 2 + Thm 3 as
 commutative bilinear constructions for `⟨n,n,n⟩` beating Waksman's

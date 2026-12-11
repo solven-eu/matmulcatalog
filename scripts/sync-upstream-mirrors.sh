@@ -24,7 +24,7 @@
 #   scripts/sync-upstream-mirrors.sh [schemes-root]
 set -uo pipefail
 
-ROOT="${1:-src/main/resources/schemes}"
+ROOT="${1:-src/main/resources/catalog/schemes}"
 MIRROR_ORG="solven-eu"
 WRITE=1
 if [ -n "${MIRROR_TOKEN:-}" ]; then

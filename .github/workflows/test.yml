@@ -33,6 +33,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0  # the JSON-format gate diffs against the PR base
+          submodules: true
 
       - name: Set up JDK 25
         uses: actions/setup-java@v5
@@ -49,8 +50,17 @@ jobs:
       - name: Scheme JSON is canonically formatted (changed files)
         if: github.event_name == 'pull_request'
         run: |
-          git diff --name-only --diff-filter=AMR "origin/${{ github.base_ref }}...HEAD" \
-            -- 'src/main/resources/schemes/**/*.json' > changed-schemes.txt
+          # The schemes live in the submodule: diff the commit the base records against the
+          # one this PR records (empty when the PR does not move the pointer).
+          sub=src/main/resources/catalog
+          old=$(git rev-parse "origin/${{ github.base_ref }}:$sub" 2>/dev/null || true)
+          new=$(git rev-parse "HEAD:$sub")
+          : > changed-schemes.txt
+          if [ -n "$old" ] && [ "$old" != "$new" ]; then
+            git -C "$sub" fetch -q origin "$old" 2>/dev/null || git -C "$sub" fetch -q --unshallow origin || true
+            git -C "$sub" diff --name-only --diff-filter=AMR "$old" "$new" -- 'schemes/**/*.json' \
+              | sed "s#^#$sub/#" > changed-schemes.txt
+          fi
           echo "$(wc -l < changed-schemes.txt) changed scheme file(s)"
           if [ -s changed-schemes.txt ]; then
             mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.ReformatSchemes \
@@ -78,6 +88,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          submodules: true
 
       - name: Set up JDK 25
         uses: actions/setup-java@v5

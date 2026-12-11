@@ -13,7 +13,7 @@ public final class ProbePerfLarge {
       if (Math.max(b.n,Math.max(b.m,b.p))<=4) pool.add(nb); }
     System.out.println("pool (baseDim<=4): "+pool.size()+" base-variants");
     // frontier sidecars (baseDim<=4)
-    File dir=new File("src/main/resources/frontiers");
+    File dir=new File("src/main/resources/catalog/frontiers");
     List<RecombFrontierIO.Loaded> loaded=new ArrayList<>();
     for (File f: dir.listFiles((d,n)->n.endsWith(".json"))) {
       var L=RecombFrontierIO.read(Path.of(f.getPath()));

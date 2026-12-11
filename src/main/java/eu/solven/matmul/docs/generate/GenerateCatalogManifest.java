@@ -50,7 +50,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Slf4j
 public class GenerateCatalogManifest {
 
-	private static final File SCHEMES_DIR = new File("src/main/resources/schemes");
+	private static final File SCHEMES_DIR = new File("src/main/resources/catalog/schemes");
 	private static final File OUTPUT = new File("docs/catalog.json");
 	/** Characteristic-0 field tags: a scheme valid over any of these is comparable
 	 *  to the (NC, char-0) FMM/Perminov reference catalogs. */

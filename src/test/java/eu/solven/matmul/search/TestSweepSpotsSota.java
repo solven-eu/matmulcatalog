@@ -153,7 +153,7 @@ public class TestSweepSpotsSota {
 	 */
 	@Test
 	public void no_phantom_dis09_cube_duplicates() throws Exception {
-		Path derived = Path.of("src/main/resources/schemes/derived");
+		Path derived = Path.of("src/main/resources/catalog/schemes/derived");
 		List<String> offenders = new ArrayList<>();
 		try (var paths = Files.walk(derived)) {
 			for (Path p : (Iterable<Path>) paths.filter(Files::isRegularFile)
@@ -494,7 +494,7 @@ public class TestSweepSpotsSota {
 					.isLessThanOrEqualTo(r[3]);
 		}
 		Optional<Path> base;
-		try (var files = Files.list(Path.of("src/main/resources/schemes/bud-bases/section7"))) {
+		try (var files = Files.list(Path.of("src/main/resources/catalog/schemes/bud-bases/section7"))) {
 			base = files.filter(p -> p.getFileName().toString().startsWith("4x5x7-r104-flipwalk_serendip-")).findFirst();
 		}
 		assertThat(base).as("the walked reaction base is kept under bud-bases/").isPresent();

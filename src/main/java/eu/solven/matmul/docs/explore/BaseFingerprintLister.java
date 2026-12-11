@@ -116,9 +116,9 @@ public final class BaseFingerprintLister {
 		FieldAwareLookup lk = new FieldAwareLookup("R");
 		SotaResolver sota = sota(lk);
 		// label, path, target-cube for the permutation probe
-		report("Strassen",   "src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json",       9, sota);
-		report("Winograd",   "src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",  9, sota);
-		report("Laderman",   "src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json", 7, sota);
-		report("AlphaEvolve","src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json", 16, sota);
+		report("Strassen",   "src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json",       9, sota);
+		report("Winograd",   "src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",  9, sota);
+		report("Laderman",   "src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json", 7, sota);
+		report("AlphaEvolve","src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json", 16, sota);
 	}
 }

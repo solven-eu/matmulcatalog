@@ -19,7 +19,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 class TestRecombinationMultisetOrbit {
 
-	private static final String KNOWN = "src/main/resources/schemes/known/";
+	private static final String KNOWN = "src/main/resources/catalog/schemes/known/";
 
 	private static NonCubicBilinearAlgorithm load(String relPath) throws Exception {
 		return SchemeIO.readBilinear(new File(KNOWN + relPath));

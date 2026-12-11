@@ -13,7 +13,7 @@ The Maple file structures each rank-1 outer product as
 We parse the file (no Maple interpreter needed — the structure is
 regular nested-list literals), convert U/V/W to our internal
 row-major flatten, and emit a sparse dronperminov-format JSON
-file under `src/main/resources/schemes/section{max_dim}/`.
+file under `src/main/resources/catalog/schemes/section{max_dim}/`.
 
 Conventions per the Maple verification line:
 - U_i = Matrix(n, m): coefficient of A[a, b] = U_i[a, b]
@@ -51,7 +51,7 @@ FORCE_FMM_UPSTREAM = {
     "9x11x15",
 }
 CACHE_DIR = "/tmp/fmm-maple-cache"
-SCHEMES_DIR = "src/main/resources/schemes"
+SCHEMES_DIR = "src/main/resources/catalog/schemes"
 
 
 # ---------------------------------------------------------------------------

@@ -34,7 +34,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class RenameSchemesAddAdds {
 
-	private static final File ROOT = new File("src/main/resources/schemes");
+	private static final File ROOT = new File("src/main/resources/catalog/schemes");
 	/** Pattern for filenames already in the new {@code _a{adds}} form — skip these. */
 	private static final Pattern NEW_FORM = Pattern.compile(".*_(?:r|m)\\d+_a\\d+.*\\.json");
 	/** Pattern that finds the {@code _r{rank}} (or {@code _m{rank}}) tail to insert {@code _a{adds}} after. */

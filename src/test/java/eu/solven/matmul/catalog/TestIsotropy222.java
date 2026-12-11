@@ -21,7 +21,7 @@ import eu.solven.matmul.isotropy.Isotropy222;
 public class TestIsotropy222 {
 
 	private static NonCubicBilinearAlgorithm load(String section, String file) throws Exception {
-		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/" + section + "/" + file));
+		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/" + section + "/" + file));
 	}
 
 	@Disabled("#168 follow-up: GL₂³ action is derived + verified (all 3 index "

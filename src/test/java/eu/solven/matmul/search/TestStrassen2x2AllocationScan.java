@@ -70,7 +70,7 @@ class TestStrassen2x2AllocationScan {
 	}
 
 	private static void scanTargetNonCubic(int n, int m, int p) throws Exception {
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		CitedBound sota = new CitedBound(lookup);
@@ -114,7 +114,7 @@ class TestStrassen2x2AllocationScan {
 	}
 
 	private static void scanTargetCubic(int n) throws Exception {
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		CitedBound sota = new CitedBound(lookup);

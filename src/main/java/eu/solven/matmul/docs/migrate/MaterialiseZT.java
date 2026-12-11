@@ -49,7 +49,7 @@ import tools.jackson.databind.node.ObjectNode;
  *   java -cp target/classes:target/test-classes:$CLASSPATH \
  *        eu.solven.matmul.docs.migrate.MaterialiseZT [path]
  * </pre>
- * {@code path} defaults to {@code src/main/resources/schemes}; pass a single
+ * {@code path} defaults to {@code src/main/resources/catalog/schemes}; pass a single
  * file or sub-directory to scope the run.</p>
  */
 public final class MaterialiseZT {
@@ -61,7 +61,7 @@ public final class MaterialiseZT {
 	private enum Outcome { TRUE, FALSE, CLEARED, SKIPPED, UNCHANGED }
 
 	public static void main(String[] args) throws IOException {
-		File target = args.length > 0 ? new File(args[0]) : new File("src/main/resources/schemes");
+		File target = args.length > 0 ? new File(args[0]) : new File("src/main/resources/catalog/schemes");
 
 		File[] files;
 		if (target.isFile()) {

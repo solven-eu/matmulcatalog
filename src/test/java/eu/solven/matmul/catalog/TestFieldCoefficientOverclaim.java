@@ -110,7 +110,7 @@ public class TestFieldCoefficientOverclaim {
 	@Test
 	@Tag("catalog-iterating")
 	public void disk_catalog_has_no_coefficient_field_overclaim() throws Exception {
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<String> violations = new ArrayList<>();
 		try (Stream<Path> walk = Files.walk(root)) {
 			for (Path f : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".json"))::iterator) {

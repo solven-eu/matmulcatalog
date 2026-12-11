@@ -13,7 +13,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 /**
  * One-shot exporter for composed catalog schemes — converts the in-memory
  * compositions in {@link Compositions} into persistent JSON files under
- * {@code src/main/resources/schemes/}, so the next coverage-matrix run picks
+ * {@code src/main/resources/catalog/schemes/}, so the next coverage-matrix run picks
  * them up as ✓-verified.
  *
  * <p>Filenames follow the canonical convention
@@ -24,7 +24,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class ExportComposedSchemes {
 
-	private static final File DIR = new File("src/main/resources/schemes");
+	private static final File DIR = new File("src/main/resources/catalog/schemes");
 
 	public static void main(String[] args) throws IOException {
 		DIR.mkdirs();

@@ -275,7 +275,7 @@ public class FlipGraphSweep {
 		// schemes root, so both subtrees stay in every pool; filenames keep the
 		// metaflip provenance note.
 		boolean heuristicBase = !"derived".equals(category);
-		Path dir = Path.of("src/main/resources/schemes/" + category + "/section" + maxDim);
+		Path dir = Path.of("src/main/resources/catalog/schemes/" + category + "/section" + maxDim);
 		dir.toFile().mkdirs();
 		int adds = Verifier.additionCount(alg);
 		// Filenames are pure labels (content-driven catalog), but the note token

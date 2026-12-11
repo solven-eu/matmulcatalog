@@ -30,7 +30,7 @@ public final class MaterializeSolvenStrassen21 {
 
 	public static void main(String[] args) throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 
 		int[] allocA = { 9, 12 };
@@ -91,7 +91,7 @@ public final class MaterializeSolvenStrassen21 {
 			int additions = Verifier.additionCount(scheme);
 			System.out.println("Addition count: " + additions);
 
-			Path dir = Path.of("src/main/resources/schemes/known/section21");
+			Path dir = Path.of("src/main/resources/catalog/schemes/known/section21");
 			Files.createDirectories(dir);
 			File out = dir.resolve("solven_strassen_2026_21x21x21_r" + scheme.r + "_a" + additions + ".json").toFile();
 			Lineage.Node lineage = new Lineage.RecombinationN(

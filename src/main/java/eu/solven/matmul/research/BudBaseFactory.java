@@ -77,7 +77,7 @@ public final class BudBaseFactory {
 
 		// ── step 1: bud scan over small catalog schemes ──
 		List<Path> files;
-		try (var st = Files.walk(new File("src/main/resources/schemes").toPath())) {
+		try (var st = Files.walk(new File("src/main/resources/catalog/schemes").toPath())) {
 			files = st.filter(p -> p.toString().endsWith(".json")).sorted().toList();
 		}
 		Map<String, NonCubicBilinearAlgorithm> richest = new HashMap<>();

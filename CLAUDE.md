@@ -10,7 +10,7 @@ from coverage, not selectivity.
 chat, a search run), register it:
 
 1. **If explicit factor matrices are available** → add a JSON file under
-   `src/main/resources/schemes/sectionN/` following the existing naming
+   `src/main/resources/catalog/schemes/sectionN/` following the existing naming
    convention `{source}-{provenance}_{n}x{m}x{p}_r{rank}_a{additions}[_field].json`.
    Examples: `alphatensor-Z_2x3x3_r15_a58.json`, `perminov-ZT_5x5x5_r93_a843.json`.
    Make sure the JSON encodes the field (e.g. `"field": "Z"` or filename suffix
@@ -92,6 +92,20 @@ fork of it.
 A repository **without a licence** is pinned only (`explicitMaxDim = 0`): we
 never copy its coefficients. Design, force-push/deletion handling, licence policy:
 `references/EXTERNAL_SCHEME_REPOSITORIES.md`.
+
+**The schemes are a separate repository (2026-12).** Every scheme file, stub, bud base,
+frontier and third-party archive lives in `solven-eu/matmulcatalog_schemes`, mounted here as the
+git submodule `src/main/resources/catalog/` (`schemes/`, `external/`, `frontiers/`,
+`intermediate_binaries/`). This repository holds no scheme: code, paper, docs, notes only.
+Consequences:
+- A change to schemes is **two commits**: one inside the submodule (pushed to
+  `matmulcatalog_schemes`), then one here that advances the pointer (`git add
+  src/main/resources/catalog`). Never `git add` a path *inside* the submodule from here.
+- Run `git submodule update --init` in a fresh clone or worktree before any build: without it the
+  catalog is empty and every lookup-based test fails or, worse, finds nothing.
+- CI pushes to the schemes repository with the `SCHEMES_TOKEN` secret (`GITHUB_TOKEN` cannot
+  write to another repository).
+- Main's history was rewritten on the split: scheme files never appear in it.
 
 ## Distinguish discoveries from re-discoveries
 

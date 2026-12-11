@@ -26,7 +26,7 @@ import eu.solven.matmul.docs.migrate.ImportContributedSchemes.Gate;
  */
 public class TestImportContributedSchemes {
 
-	private static final Path SCHEMES = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES = Path.of("src/main/resources/catalog/schemes");
 	/** Small committed HK scheme: ⟨2,3,4⟩=20, integer, fast to verify exactly. */
 	private static final File HK_2X3X4 =
 			SCHEMES.resolve("constructed/section4/2x3x4-r20-hk71-89186e6.json").toFile();

@@ -34,7 +34,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class RetireDerivableImports {
 	private RetireDerivableImports() {}
 
-	private static final String ROOT = "src/main/resources/schemes";
+	private static final String ROOT = "src/main/resources/catalog/schemes";
 
 	/** {shape, fmm-filename-substring, derived-stub-filename-substring}. */
 	private static final String[][] RETIRE = {

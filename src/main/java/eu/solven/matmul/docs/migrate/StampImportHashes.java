@@ -39,7 +39,7 @@ public final class StampImportHashes {
 
 	public static void main(String[] args) throws Exception {
 		boolean execute = List.of(args).contains("--execute");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 
 		List<Path> targets;
 		try (var s = Files.walk(root)) {

@@ -26,7 +26,7 @@ public class TestMultiBaseSearch {
 
 	private static List<BlockSplitSearch.NamedBase> buildPool() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm laderman = NonCubicBilinearAlgorithm.fromCubic(Laderman23.get());
 		// Hopcroft-Kerr ⟨2,3,3⟩ = 15 (and axis perms via orientAs at lookup time)
 		// Skip for now — use what's clearly in catalog

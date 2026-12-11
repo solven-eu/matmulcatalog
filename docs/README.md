@@ -23,7 +23,7 @@ java -cp target/classes:target/test-classes:$CP \
      io.cormoran.strassen.v3.catalog.GenerateCatalogManifest
 ```
 
-That walks every `*.json` under `src/main/resources/schemes/section{N}/`,
+That walks every `*.json` under `src/main/resources/catalog/schemes/section{N}/`,
 reads each via `SchemeIO`, computes the addition count, and writes a
 flat JSON list of `{format, max_dim, field, rank, additions, source,
 verified, complex, file}`.

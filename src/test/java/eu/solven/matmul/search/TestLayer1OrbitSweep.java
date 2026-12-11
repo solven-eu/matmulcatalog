@@ -32,7 +32,7 @@ import eu.solven.matmul.recombination.AnalyticalMaskSearch.MaskCandidate;
 class TestLayer1OrbitSweep {
 
 	private static final int[] TARGETS = {17, 19, 21, 23, 25, 27};
-	private static final String SECTION2 = "src/main/resources/schemes/known/section2/";
+	private static final String SECTION2 = "src/main/resources/catalog/schemes/known/section2/";
 	// Non-commutative ⟨2,2,2⟩=7 schemes, one per distinct discrete orbit
 	// (see TestCatalog2x2x2DiscreteOrbits). solven-winograd-cousin-axflip1
 	// is dropped — orbit-equivalent to winograd-1971; fmm-lille-2x2x2 (a=18)

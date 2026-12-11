@@ -199,7 +199,7 @@ public final class GenerateCitedBounds {
 		// Non-commutative, over Q. For n ∈ {20, 22, 24, 26, 28, 30, 32} we
 		// also ship the explicit factor matrices under section{n}/, so
 		// hasSchemeFile auto-sets "scheme_provided". For n ∈ {34..50} the
-		// .npz files live under references/schwartz-zwecher-2025/ but are
+		// .npz files live under src/main/resources/catalog/external/schwartz-zwecher-2025/ but are
 		// NOT imported into the catalog yet (file sizes 50–500 MB; awaiting
 		// our own kin-row constructor — see ROADMAP entry "Schwartz-Zwecher
 		// 2025 — n=34..50 import deferred"). All ranks taken from Table 1.
@@ -633,7 +633,7 @@ public final class GenerateCitedBounds {
 	}
 
 	/**
-	 * Filesystem check: does {@code src/main/resources/schemes/{known,derived,curated}/section{maxDim}/}
+	 * Filesystem check: does {@code src/main/resources/catalog/schemes/{known,derived,curated}/section{maxDim}/}
 	 * contain a JSON file matching this {@code (algorithm, fmt)} tuple?
 	 * Used to dynamically set {@code "scheme_provided"} so the regenerated
 	 * cited-bounds reflects on-disk reality instead of a stale hardcoded
@@ -647,7 +647,7 @@ public final class GenerateCitedBounds {
 		// sectionN dirs live under known/derived/curated since the 2026-06-09 split,
 		// not at the schemes root — check each subtree.
 		for (String sub : new String[] { "known", "derived", "curated" }) {
-			java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/schemes", sub, "section" + max);
+			java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/catalog/schemes", sub, "section" + max);
 			if (!java.nio.file.Files.isDirectory(dir)) continue;
 			try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.list(dir)) {
 				boolean hit = walk.anyMatch(p -> {

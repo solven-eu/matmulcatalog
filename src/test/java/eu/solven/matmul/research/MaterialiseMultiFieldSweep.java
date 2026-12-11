@@ -46,7 +46,7 @@ public final class MaterialiseMultiFieldSweep {
 		// applies its own field-chain filter on candidate files.
 		FieldAwareLookup[] lookups = new FieldAwareLookup[charZeroChain.length];
 		RecursiveMaterialiser[] mats = new RecursiveMaterialiser[charZeroChain.length];
-		Path writeRoot = Path.of("src/main/resources/schemes");
+		Path writeRoot = Path.of("src/main/resources/catalog/schemes");
 		for (int i = 0; i < charZeroChain.length; i++) {
 			lookups[i] = new FieldAwareLookup(charZeroChain[i]);
 			List<BlockSplitSearch.NamedBase> pool = BlockSplitSearch.defaultPool();

@@ -10,7 +10,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 
 /**
  * One-shot exporter: writes our canonical hand-built algorithms to
- * {@code src/main/resources/schemes/} in the dronperminov JSON format so
+ * {@code src/main/resources/catalog/schemes/} in the dronperminov JSON format so
  * tooling and external consumers can load them.
  *
  * <p>Run manually (it's a {@code main}, not a test) after any change to the
@@ -20,7 +20,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public class ExportCanonicalSchemes {
 
 	public static void main(String[] args) throws IOException {
-		File dir = new File("src/main/resources/schemes");
+		File dir = new File("src/main/resources/catalog/schemes");
 		dir.mkdirs();
 		SchemeIO.write(NonCubicBilinearAlgorithm.fromCubic(Strassen7.get()),
 				new File(dir, "strassen_222_r7.json"));

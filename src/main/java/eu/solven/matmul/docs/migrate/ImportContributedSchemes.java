@@ -71,7 +71,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class ImportContributedSchemes {
 	private ImportContributedSchemes() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	/** Parsed CLI options: provenance to stamp + run switches. */
 	public record Options(List<Path> inputs, String note, String source, Integer year, String sourceUrl,

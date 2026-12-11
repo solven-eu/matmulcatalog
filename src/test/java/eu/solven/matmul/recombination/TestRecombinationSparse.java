@@ -21,7 +21,7 @@ public class TestRecombinationSparse {
 
 	private static NonCubicBilinearAlgorithm strassen() throws java.io.IOException {
 		return SchemeIO.read(new File(
-				"src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				"src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 	}
 
 	@Test

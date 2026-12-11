@@ -33,7 +33,7 @@ public class TestAssignmentOptimizer {
 	}
 
 	private static NonCubicBilinearAlgorithm strassen() throws Exception {
-		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 	}
 
 	@Test

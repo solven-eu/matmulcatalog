@@ -32,7 +32,7 @@ public final class EnforceSparseStorage {
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<Path> files;
 		try (var s = Files.walk(root)) {
 			files = s.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList();

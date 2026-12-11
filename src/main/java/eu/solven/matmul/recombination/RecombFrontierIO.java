@@ -30,10 +30,10 @@ import eu.solven.matmul.isotropy.RecombinationMultisetOrbit;
 public final class RecombFrontierIO {
 	private RecombFrontierIO() {}
 
-	/** Default location: {@code src/main/resources/frontiers/{n}x{m}x{p}-{hash7}.json}. */
+	/** Default location: {@code src/main/resources/catalog/frontiers/{n}x{m}x{p}-{hash7}.json}. */
 	public static Path defaultPath(NonCubicBilinearAlgorithm base) {
 		String hash7 = SchemeIO.contentHash(base).substring(0, 7);
-		return Path.of("src", "main", "resources", "frontiers",
+		return Path.of("src", "main", "resources", "catalog", "frontiers",
 				base.n + "x" + base.m + "x" + base.p + "-" + hash7 + ".json");
 	}
 

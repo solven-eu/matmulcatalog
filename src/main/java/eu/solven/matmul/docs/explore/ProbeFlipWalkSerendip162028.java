@@ -30,9 +30,9 @@ public final class ProbeFlipWalkSerendip162028 {
 		int seeds = args.length > 1 ? Integer.parseInt(args[1]) : 4;
 		FieldAwareLookup q = new FieldAwareLookup("Q");
 		String[][] bases = {
-				{ "ours-505458b", "src/main/resources/schemes/known/section7/4x5x7-r104-perminov_c924_ZT-505458b.json" },
-				{ "ours-655248c", "src/main/resources/schemes/known/section7/4x5x7-r104-perminov_cr400_fv163_cn931_ZT_reduced-655248c.json" },
-				{ "fmm-a1410", "src/main/resources/schemes/bud-bases/section7/fmm-lille_4x5x7_r104_a1410.json" } };
+				{ "ours-505458b", "src/main/resources/catalog/schemes/known/section7/4x5x7-r104-perminov_c924_ZT-505458b.json" },
+				{ "ours-655248c", "src/main/resources/catalog/schemes/known/section7/4x5x7-r104-perminov_cr400_fv163_cn931_ZT_reduced-655248c.json" },
+				{ "fmm-a1410", "src/main/resources/catalog/schemes/bud-bases/section7/fmm-lille_4x5x7_r104_a1410.json" } };
 		FlipObjective obj = FlipObjectives.serendipitous(q, 4, 4, 4);
 		for (String[] b : bases) {
 			NonCubicBilinearAlgorithm alg = SchemeIO.read(new File(b[1]));

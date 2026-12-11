@@ -33,7 +33,7 @@ class TestRecombinationOutputPeel {
 		// of the 7 standard products has W entirely in the (1,1)-block
 		// for this allocation, so output-peel by itself doesn't activate).
 		// The γ5 mechanism IS active in the smaller ⟨3,3,3⟩ test below.
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		CitedBound sota = new CitedBound(new FieldAwareLookup("Q"));
 
@@ -69,7 +69,7 @@ class TestRecombinationOutputPeel {
 
 	@Test
 	void peel_null_matches_legacy_signature() throws Exception {
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		CitedBound sota = new CitedBound(new FieldAwareLookup("Q"));
 		int[] aA = { 9, 8 }, aB = { 9, 8 }, aC = { 9, 8 };
@@ -85,7 +85,7 @@ class TestRecombinationOutputPeel {
 		// on [2,2]³, peel 1 unit on each axis's second block. γ5 (= the
 		// Strassen product whose W column lives entirely in the peeled
 		// corner block C̃₂,₂) collapses from ⟨2,2,2⟩=7 to ⟨1,2,1⟩=2 mults.
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		CitedBound sota = new CitedBound(new FieldAwareLookup("Q"));
 
@@ -115,7 +115,7 @@ class TestRecombinationOutputPeel {
 		// Sanity check: if peel == alloc (block fully peeled), sub-shapes
 		// reading from that block should be shape-zero on that axis — meaning
 		// the SOTA returns rank for the surviving sub-shape only.
-		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+		File strassenFile = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(strassenFile);
 		CitedBound sota = new CitedBound(new FieldAwareLookup("Q"));
 		// Fully peel block 1 (effective alloc [9, 0] = degenerate to 1-block matmul).

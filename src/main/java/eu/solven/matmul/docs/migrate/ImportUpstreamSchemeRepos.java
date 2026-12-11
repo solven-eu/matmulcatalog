@@ -81,7 +81,7 @@ import tools.jackson.databind.node.ObjectNode;
 public final class ImportUpstreamSchemeRepos {
 	private ImportUpstreamSchemeRepos() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Path KNOWN = SCHEMES_ROOT.resolve("known");
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 

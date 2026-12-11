@@ -61,13 +61,13 @@ public class TestDIS09FullScan {
 
 	private static List<BlockSplitSearch.NamedBase> buildPool() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm laderman = NonCubicBilinearAlgorithm.fromCubic(Laderman23.get());
 		// Hopcroft-Kerr 1971 ⟨2,3,3⟩=15 (proved tight in HK71; same scheme found
 		// computationally by AlphaTensor 2022 over Z). S₃ orbit covers ⟨3,3,2⟩
 		// and ⟨3,2,3⟩ orientations DIS09 calls "Hopcroft332".
 		NonCubicBilinearAlgorithm hopcroft = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json"));
 
 		List<BlockSplitSearch.NamedBase> pool = new ArrayList<>();
 		expandAndAdd(pool, "Strassen ⟨2,2,2⟩=7", strassen);

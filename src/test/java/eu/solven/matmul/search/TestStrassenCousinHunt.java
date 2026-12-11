@@ -72,17 +72,17 @@ public class TestStrassenCousinHunt {
 	/** Canonical Strassen 1969 — from the JSON file (same as Strassen7.get()). */
 	private static NonCubicBilinearAlgorithm strassen() throws Exception {
 		return SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 	}
 
 	private static NonCubicBilinearAlgorithm winograd() throws Exception {
 		return SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json"));
 	}
 
 	private static NonCubicBilinearAlgorithm alphatensorZ() throws Exception {
 		return SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/alphatensor_Z-2x2x2_m7_a22.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/alphatensor_Z-2x2x2_m7_a22.json"));
 	}
 
 	/** Summary of one variant's behaviour at a given allocation. */
@@ -441,7 +441,7 @@ public class TestStrassenCousinHunt {
 		// scheme on disk (handles W column-major encoding correctly). Skip
 		// the write when the file already exists (it's been hand-augmented
 		// with discovery metadata that SchemeIO.write doesn't emit).
-		File target = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json");
+		File target = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json");
 		if (!target.exists()) {
 			SchemeIO.write(winner, target);
 		}

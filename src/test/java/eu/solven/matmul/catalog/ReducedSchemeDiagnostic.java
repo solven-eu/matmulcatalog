@@ -16,7 +16,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public class ReducedSchemeDiagnostic {
 
 	public static void main(String[] args) throws Exception {
-		File dir = new File("src/main/resources/schemes");
+		File dir = new File("src/main/resources/catalog/schemes");
 		File[] files = dir.listFiles((d, n) -> n.contains("_reduced") && n.endsWith(".json"));
 		if (files == null) { System.out.println("no schemes/"); return; }
 		Arrays.sort(files);

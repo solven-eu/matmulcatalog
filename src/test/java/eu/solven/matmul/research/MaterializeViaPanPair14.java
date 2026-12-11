@@ -29,7 +29,7 @@ public final class MaterializeViaPanPair14 {
 
 	public static void main(String[] args) throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 
 		// Pair Strassen sub-products 0+1, 2+3, 4+5; leave 6 solo.
@@ -49,7 +49,7 @@ public final class MaterializeViaPanPair14 {
 		System.out.printf("  additions: %d%n", adds);
 
 		Path out = Path.of(String.format(
-				"src/main/resources/schemes/known/section14/solven_strassen_2026-14x14x14_m%d_a%d.json",
+				"src/main/resources/catalog/schemes/known/section14/solven_strassen_2026-14x14x14_m%d_a%d.json",
 				scheme.r, adds));
 		Files.createDirectories(out.getParent());
 

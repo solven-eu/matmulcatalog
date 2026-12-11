@@ -46,7 +46,7 @@ import tools.jackson.databind.JsonNode;
  */
 public class TestSchwartzZwecher2025Parser {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	/** Returns the list of imported scheme files, or empty list if none yet. */
 	private static List<File> findSzFiles() {

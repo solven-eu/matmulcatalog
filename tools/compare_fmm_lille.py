@@ -27,7 +27,7 @@ import collections
 from collections import defaultdict
 
 CATALOG_PATH = "references/catalogs/fmm-lille-catalog.json"
-SCHEMES_DIR = "src/main/resources/schemes"
+SCHEMES_DIR = "src/main/resources/catalog/schemes"
 OUT = "references/fmm-lille-discrepancies.md"
 
 # Source may contain '_'; the shape is preceded by '-' (post-#173 rename) or
