@@ -6,7 +6,7 @@ characteristic-0** rank per shape against the FMM-Lille digest
 
 - WORSE (we lag FMM, artifact-backed): **17**
 - UPSTREAM-UNVERIFIED (FMM index not backed by their artifact): **13**
-- BETTER (we beat FMM): **2013**
+- BETTER (we beat FMM): **2048**
 - MISSING (FMM has, we don't): **0**
 
 **Interpretation.** WORSE at small shapes (max-dim ≤ 12): 0 — these are the importable/actionable gaps. The remainder are LARGE shapes where our on-disk best is a NOT-YET-RUN projection / recombination closure, NOT a structural gap: they close by re-running the projection closure (`projectInto`) + richer recombination bases over 17–32 — the same finite mechanisms we already have. This is explicitly NOT a Schönhage τ-theorem / disjoint-sum gap: we never leverage τ and don't need to — FMM's large 'disjoint-sum'-labelled schemes are recombinations of small HK71 bases (see project_17x17x17_search_gap / project_fmm_projection_gap_is_global). MISSING is dominated by ⟨2,3,k⟩ / Hopcroft-Kerr-family shapes (formula-derivable).
@@ -133,6 +133,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨4,10,28⟩ | 766 | 770 |
 | ⟨4,10,30⟩ | 822 | 826 |
 | ⟨4,10,32⟩ | 874 | 882 |
+| ⟨4,11,14⟩ | 425 | 426 |
 | ⟨4,11,18⟩ | 539 | 547 |
 | ⟨4,11,20⟩ | 600 | 606 |
 | ⟨4,11,21⟩ | 630 | 635 |
@@ -144,6 +145,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨4,12,28⟩ | 893 | 900 |
 | ⟨4,12,30⟩ | 954 | 960 |
 | ⟨4,12,32⟩ | 1016 | 1020 |
+| ⟨4,13,14⟩ | 495 | 498 |
 | ⟨4,13,18⟩ | 629 | 633 |
 | ⟨4,13,20⟩ | 696 | 704 |
 | ⟨4,13,21⟩ | 729 | 735 |
@@ -152,6 +154,8 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨4,13,28⟩ | 976 | 980 |
 | ⟨4,13,30⟩ | 1039 | 1040 |
 | ⟨4,13,32⟩ | 1112 | 1116 |
+| ⟨4,14,14⟩ | 525 | 532 |
+| ⟨4,14,16⟩ | 595 | 598 |
 | ⟨4,14,18⟩ | 670 | 673 |
 | ⟨4,14,20⟩ | 736 | 755 |
 | ⟨4,14,21⟩ | 780 | 785 |
@@ -289,11 +293,23 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨5,6,18⟩ | 378 | 380 |
 | ⟨5,8,21⟩ | 585 | 589 |
 | ⟨5,8,32⟩ | 886 | 887 |
+| ⟨5,11,13⟩ | 497 | 498 |
+| ⟨5,11,14⟩ | 531 | 533 |
+| ⟨5,11,15⟩ | 573 | 575 |
 | ⟨5,11,24⟩ | 882 | 891 |
 | ⟨5,11,25⟩ | 933 | 942 |
+| ⟨5,12,13⟩ | 534 | 536 |
+| ⟨5,12,14⟩ | 571 | 574 |
+| ⟨5,12,16⟩ | 654 | 655 |
 | ⟨5,12,23⟩ | 912 | 916 |
+| ⟨5,13,13⟩ | 584 | 587 |
+| ⟨5,13,14⟩ | 625 | 628 |
+| ⟨5,13,16⟩ | 712 | 717 |
 | ⟨5,13,23⟩ | 1001 | 1006 |
 | ⟨5,13,30⟩ | 1305 | 1310 |
+| ⟨5,14,14⟩ | 669 | 672 |
+| ⟨5,14,15⟩ | 719 | 721 |
+| ⟨5,14,16⟩ | 759 | 768 |
 | ⟨5,14,24⟩ | 1115 | 1125 |
 | ⟨5,14,27⟩ | 1278 | 1279 |
 | ⟨5,14,28⟩ | 1306 | 1325 |
@@ -685,6 +701,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨8,12,24⟩ | 1383 | 1404 |
 | ⟨8,12,28⟩ | 1620 | 1626 |
 | ⟨8,12,32⟩ | 1856 | 1875 |
+| ⟨8,13,14⟩ | 937 | 940 |
 | ⟨8,13,18⟩ | 1178 | 1195 |
 | ⟨8,13,20⟩ | 1318 | 1330 |
 | ⟨8,13,21⟩ | 1370 | 1389 |
@@ -809,6 +826,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨9,9,29⟩ | 1413 | 1416 |
 | ⟨9,9,31⟩ | 1512 | 1521 |
 | ⟨9,9,32⟩ | 1557 | 1566 |
+| ⟨9,10,14⟩ | 802 | 808 |
 | ⟨9,10,17⟩ | 980 | 988 |
 | ⟨9,10,18⟩ | 1019 | 1020 |
 | ⟨9,10,19⟩ | 1086 | 1101 |
@@ -855,6 +873,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨9,13,30⟩ | 2090 | 2144 |
 | ⟨9,13,31⟩ | 2198 | 2250 |
 | ⟨9,13,32⟩ | 2229 | 2303 |
+| ⟨9,14,16⟩ | 1248 | 1254 |
 | ⟨9,14,17⟩ | 1341 | 1366 |
 | ⟨9,14,18⟩ | 1380 | 1410 |
 | ⟨9,14,19⟩ | 1503 | 1518 |
@@ -956,6 +975,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨10,10,22⟩ | 1350 | 1365 |
 | ⟨10,10,30⟩ | 1831 | 1834 |
 | ⟨10,10,32⟩ | 1952 | 1956 |
+| ⟨10,11,12⟩ | 844 | 849 |
 | ⟨10,11,18⟩ | 1235 | 1255 |
 | ⟨10,11,20⟩ | 1390 | 1398 |
 | ⟨10,11,21⟩ | 1432 | 1460 |
@@ -1117,6 +1137,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨10,31,31⟩ | 5581 | 5592 |
 | ⟨10,31,32⟩ | 5740 | 5746 |
 | ⟨10,32,32⟩ | 5874 | 5886 |
+| ⟨11,11,11⟩ | 872 | 873 |
 | ⟨11,11,18⟩ | 1379 | 1383 |
 | ⟨11,11,19⟩ | 1451 | 1458 |
 | ⟨11,11,21⟩ | 1579 | 1595 |
@@ -1304,6 +1325,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨12,26,32⟩ | 5572 | 5586 |
 | ⟨12,28,28⟩ | 5302 | 5328 |
 | ⟨12,28,30⟩ | 5554 | 5560 |
+| ⟨12,28,31⟩ | 5844 | 5881 |
 | ⟨12,28,32⟩ | 5973 | 5985 |
 | ⟨12,32,32⟩ | 6780 | 6804 |
 | ⟨13,13,17⟩ | 1805 | 1812 |
@@ -1409,7 +1431,10 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨13,28,32⟩ | 6672 | 6680 |
 | ⟨13,30,32⟩ | 7060 | 7084 |
 | ⟨13,32,32⟩ | 7474 | 7508 |
+| ⟨14,14,14⟩ | 1586 | 1593 |
+| ⟨14,14,16⟩ | 1873 | 1894 |
 | ⟨14,14,32⟩ | 3703 | 3718 |
+| ⟨14,15,16⟩ | 2010 | 2016 |
 | ⟨14,15,18⟩ | 2228 | 2244 |
 | ⟨14,15,20⟩ | 2502 | 2514 |
 | ⟨14,15,21⟩ | 2625 | 2635 |
@@ -1542,7 +1567,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨15,18,20⟩ | 3087 | 3123 |
 | ⟨15,18,28⟩ | 4254 | 4263 |
 | ⟨15,18,30⟩ | 4393 | 4400 |
-| ⟨15,19,19⟩ | 3245 | 3260 |
+| ⟨15,19,19⟩ | 3229 | 3260 |
 | ⟨15,19,20⟩ | 3357 | 3409 |
 | ⟨15,19,23⟩ | 3833 | 3834 |
 | ⟨15,19,24⟩ | 3917 | 3960 |
@@ -1592,10 +1617,12 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨15,28,32⟩ | 7410 | 7426 |
 | ⟨15,29,32⟩ | 7720 | 7761 |
 | ⟨15,30,32⟩ | 7758 | 7761 |
+| ⟨16,16,16⟩ | 2228 | 2236 |
 | ⟨16,16,17⟩ | 2385 | 2492 |
 | ⟨16,16,27⟩ | 3940 | 3946 |
 | ⟨16,17,17⟩ | 2546 | 2706 |
 | ⟨16,17,18⟩ | 2830 | 2884 |
+| ⟨16,17,19⟩ | 3029 | 3066 |
 | ⟨16,17,20⟩ | 3188 | 3209 |
 | ⟨16,17,21⟩ | 3368 | 3374 |
 | ⟨16,17,27⟩ | 4278 | 4287 |
@@ -1714,6 +1741,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨17,28,31⟩ | 8089 | 8129 |
 | ⟨17,28,32⟩ | 8246 | 8328 |
 | ⟨17,30,32⟩ | 8832 | 8835 |
+| ⟨18,18,18⟩ | 3022 | 3031 |
 | ⟨18,18,19⟩ | 3217 | 3355 |
 | ⟨18,19,19⟩ | 3416 | 3633 |
 | ⟨18,19,20⟩ | 3772 | 3878 |
@@ -1802,6 +1830,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨19,27,31⟩ | 8703 | 8751 |
 | ⟨19,28,31⟩ | 9075 | 9107 |
 | ⟨19,28,32⟩ | 9267 | 9354 |
+| ⟨20,20,20⟩ | 3984 | 3994 |
 | ⟨20,20,21⟩ | 4221 | 4394 |
 | ⟨20,20,26⟩ | 5491 | 5492 |
 | ⟨20,20,28⟩ | 5908 | 5914 |
@@ -1901,6 +1930,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨21,30,31⟩ | 10526 | 10563 |
 | ⟨21,30,32⟩ | 10860 | 10866 |
 | ⟨21,32,32⟩ | 11370 | 11400 |
+| ⟨22,22,22⟩ | 5130 | 5141 |
 | ⟨22,22,23⟩ | 5413 | 5625 |
 | ⟨22,22,26⟩ | 6403 | 6409 |
 | ⟨22,22,27⟩ | 6734 | 6749 |
@@ -1974,6 +2004,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨23,27,31⟩ | 10248 | 10274 |
 | ⟨23,27,32⟩ | 10542 | 10608 |
 | ⟨23,29,29⟩ | 10420 | 10423 |
+| ⟨24,24,24⟩ | 6476 | 6488 |
 | ⟨24,24,28⟩ | 7923 | 7942 |
 | ⟨24,24,32⟩ | 9171 | 9176 |
 | ⟨24,25,25⟩ | 7457 | 7507 |
@@ -2024,6 +2055,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨25,31,31⟩ | 12645 | 12661 |
 | ⟨25,31,32⟩ | 12901 | 13028 |
 | ⟨25,32,32⟩ | 13084 | 13323 |
+| ⟨26,26,26⟩ | 8038 | 8051 |
 | ⟨26,26,29⟩ | 9550 | 9551 |
 | ⟨26,26,30⟩ | 9796 | 9816 |
 | ⟨26,26,31⟩ | 10275 | 10283 |
@@ -2061,6 +2093,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨27,30,32⟩ | 13045 | 13054 |
 | ⟨27,31,31⟩ | 13146 | 13288 |
 | ⟨27,32,32⟩ | 13878 | 13982 |
+| ⟨28,28,28⟩ | 9832 | 9846 |
 | ⟨28,28,32⟩ | 11814 | 11820 |
 | ⟨28,29,29⟩ | 11145 | 11203 |
 | ⟨28,29,30⟩ | 11862 | 11863 |
@@ -2075,6 +2108,8 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨29,31,31⟩ | 13325 | 13433 |
 | ⟨29,31,32⟩ | 14117 | 14123 |
 | ⟨29,32,32⟩ | 14117 | 14196 |
+| ⟨30,30,30⟩ | 11874 | 11889 |
 | ⟨30,31,31⟩ | 13371 | 13433 |
 | ⟨30,31,32⟩ | 14167 | 14196 |
 | ⟨30,32,32⟩ | 14167 | 14196 |
+| ⟨32,32,32⟩ | 14180 | 14196 |
