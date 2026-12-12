@@ -133,6 +133,14 @@ The 3-hourly sync commits imported schemes to `matmulcatalog_schemes` and then a
 pointer here; the daily regeneration also advances it, so a PR merged in the schemes repository
 reaches the catalog page within a day.
 
+### History before 2026-12-12
+
+When the schemes moved out (2026-12-12), this repository's history was rewritten to drop them,
+so every commit id from 2026-06-16 onward changed. The **original history**, with every commit id
+cited elsewhere (contributors' provenance, issues, papers), is frozen in
+[solven-eu/matmulcatalog-archive](https://github.com/solven-eu/matmulcatalog-archive)
+(read-only; PR heads under `pr/N`). Clones made before that date must be re-cloned.
+
 ## Code layout
 
 ### `io.cormoran.strassen.v3.catalog` — algorithm catalog + tooling

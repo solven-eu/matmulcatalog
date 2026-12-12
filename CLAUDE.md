@@ -105,7 +105,9 @@ Consequences:
   catalog is empty and every lookup-based test fails or, worse, finds nothing.
 - CI pushes to the schemes repository with the `SCHEMES_TOKEN` secret (`GITHUB_TOKEN` cannot
   write to another repository).
-- Main's history was rewritten on the split: scheme files never appear in it.
+- Main's history was rewritten on the split (2026-12-12): scheme files never appear in it, and
+  commit ids before that date changed. A commit id cited from outside (e.g. Shukla's `71920f6b`,
+  Aviv Orly's `703a136`) resolves in `solven-eu/matmulcatalog-archive`, frozen and read-only.
 
 ## Distinguish discoveries from re-discoveries
 

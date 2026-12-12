@@ -1468,7 +1468,7 @@ statement — products in which the outer terms sharing a common `w`-vector are 
 into one larger inner product (the serendipitous mechanism): 2829 = 123 + 11·150 + 4·264
 over ⟨4,6,7⟩, ⟨5,6,7⟩, ⟨6,7,9⟩; 2723 = 63 + 144 + 10·170 + 4·204 over ⟨2,5,8⟩,
 ⟨5,5,8⟩, ⟨5,6,8⟩, ⟨5,7,8⟩. **The component schemes of the first two are Perminov's,
-taken from this catalog** (pinned commit `71920f6b`), as the README records. FMM-Lille
+taken from this catalog** (pinned commit [`71920f6b`](https://github.com/solven-eu/matmulcatalog-archive/commit/71920f6b), resolvable in the archive since the 2026-12-12 history rewrite), as the README records. FMM-Lille
 lists 2829 and 2723 (61 and 31 below its previous entries).
 
 Channel: `UpstreamSchemeRepos.SHUKLA` → `ImportUpstreamSchemeRepos`
