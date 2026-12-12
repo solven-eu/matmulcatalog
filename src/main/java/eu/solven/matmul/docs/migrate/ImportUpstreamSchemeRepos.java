@@ -103,6 +103,14 @@ public final class ImportUpstreamSchemeRepos {
 		boolean pinLarge = List.of(args).contains("--pin-large");
 		String only = null;
 		for (String a : args) if (a.startsWith("--repo=")) only = a.substring("--repo=".length());
+		// Large contributions drain over several runs: stop starting candidates after the budget,
+		// remember content refusals so no run gates them twice, and take likely records first.
+		int budgetMinutes = intArg(args, "--budget-minutes", 0);
+		boolean retryRefused = List.of(args).contains("--retry-refused");
+		UpstreamRefusals ledger = UpstreamRefusals.load(UpstreamRefusals.FILE);
+		long deadline = budgetMinutes > 0 ? System.nanoTime() + budgetMinutes * 60_000_000_000L : Long.MAX_VALUE;
+		log.info("refusal ledger: {} entries{}; budget: {}", ledger.size(), retryRefused ? " (ignored: --retry-refused)" : "",
+				budgetMinutes > 0 ? budgetMinutes + " min" : "none");
 
 		Set<String> have = KnownSchemeKeys.scan(KNOWN);
 		Map<String, Set<String>> slpHave = KnownSchemeKeys.scanSlpSources(KNOWN);
@@ -115,6 +123,7 @@ public final class ImportUpstreamSchemeRepos {
 		for (UpstreamSchemeRepo repo : only == null ? UpstreamSchemeRepos.ALL : List.of(UpstreamSchemeRepos.byKey(only))) {
 			log.info("=== {} ({}) ===", repo.key(), repo.repo());
 			List<String> paths = new ArrayList<>();
+			Map<String, String> blobs = new LinkedHashMap<>();
 			// --pin-large lists the tree AT the commit it pins, so a path never names a file
 			// that changed between the listing and the download.
 			String commit = pinLarge ? headCommit(repo) : null;
@@ -122,6 +131,7 @@ public final class ImportUpstreamSchemeRepos {
 					: "https://api.github.com/repos/" + repo.repo() + "/git/trees/" + commit + "?recursive=1";
 			for (JsonNode t : MAPPER.readTree(ImportPerminovSchemes.fetch(tree)).get("tree")) {
 				paths.add(t.path("path").asString());
+				if (t.hasNonNull("sha")) blobs.put(t.path("path").asString(), t.path("sha").asString());
 			}
 			String ref = commit != null ? commit : repo.branch();
 			String indexUrl = repo.index() == null ? null
@@ -133,6 +143,7 @@ public final class ImportUpstreamSchemeRepos {
 				log.warn("{}: the index declares no licence - pinned only, no coefficient is copied", repo.key());
 			}
 			parsers.put(repo, parser);
+			Run run = new Run(repo, ledger, blobs, deadline, retryRefused);
 			List<Candidate> todo = plan(parser, cap, repo.source(), paths, have, slpHave, minDim, maxDim);
 			long upstream = paths.stream().filter(p -> parser.apply(p).isPresent()).count();
 			long listedOnly = paths.stream().map(parser).flatMap(Optional::stream)
@@ -148,27 +159,32 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = planLarge(parser, cap, paths, have, maxDim);
+				List<Candidate> large = run.dropRefused(planLarge(parser, cap, paths, have, maxDim));
+				if (lookup == null && !large.isEmpty()) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
+				large = prioritise(large, lookup);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
 						commit);
 				if (dryRun) {
-					large.forEach(c -> log.info("[dry-run] {} would pin {}@{}", repo.key(), c.path(), commit));
+					FieldAwareLookup l = lookup;
+					large.forEach(c -> log.info("[dry-run] {} would pin {}@{} (rank − catalog-best: {})", repo.key(),
+							c.path(), commit, c.rank() - l.findRank(c.n(), c.m(), c.p())));
 					continue;
 				}
-				if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
-				int[] counts = pinAll(repo, commit, large, have, lookup, limit, idx, indexUrl);
+				int[] counts = pinAll(repo, commit, large, have, lookup, limit, idx, indexUrl, run);
 				totalWrote += counts[0];
 				totalFail += counts[1];
 				continue;
 			}
+			todo = run.dropRefused(todo);
 			if (todo.isEmpty()) continue;
+			if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
+			todo = prioritise(todo, lookup);
 			if (dryRun) {
 				todo.forEach(c -> log.info("[dry-run] {} would import {} ({}{})", repo.key(), c.path(), c.cls(),
 						c.reduced() ? ", SLP" : ""));
 				continue;
 			}
-			if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
-			int[] counts = importAll(repo, todo, have, slpHave, lookup, limit, idx, indexUrl);
+			int[] counts = importAll(repo, todo, have, slpHave, lookup, limit, idx, indexUrl, run);
 			totalWrote += counts[0];
 			totalFail += counts[1];
 		}
@@ -183,10 +199,14 @@ public final class ImportUpstreamSchemeRepos {
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
 	static int[] importAll(UpstreamSchemeRepo repo, List<Candidate> todo, Set<String> have,
 			Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx,
-			String indexUrl) throws IOException, InterruptedException {
+			String indexUrl, Run run) throws IOException, InterruptedException {
 		int wrote = 0, attached = 0, kept = 0, fail = 0, already = 0;
 		long t0 = System.nanoTime();
 		for (Candidate c : todo) {
+			if (run.outOfTime()) {
+				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
+				break;
+			}
 			if (!c.reduced() && KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
 				// Held since the plan was drawn: an earlier file of this run was the same (sorted
 				// shape, rank, class) - Shukla publishes <14,18,19> and <14,19,18>, one scheme twice.
@@ -210,12 +230,14 @@ public final class ImportUpstreamSchemeRepos {
 				NonCubicBilinearAlgorithm alg = g.alg();
 				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "").equals(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), ""))) {
 					log.warn("[SKIP] {} content ⟨{},{},{}⟩ r{} != filename", c.path(), alg.n, alg.m, alg.p, alg.r);
+					run.refuse(c, "content is ⟨" + alg.n + "," + alg.m + "," + alg.p + "⟩ r" + alg.r + ", not what the filename says");
 					fail++;
 					continue;
 				}
 				if (!g.passed()) {
 					log.warn("[FAIL] {} did not pass the gate (exact={}, spot-check={})", c.path(), g.exactSymbolic(),
 							g.spotCheck());
+					run.refuse(c, "gate: exact=" + g.exactSymbolic() + ", spot-check=" + g.spotCheck());
 					fail++;
 					continue;
 				}
@@ -229,12 +251,14 @@ public final class ImportUpstreamSchemeRepos {
 					JsonNode root = SchemeIO.parseJson(tmp.toFile());
 					if (!SlpJson.isFreshVarLayout(root)) {
 						log.warn("[SKIP] {} is named as an addition-reduced file but carries no fresh variables", c.path());
+						run.refuse(c, "named addition-reduced but carries no fresh variables");
 						fail++;
 						continue;
 					}
 					program = SlpJson.fromFreshVars(root);
 					if (!program.reconstructs(alg)) {
 						log.warn("[FAIL] {}: the program does not replay to its own matrices — refused", c.path());
+						run.refuse(c, "the program does not replay to its own matrices");
 						fail++;
 						continue;
 					}
@@ -280,7 +304,13 @@ public final class ImportUpstreamSchemeRepos {
 				log.info("[progress] {} {}/{} imported — {} r={} {}{} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, actual, program == null ? "" : " +" + program.additions() + " adds",
 						g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
-			} catch (RuntimeException | IOException e) {
+			} catch (RuntimeException e) {
+				// Undecodable content or a hash the index contradicts: refused until the file changes.
+				log.warn("[ERR] {}: {}", c.path(), e.toString());
+				run.refuse(c, "error: " + e);
+				fail++;
+			} catch (IOException e) {
+				// Network / disk: transient, retried next run, never recorded.
 				log.warn("[ERR] {}: {}", c.path(), e.toString());
 				fail++;
 			} finally {
@@ -332,6 +362,56 @@ public final class ImportUpstreamSchemeRepos {
 	}
 
 	/** Candidates above the repository's explicit-import cap, within {@code maxDim}, not held. */
+	/** Per-repository run state: the refusal ledger, the tree's blob shas and the time budget. */
+	record Run(UpstreamSchemeRepo repo, UpstreamRefusals ledger, Map<String, String> blobs, long deadlineNanos,
+			boolean retryRefused) {
+		List<Candidate> dropRefused(List<Candidate> cands) {
+			if (retryRefused) return cands;
+			List<Candidate> out = new ArrayList<>();
+			int dropped = 0;
+			for (Candidate c : cands) {
+				if (ledger.isRefused(repo.repo(), c.path(), blobs.get(c.path()))) dropped++;
+				else out.add(c);
+			}
+			if (dropped > 0) log.info("{}: {} candidates skipped, refused before at the same blob ({})", repo.key(),
+					dropped, UpstreamRefusals.FILE);
+			return out;
+		}
+
+		void refuse(Candidate c, String reason) {
+			ledger.refuse(repo.repo(), c.path(), blobs.get(c.path()), reason);
+			try {
+				ledger.save(); // now, not at the end: a killed run keeps what it learned
+			} catch (IOException e) {
+				log.warn("could not write {}: {}", UpstreamRefusals.FILE, e.toString());
+			}
+		}
+
+		boolean outOfTime() {
+			return System.nanoTime() >= deadlineNanos;
+		}
+	}
+
+	/**
+	 * Likely records first: ascending {@code rank − catalog-best} (a shape we do not cover at all
+	 * comes first of all), then the cheaper gate (smaller ⟨n·m·p⟩). A budgeted run thus spends its
+	 * minutes where the catalog gains most; the filenames carry the rank, so no download is needed.
+	 */
+	static List<Candidate> prioritise(List<Candidate> cands, FieldAwareLookup lookup) {
+		return prioritise(cands, c -> lookup.findRank(c.n(), c.m(), c.p()));
+	}
+
+	/** {@link #prioritise} against an explicit catalog-best oracle. */
+	static List<Candidate> prioritise(List<Candidate> cands, java.util.function.ToIntFunction<Candidate> catalogBest) {
+		Map<Candidate, Long> gain = new java.util.HashMap<>();
+		for (Candidate c : cands) gain.put(c, (long) c.rank() - catalogBest.applyAsInt(c));
+		List<Candidate> out = new ArrayList<>(cands);
+		out.sort(java.util.Comparator.<Candidate>comparingLong(gain::get)
+				.thenComparingLong(c -> (long) c.n() * c.m() * c.p())
+				.thenComparing(Candidate::path));
+		return out;
+	}
+
 	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
 			int maxDim) {
 		return planLarge(repo::parse, repo.explicitMaxDim(), upstreamPaths, have, maxDim);
@@ -393,12 +473,16 @@ public final class ImportUpstreamSchemeRepos {
 	 * {@code solven-eu} mirror fork). Returns {@code {written, failed}}.
 	 */
 	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, Set<String> have,
-			FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl)
+			FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl, Run run)
 			throws IOException, InterruptedException {
 		int wrote = 0, fail = 0, already = 0;
 		long t0 = System.nanoTime();
 		String rawAtCommit = "https://raw.githubusercontent.com/" + repo.repo() + "/" + commit + "/";
 		for (Candidate c : todo) {
+			if (run.outOfTime()) {
+				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
+				break;
+			}
 			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
 				already++;
 				continue;
@@ -414,6 +498,7 @@ public final class ImportUpstreamSchemeRepos {
 				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "")
 						.equals(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), ""))) {
 					log.warn("[SKIP] {} content ⟨{},{},{}⟩ r{} != filename", c.path(), alg.n, alg.m, alg.p, alg.r);
+					run.refuse(c, "content is ⟨" + alg.n + "," + alg.m + "," + alg.p + "⟩ r" + alg.r + ", not what the filename says");
 					fail++;
 					continue;
 				}
@@ -421,6 +506,7 @@ public final class ImportUpstreamSchemeRepos {
 				if (!g.passed()) {
 					log.warn("[FAIL] {} did not pass the gate (exact={}, spot-check={})", c.path(), g.exactSymbolic(),
 							g.spotCheck());
+					run.refuse(c, "gate: exact=" + g.exactSymbolic() + ", spot-check=" + g.spotCheck());
 					fail++;
 					continue;
 				}
@@ -468,7 +554,13 @@ public final class ImportUpstreamSchemeRepos {
 				wrote++;
 				log.info("[progress] {} {}/{} pinned — {} r={} {} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, cls, g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
-			} catch (RuntimeException | IOException e) {
+			} catch (RuntimeException e) {
+				// Undecodable content or a hash the index contradicts: refused until the file changes.
+				log.warn("[ERR] {}: {}", c.path(), e.toString());
+				run.refuse(c, "error: " + e);
+				fail++;
+			} catch (IOException e) {
+				// Network / disk: transient, retried next run, never recorded.
 				log.warn("[ERR] {}: {}", c.path(), e.toString());
 				fail++;
 			}

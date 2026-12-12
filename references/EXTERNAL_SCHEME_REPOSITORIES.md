@@ -76,6 +76,25 @@ want?".
   a new pin (new commit, new sha256). It is imported only if its (format, rank, class) is
   new to us. Existing stubs keep their old pin; they are never silently re-pointed.
 
+### Large contributions: drained over several runs
+
+A repository can publish hundreds of large schemes (Zortex: 499 files at ⟨7..32⟩), and the
+gate costs minutes per file at those sizes. Nothing tries to swallow such a backlog in one
+run:
+
+- **Time budget.** `--budget-minutes=N` stops starting new files after N minutes (the
+  3-hourly sync uses 60), across all repositories. A run that stops early has lost nothing:
+  every file it gated is written, and the next run starts from what is still missing.
+- **Likely records first.** Candidates are sorted by `rank − catalog-best`, read from the
+  filename before any download: shapes we do not cover, then the widest improvements, then
+  the cheapest gates. The budget goes where the catalog gains most.
+- **Refusals are remembered.** A file the gate refuses on its *content* (the gate fails, the
+  content contradicts the filename, a program does not replay, the file does not decode) is
+  recorded in `references/catalogs/upstream-refusals.json`, keyed by (repository, path, git
+  blob sha). The blob sha comes with the tree listing, so a refused file is skipped before
+  its download; a fixed file has a new blob sha and is tried again. Network and disk errors
+  are never recorded. To retry a refusal, delete its entry, or run with `--retry-refused`.
+
 ## 4. Long-term management: forks, history, force-pushes, deletions
 
 **Forks are mirrors, not scan sources.** For each repository we pin, `solven-eu` holds a

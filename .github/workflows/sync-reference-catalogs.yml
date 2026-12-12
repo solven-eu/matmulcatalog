@@ -120,7 +120,9 @@ jobs:
       # Schemes above a repository's explicit-import cap (Sidebottom's and He's 17..32 files)
       # are never committed: gated exactly like explicit imports, then registered as stubs on a
       # pinned Upstream(repo,class,commit,path,sha256) atom (eu.solven.matmul.io.UpstreamPin).
-      # The gate is heavy at these sizes, so a few per run; the backlog drains over runs.
+      # The gate is heavy at these sizes (minutes per file), so each run spends a time budget,
+      # likely records first; the backlog drains over runs. Refused files are remembered in
+      # references/catalogs/upstream-refusals.json (by git blob sha) and not gated twice.
       - name: Pin new large upstream schemes (stubs, matrices stay upstream)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -128,7 +130,7 @@ jobs:
         run: |
           mvn -B -ntp -q exec:java \
             -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos \
-            -Dexec.args="--pin-large --limit=3" \
+            -Dexec.args="--pin-large --budget-minutes=60" \
             || echo "large-scheme pinning failed (GitHub API / heap); retried next run"
 
       # The pins' second copy: tag every pinned commit pin-<sha12> on its solven-eu fork (the
@@ -193,6 +195,7 @@ jobs:
           # per format, from its file listing) - the scan's only view above an explicit-import cap.
           git add references/catalogs/perminov-catalog.json references/catalogs/fmm-lille-catalog.json \
                   references/catalogs/upstream-repo-ranks.json docs/catalog.json "$sub"
+          [ -f references/catalogs/upstream-refusals.json ] && git add references/catalogs/upstream-refusals.json
           if git diff --cached --quiet; then
             echo "No reference-catalog or scheme changes."
           else
