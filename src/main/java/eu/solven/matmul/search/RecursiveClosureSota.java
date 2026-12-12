@@ -117,9 +117,14 @@ public final class RecursiveClosureSota implements Recombination.SotaResolver {
 
 	private static long key(int a, int b, int c) {
 		// Canonical sorted key; rank is invariant under cyclic + transpose symmetry.
-		int[] s = { a, b, c };
-		java.util.Arrays.sort(s);
-		return ((long) s[0] << 32) | ((long) s[1] << 16) | (long) s[2];
+		// Sorting network instead of Arrays.sort on a fresh int[3] (10% of a sweep's CPU).
+		int lo = Math.min(a, Math.min(b, c));
+		int hi = Math.max(a, Math.max(b, c));
+		int[] s = { lo, a + b + c - lo - hi, hi };
+		// Scrambled by an odd constant (a bijection, so distinct shapes keep distinct keys):
+		// Long.hashCode folds the high word onto the low one, so the bare packing hashed
+		// (a,b,c) to b<<16 | (a^c) and piled shapes into collision trees (JFR, 2026-12-12).
+		return (((long) s[0] << 32) | ((long) s[1] << 16) | (long) s[2]) * 0x9E3779B97F4A7C15L;
 	}
 
 	/** Visible for debugging: how many shapes have been resolved into cache. */

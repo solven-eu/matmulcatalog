@@ -8,8 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -36,9 +34,6 @@ public class TestSchemesDirectoryIntegrity {
 
 	private static final File SCHEMES_DIR = new File("src/main/resources/catalog/schemes");
 
-	private static final Pattern FILE_NAME = Pattern.compile(
-			"(?<source>.*)_(?<n>\\d+)x(?<m>\\d+)x(?<p>\\d+)_(?:r|m)(?<rank>\\d+)[^/]*\\.json");
-
 	@Test
 	public void everySchemeLoadsAndVerifies() throws IOException {
 		assertThat(SCHEMES_DIR).exists().isDirectory();
@@ -55,21 +50,6 @@ public class TestSchemesDirectoryIntegrity {
 		List<String> failures = new ArrayList<>();
 		int verifiedReal = 0, verifiedComplex = 0;
 		for (File f : files) {
-			Matcher m = FILE_NAME.matcher(f.getName());
-			if (!m.matches()) {
-				failures.add(f.getName() + ": filename doesn't match {source}_{n}{m}{p}_r{rank}*.json");
-				continue;
-			}
-			int n = Integer.parseInt(m.group("n"));
-			int mm = Integer.parseInt(m.group("m"));
-			int p = Integer.parseInt(m.group("p"));
-			int rank = Integer.parseInt(m.group("rank"));
-
-			// Verification cost scales as O(n²·m·p · m·p · n·p · r) ≈ O(N⁶·r) for
-			// cubic; that's seconds at N=8 but minutes at N=12+. Skip the verifier
-			// (still load to confirm parseability) when max-dim > 8.
-			boolean fullVerify = Math.max(n, Math.max(mm, p)) <= 8;
-
 			// Single parse — kind checks all read from this JsonNode.
 			tools.jackson.databind.JsonNode root;
 			try {
@@ -79,12 +59,30 @@ public class TestSchemesDirectoryIntegrity {
 				continue;
 			}
 			if (SchemeIO.isStub(root)) {
-				// Lineage-only stub — skip until the on-demand materialiser
-				// is wired up. Stubs are not failures: the (rank, additions)
-				// invariants written into the stub are CI-verified by a
-				// separate workflow that replays the lineage.
+				// Lineage-only stub: replayed and checked by VerifySchemes (the verify job
+				// and the daily schedule), not here.
 				continue;
 			}
+			// Shape and rank come from CONTENT (`n`: [n,m,p], `m`: rank). Filenames are pure
+			// labels since the 2026-06 migration; this test still parsed them, which nobody
+			// saw because the catalog-iterating CI job selected zero tests until 2026-12-12.
+			// Non-bilinear schemes (Waksman, Rosowski, Makarov) spell the rank `rank`.
+			tools.jackson.databind.JsonNode shape = root.path("n");
+			tools.jackson.databind.JsonNode rankNode = root.path("m").isNumber() ? root.path("m") : root.path("rank");
+			if (!shape.isArray() || shape.size() != 3 || !rankNode.isNumber()) {
+				failures.add(f.getName() + ": no content shape (`n`: [n,m,p]) or rank (`m` / `rank`)");
+				continue;
+			}
+			int n = shape.get(0).asInt();
+			int mm = shape.get(1).asInt();
+			int p = shape.get(2).asInt();
+			int rank = rankNode.asInt();
+
+			// Verification cost scales as O(n²·m·p · m·p · n·p · r) ≈ O(N⁶·r) for
+			// cubic; that's seconds at N=8 but minutes at N=12+. Skip the verifier
+			// (still load to confirm parseability) when max-dim > 8.
+			boolean fullVerify = Math.max(n, Math.max(mm, p)) <= 8;
+
 			boolean nonBilinear = SchemeIO.isNonBilinear(root);
 			boolean complex = !nonBilinear && SchemeIO.isComplex(root);
 			boolean reduced = !nonBilinear && !complex && SchemeIO.isReduced(root);
@@ -93,7 +91,7 @@ public class TestSchemesDirectoryIntegrity {
 				if (nonBilinear) {
 					NonBilinearAlgorithm alg = SchemeIO.readNonBilinear(root);
 					if (alg.n != n || alg.m != mm || alg.p != p || alg.r != rank) {
-						failures.add(f.getName() + ": header mismatch with filename");
+						failures.add(f.getName() + ": parsed matrices disagree with content n/m");
 					}
 					if (fullVerify) {
 						double residual = Verifier.residualNonBilinear(alg);
@@ -106,7 +104,7 @@ public class TestSchemesDirectoryIntegrity {
 				} else if (complex) {
 					ComplexNonCubicBilinearAlgorithm alg = SchemeIO.readComplex(root);
 					if (alg.n != n || alg.m != mm || alg.p != p || alg.r != rank) {
-						failures.add(f.getName() + ": header mismatch with filename");
+						failures.add(f.getName() + ": parsed matrices disagree with content n/m");
 					}
 					if (fullVerify) {
 						double residual = Verifier.residualComplex(alg);
@@ -121,7 +119,7 @@ public class TestSchemesDirectoryIntegrity {
 							? SchemeIO.readReduced(root)
 							: SchemeIO.read(root);
 					if (alg.n != n || alg.m != mm || alg.p != p || alg.r != rank) {
-						failures.add(f.getName() + ": header mismatch with filename");
+						failures.add(f.getName() + ": parsed matrices disagree with content n/m");
 					}
 					if (fullVerify) {
 						if (SchemeIO.isZ2(root)) {
