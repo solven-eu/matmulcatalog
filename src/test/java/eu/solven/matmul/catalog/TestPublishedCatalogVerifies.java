@@ -62,6 +62,13 @@ public class TestPublishedCatalogVerifies {
 			// Skip non-bilinear schemes — they use a different verifier
 			// (Verifier.isExactNonBilinear), tracked separately.
 			JsonNode rawScheme = mapper.readTree(file.toFile());
+			// Lineage-only stubs carry no matrices: VerifySchemes replays them (verify job +
+			// daily schedule). Read as matrices they were 7 887 false "read error" failures,
+			// unseen while the catalog-iterating CI job selected zero tests (until 2026-12-12).
+			if (SchemeIO.isStub(rawScheme)) {
+				skipped++;
+				continue;
+			}
 			if (rawScheme.has("scheme_type")
 					&& "non_bilinear".equals(rawScheme.get("scheme_type").asText())) {
 				skipped++;

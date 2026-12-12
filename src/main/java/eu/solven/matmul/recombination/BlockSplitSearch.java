@@ -535,8 +535,9 @@ public class BlockSplitSearch {
 			try {
 				log.debug("Loading {}", f);
 				if (!isFieldValidLeafNC(f, maxBaseDim, fieldTag)) continue;
-				NonCubicBilinearAlgorithm alg = SchemeIO.read(f);
-				String contentHash = SchemeIO.contentHash(alg);
+				eu.solven.matmul.catalog.LeafReadCache.Leaf leaf = eu.solven.matmul.catalog.LeafReadCache.read(f);
+				NonCubicBilinearAlgorithm alg = leaf.alg();
+				String contentHash = leaf.contentHash();
 				// Above the cap only the proven files enter (by content hash — the exact
 				// schemes the catalog's lineages were built on), labelled so buildPool's
 				// cap and --baseFilter can tell them apart.
@@ -679,7 +680,7 @@ public class BlockSplitSearch {
 	private static void tryAdd(List<NamedBase> pool, String label, String path) {
 		try {
 			java.io.File f = new java.io.File(path);
-			if (f.exists()) pool.add(new NamedBase(label, SchemeIO.read(f)));
+			if (f.exists()) pool.add(new NamedBase(label, eu.solven.matmul.catalog.LeafReadCache.read(f).alg()));
 		} catch (Exception ignored) {
 			// silent: the pool is a best-effort default
 		}
@@ -730,7 +731,8 @@ public class BlockSplitSearch {
 		try {
 			java.io.File f = resolvePoolFile(path);
 			if (!f.exists()) return;
-			NonCubicBilinearAlgorithm root = SchemeIO.read(f);
+			eu.solven.matmul.catalog.LeafReadCache.Leaf leaf = eu.solven.matmul.catalog.LeafReadCache.read(f);
+			NonCubicBilinearAlgorithm root = leaf.alg();
 			// Pin the base by CONTENT HASH, not the shape-ambiguous filename atom. The
 			// filename atom resolves to the rank-BEST scheme of this shape, which need NOT
 			// be the exact scheme this file holds (e.g. the winograd ⟨2,2,2⟩ file hashes to
@@ -739,7 +741,7 @@ public class BlockSplitSearch {
 			// write-guard discards (task #91). The hash-ref resolves to the exact loaded base.
 			eu.solven.matmul.catalog.Lineage.Node canonicalLeaf =
 					new eu.solven.matmul.catalog.Lineage.Atom(root.n + "x" + root.m + "x" + root.p
-							+ "@" + eu.solven.matmul.catalog.SchemeIO.contentHash(root));
+							+ "@" + leaf.contentHash());
 			List<SymmetryTransforms.S3Variant> orbit = SymmetryTransforms.s3OrbitWithPerms(root);
 			java.util.Map<String, SymmetryTransforms.S3Variant> byShape =
 					new java.util.LinkedHashMap<>();
@@ -1338,6 +1340,10 @@ public class BlockSplitSearch {
 		long allocsExplored = 0;
 		long allocsExploredSinceEmit = 0;
 		final long emitEveryNs = 5_000_000_000L;
+		// Per-base lines share the 5 s cadence: printed for every base, they were ~234 lines
+		// per search call and 147k lines of a CI test log (2026-12-12). The first base of a
+		// search waits 5 s too, so a search that finishes quickly stays silent.
+		long lastBaseEmitNs = searchStartNs;
 		for (int bi = 0; bi < basePool.size(); bi++) {
 			NamedBase nb = basePool.get(bi);
 			NonCubicBilinearAlgorithm base = nb.base;
@@ -1350,7 +1356,8 @@ public class BlockSplitSearch {
 			// lower bound under the strict (SAT-style) discipline. Skip
 			// any base whose r already meets/exceeds the running best.
 			if (base.r >= bestRank) {
-				if (progressEnabled) {
+				if (progressEnabled && System.nanoTime() - lastBaseEmitNs >= emitEveryNs) {
+					lastBaseEmitNs = System.nanoTime();
 					long elapsedMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
 					System.err.printf("    [search ⟨%d,%d,%d⟩ +%dms] base %d/%d = %s "
 									+ "SKIPPED (r=%d ≥ bestRank=%d)%n",
@@ -1359,7 +1366,8 @@ public class BlockSplitSearch {
 				}
 				continue;
 			}
-			if (progressEnabled) {
+			if (progressEnabled && System.nanoTime() - lastBaseEmitNs >= emitEveryNs) {
+				lastBaseEmitNs = System.nanoTime();
 				long elapsedMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
 				System.err.printf("    [search ⟨%d,%d,%d⟩ +%dms] base %d/%d = %s "
 								+ "(allocs explored: %,d, best: %s)%n",

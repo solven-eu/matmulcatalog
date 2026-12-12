@@ -105,10 +105,14 @@ public final class AllocationOptimizer {
 		// one call there are only O(maxDim³) DISTINCT sub-shapes, so caching
 		// getRank(a,b,c) turns repeated catalog lookups into a hash hit. This is
 		// the "subproblems recur" sharing — safe because getRank is a pure
-		// function of (a,b,c). Key packs a,b,c (each ≤ target dim) in base-1024.
+		// function of (a,b,c). Key packs a,b,c (each ≤ target dim) in base-1024, then
+		// scrambles it by an odd constant (a bijection on 64 bits, so distinct shapes
+		// keep distinct keys): the bare packing hashed so badly that, after HashMap's
+		// spreading, the bucket ignored b - every (a,·,c) collided into one tree bin and
+		// Long.equals was 18% of a sweep's CPU (JFR, 2026-12-12).
 		java.util.HashMap<Long, Integer> rankMemo = new java.util.HashMap<>();
 		SotaResolver sota = (a, b, c) -> {
-			long key = ((long) a * 1024 + b) * 1024 + c;
+			long key = (((long) a * 1024 + b) * 1024 + c) * 0x9E3779B97F4A7C15L;
 			Integer v = rankMemo.get(key);
 			if (v != null) return v;
 			int rr = rawSota.getRank(a, b, c);

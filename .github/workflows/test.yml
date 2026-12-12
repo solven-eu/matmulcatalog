@@ -101,11 +101,15 @@ jobs:
       - name: Compile
         run: mvn -B -ntp -q compile test-compile
 
+      # The override must name the POM property (surefire.excludedGroups): the POM sets
+      # <excludedGroups> explicitly, so -DexcludedGroups was ignored and this job ran ZERO
+      # tests from its creation until 2026-12-12. failIfNoTests turns that silence into a red job.
       - name: Run catalog-iterating tests
         run: >
           mvn -B -ntp test -Dsurefire.useFile=false
           -Dgroups=catalog-iterating
-          -DexcludedGroups=benchmark
+          -Dsurefire.excludedGroups=benchmark
+          -DfailIfNoTests=true
 
       - name: Surefire reports (on failure)
         if: failure()
