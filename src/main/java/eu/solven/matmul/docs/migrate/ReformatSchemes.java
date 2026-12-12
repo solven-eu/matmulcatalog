@@ -28,7 +28,7 @@ import tools.jackson.databind.JsonNode;
  * </pre>
  *
  * <ul>
- *   <li>default: dry-run over {@code src/main/resources/schemes}, report counts;</li>
+ *   <li>default: dry-run over {@code src/main/resources/catalog/schemes}, report counts;</li>
  *   <li>{@code --execute}: rewrite the non-canonical files;</li>
  *   <li>{@code --check}: list each non-canonical (or unparsable) file and exit 1 — the CI
  *       gate ({@code test.yml}) runs it on the scheme files a PR changes;</li>
@@ -55,7 +55,7 @@ public final class ReformatSchemes {
 		}
 		boolean explicit = List.of(args).stream().anyMatch(a -> !a.startsWith("--"));
 		if (!explicit) {
-			try (var s = Files.walk(Path.of("src/main/resources/schemes"))) {
+			try (var s = Files.walk(Path.of("src/main/resources/catalog/schemes"))) {
 				files = s.filter(p -> p.toString().endsWith(".json")).collect(Collectors.toList());
 			}
 		}

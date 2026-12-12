@@ -160,7 +160,7 @@ public final class RefetchPerminovBrokenAt {
 
 			if (apply) {
 				int adds = Verifier.additionCount(alg);
-				Path dir = Path.of("src/main/resources/schemes/section" + Math.max(n, Math.max(mm, p)));
+				Path dir = Path.of("src/main/resources/catalog/schemes/section" + Math.max(n, Math.max(mm, p)));
 				Files.createDirectories(dir);
 				String fieldTag = bestField;  // Q / Z / ZT
 				String outName = String.format("%s-%s_%dx%dx%d_r%d_a%d.json",

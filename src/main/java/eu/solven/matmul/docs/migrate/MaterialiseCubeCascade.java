@@ -203,7 +203,7 @@ public class MaterialiseCubeCascade {
 			}
 			Lineage.Node lineage = new Lineage.Project(parentNode, keepN, keepM, keepP);
 			int maxDim = Math.max(n, Math.max(m, p));
-			File dir = new File("src/main/resources/schemes/derived/section" + maxDim);
+			File dir = new File("src/main/resources/catalog/schemes/derived/section" + maxDim);
 			dir.mkdirs();
 			boolean stub = maxDim > CatalogPolicy.MATERIALISE_MAX_DIM;
 			int adds = stub ? 0 : Verifier.additionCount(alg);
@@ -230,7 +230,7 @@ public class MaterialiseCubeCascade {
 	private static void writeParentToMarginBases(String which, NonCubicBilinearAlgorithm alg,
 			Lineage.Node node) {
 		try {
-			File dir = new File("src/main/resources/schemes/margin-bases/section32");
+			File dir = new File("src/main/resources/catalog/schemes/margin-bases/section32");
 			dir.mkdirs();
 			File out = new File(dir, String.format("%s_tower5-32x32x32_m%d.json", which, alg.r));
 			if (out.exists()) {

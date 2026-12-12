@@ -24,7 +24,7 @@ import eu.solven.matmul.catalog.MatrixJsonFormatter;
 public class ReformatSchemes {
 
 	public static void main(String[] args) throws IOException {
-		File target = args.length > 0 ? new File(args[0]) : new File("src/main/resources/schemes");
+		File target = args.length > 0 ? new File(args[0]) : new File("src/main/resources/catalog/schemes");
 
 		// Single-file fast path — useful while iterating on the formatter rules.
 		if (target.isFile()) {

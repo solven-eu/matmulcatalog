@@ -42,8 +42,8 @@ public class TestLeafPairFusion {
 	public void leaf_paired_stubs_replay_exactly() {
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
-		File s1 = new File("src/main/resources/schemes/derived/section23/20x23x23-r5906-derived-e86f451.json");
-		File s2 = new File("src/main/resources/schemes/derived/section22/19x19x22-r4536-derived-e96d27a.json");
+		File s1 = new File("src/main/resources/catalog/schemes/derived/section23/20x23x23-r5906-derived-e86f451.json");
+		File s2 = new File("src/main/resources/catalog/schemes/derived/section22/19x19x22-r4536-derived-e96d27a.json");
 		assertThat(s1).exists();
 		assertThat(s2).exists();
 		NonCubicBilinearAlgorithm a1 = replayer.replayFromFile(s1);

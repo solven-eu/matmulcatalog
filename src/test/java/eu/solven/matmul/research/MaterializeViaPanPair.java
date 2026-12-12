@@ -44,7 +44,7 @@ public final class MaterializeViaPanPair {
 
 	public static void main(String[] args) throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 
 		// Probe each candidate k.
@@ -79,7 +79,7 @@ public final class MaterializeViaPanPair {
 			}
 			int adds = Verifier.additionCount(scheme);
 			Path out = Path.of(String.format(
-					"src/main/resources/schemes/known/section%d/solven_strassen_2026-%dx%dx%d_m%d_a%d.json",
+					"src/main/resources/catalog/schemes/known/section%d/solven_strassen_2026-%dx%dx%d_m%d_a%d.json",
 					n, n, n, n, scheme.r, adds));
 			Files.createDirectories(out.getParent());
 			Lineage.Node lineage = new Lineage.RecombinationWithPairN(

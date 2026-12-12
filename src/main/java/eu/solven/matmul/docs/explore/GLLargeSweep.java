@@ -33,14 +33,14 @@ public final class GLLargeSweep {
     boolean multi = a.length>1 && a[1].equals("multi");
     boolean duo = a.length>1 && a[1].equals("duo");
     String[] bases = multi? new String[]{
-      "src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
-      "src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json",
-      "src/main/resources/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json",
-      "src/main/resources/schemes/derived/section3/3x3x3-r23-derived-b173cf2.json"}
+      "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
+      "src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json",
+      "src/main/resources/catalog/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json",
+      "src/main/resources/catalog/schemes/derived/section3/3x3x3-r23-derived-b173cf2.json"}
       : duo? new String[]{
-      "src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
-      "src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json"}
-      : new String[]{"src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"};
+      "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
+      "src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json"}
+      : new String[]{"src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"};
     List<Sup> sups = new ArrayList<>();
     for (String f : bases) {
       NonCubicBilinearAlgorithm b = SchemeIO.read(new File(f));

@@ -5,12 +5,12 @@
 // without a build step.
 
 const SCHEMES_GITHUB_BASE =
-  "https://github.com/solven-eu/matmulcatalog/blob/master/src/main/resources/schemes/";
+  "https://github.com/solven-eu/matmulcatalog_schemes/blob/master/schemes/";
 // Raw-content base for lazy-fetching an individual scheme's full JSON (its
 // structured `lineage` DAG with hashes) when the entry modal opens — keeps
 // catalog.json lean (the DAG is only needed for the one open scheme).
 const SCHEMES_RAW_BASE =
-  "https://raw.githubusercontent.com/solven-eu/matmulcatalog/master/src/main/resources/schemes/";
+  "https://raw.githubusercontent.com/solven-eu/matmulcatalog_schemes/master/schemes/";
 
 const REFERENCES_MD_URL =
   "https://github.com/solven-eu/matmulcatalog/blob/master/REFERENCES.md";

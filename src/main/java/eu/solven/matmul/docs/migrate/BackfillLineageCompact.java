@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * One-shot backfill: read every scheme JSON under
- * {@code src/main/resources/schemes/}, compute the new
+ * {@code src/main/resources/catalog/schemes/}, compute the new
  * {@code lineage_compact} string from the existing {@code lineage} DAG,
  * and insert it into the file as a sibling of {@code lineage_str}.
  *
@@ -39,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class BackfillLineageCompact {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	private BackfillLineageCompact() {}
 

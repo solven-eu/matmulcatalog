@@ -219,7 +219,7 @@ public class BlockSplitSearch {
 	}
 
 	/** The catalog root the extended pool and the proven-base scan read. */
-	public static final Path DEFAULT_SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	public static final Path DEFAULT_SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	/** Label prefix of a base admitted ABOVE the dimension cap because the catalog already
 	 *  stands on it ({@link eu.solven.matmul.search.ProvenOuterBases}); {@code --baseFilter=proven[}
@@ -403,7 +403,7 @@ public class BlockSplitSearch {
 		// Strassen / Winograd 2×2×2 have the full Burichenko-order-36
 		// stabilizer including S₃ axis-permutation → cubicSymmetric.
 		tryAddOrbit(pool, "Strassen<2,2,2>=7",
-				"src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json",
+				"src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json",
 				true);
 		// Winograd 1971 — canonical form of the rank-7 ⟨2,2,2⟩ algorithm
 		// that reaches ⟨17,17,17⟩=2930 (sub-shape distribution
@@ -424,12 +424,12 @@ public class BlockSplitSearch {
 		// Winograd-1971 since the orbit/allocation machinery now covers the
 		// same ground without pool duplication. Discovery: TestStrassenCousinHunt.
 		tryAddOrbit(pool, "Winograd<2,2,2>=7",
-				"src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
+				"src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
 				true);
 		tryAddOrbit(pool, "AT<2,2,3>=11",
-				"src/main/resources/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json");
+				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json");
 		tryAddOrbit(pool, "AT<2,2,4>=14",
-				"src/main/resources/schemes/known/section4/alphatensor_Z-2x2x4_m14_a48.json");
+				"src/main/resources/catalog/schemes/known/section4/alphatensor_Z-2x2x4_m14_a48.json");
 		// ── ⟨2,4,4⟩=26 (Hopcroft–Kerr 1971 rank) — registered as a ROOT base per
 		//     issue #8 (2026-09-30). FMM-Lille's "recipe" ranks for the ⟨10,·,·⟩ /
 		//     ⟨6,14,25⟩ family are recombinations over unequal blocks with a ⟨2,4,4⟩:26
@@ -441,30 +441,30 @@ public class BlockSplitSearch {
 		//     ⟨10,23,23⟩ 3146 vs 3183, …), the AlphaTensor-Z rep on ⟨6,14,25⟩ (1322) and
 		//     ⟨5,20,26⟩ (1702 vs hk71's 1716). Both are ℤ, hence field-universal. ──
 		tryAddOrbit(pool, "HK<2,4,4>=26 (Perminov-ZT rep)",
-				"src/main/resources/schemes/known/section4/2x4x4-r26-perminov_ZT-a4ed740.json");
+				"src/main/resources/catalog/schemes/known/section4/2x4x4-r26-perminov_ZT-a4ed740.json");
 		tryAddOrbit(pool, "HK<2,4,4>=26 (AlphaTensor-Z rep)",
-				"src/main/resources/schemes/known/section4/2x4x4-r26-alphatensor_Z-8e5986a.json");
+				"src/main/resources/catalog/schemes/known/section4/2x4x4-r26-alphatensor_Z-8e5986a.json");
 		// ── ⟨2,3,*⟩, ⟨3,3,*⟩ ──
 		tryAddOrbit(pool, "AT<2,3,3>=15",
-				"src/main/resources/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json");
+				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json");
 		tryAddOrbit(pool, "Laderman<3,3,3>=23",
-				"src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json");
+				"src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json");
 		tryAddOrbit(pool, "AT<3,3,4>=29",
-				"src/main/resources/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
+				"src/main/resources/catalog/schemes/known/section4/alphatensor_Z-3x3x4_m29_a148.json");
 		// ── ⟨3,3,6⟩=40: Smirnov 2013 (was imported via fmm-lille; re-attributed
 		//     by the 2026-06 rename — hint updated to the current filename) ──
 		tryAddOrbit(pool, "Smirnov<3,3,6>=40",
-				"src/main/resources/schemes/known/section6/3x3x6-r40-smirnov13-d246191.json");
+				"src/main/resources/catalog/schemes/known/section6/3x3x6-r40-smirnov13-d246191.json");
 		// ── cubic ⟨4,4,4⟩=49 (AT-Z) — critical for the `simple` config
 		//     where cubicOnly filters everything else above out. ──
 		tryAddOrbit(pool, "AT<4,4,4>=49",
-				"src/main/resources/schemes/known/section4/alphatensor_Z-4x4x4_m49_a468.json");
+				"src/main/resources/catalog/schemes/known/section4/alphatensor_Z-4x4x4_m49_a468.json");
 		// ── ⟨5,5,5⟩ at Z: best is AlphaEvolve 93 (cubic) ──
 		tryAddOrbit(pool, "AE<5,5,5>=93",
-				"src/main/resources/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
+				"src/main/resources/catalog/schemes/known/section5/alphaevolve-5x5x5_m93_a846.json");
 		// ── ⟨7,7,7⟩=250 (Sedoglavic via Perminov-ZT mirror; cubic) ──
 		tryAddOrbit(pool, "Sedoglavic<7,7,7>=250",
-				"src/main/resources/schemes/known/section7/perminov_ZT-7x7x7_m250_a2417.json");
+				"src/main/resources/catalog/schemes/known/section7/perminov_ZT-7x7x7_m250_a2417.json");
 		return pool;
 	}
 

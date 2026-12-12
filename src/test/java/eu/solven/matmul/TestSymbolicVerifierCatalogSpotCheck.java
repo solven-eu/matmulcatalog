@@ -60,7 +60,7 @@ public class TestSymbolicVerifierCatalogSpotCheck {
 		for (String section : new String[]{
 				"section2", "section3", "section4", "section5", "section6",
 				"section7", "section8", "section9", "section10"}) {
-			Path dir = Path.of("src/main/resources/schemes", section);
+			Path dir = Path.of("src/main/resources/catalog/schemes", section);
 			if (!Files.isDirectory(dir)) continue;
 			try (Stream<Path> walk = Files.list(dir)) {
 				walk.filter(p -> p.toString().endsWith(".json")).forEach(slice::add);

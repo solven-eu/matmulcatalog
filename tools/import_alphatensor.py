@@ -113,7 +113,7 @@ def import_npz(npz_path: str, z2: bool, output_dir: str) -> int:
 
 
 def main() -> int:
-    output_dir = sys.argv[1] if len(sys.argv) > 1 else "src/main/resources/schemes"
+    output_dir = sys.argv[1] if len(sys.argv) > 1 else "src/main/resources/catalog/schemes"
     os.makedirs(output_dir, exist_ok=True)
 
     f2_path = ensure_local("/tmp/factorizations_f2.npz", F2_URL)

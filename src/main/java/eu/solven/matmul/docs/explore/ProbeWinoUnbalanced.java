@@ -16,8 +16,8 @@ public final class ProbeWinoUnbalanced {
   }
   public static void main(String[] a) throws Exception {
     SotaResolver sota = Recombination.catalogResolver(Algebra.nonCommutative(Field.R));
-    NonCubicBilinearAlgorithm str = SchemeIO.read(new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
-    NonCubicBilinearAlgorithm win = SchemeIO.read(new File("src/main/resources/schemes/known/section2/2x2x2-r7-winograd_1971-511df05.json"));
+    NonCubicBilinearAlgorithm str = SchemeIO.read(new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
+    NonCubicBilinearAlgorithm win = SchemeIO.read(new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-winograd_1971-511df05.json"));
     int[][] T={{17,17,17},{15,15,15},{13,13,13},{11,11,11},{9,9,9},{17,16,16},{15,16,17},{13,14,15},{9,8,8},{11,10,10}};
     System.out.printf("%-12s %10s %10s %s%n","target","strassen","winograd","winner");
     for (int[] t: T){

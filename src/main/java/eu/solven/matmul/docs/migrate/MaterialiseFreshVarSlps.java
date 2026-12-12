@@ -37,7 +37,7 @@ import tools.jackson.databind.JsonNode;
 public final class MaterialiseFreshVarSlps {
 	private MaterialiseFreshVarSlps() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	static final String METHOD = "Perminov's addition-reduced re-encoding (u_fresh/v_fresh/w_fresh of the _reduced"
 			+ " layout), replayed exactly against the file's matrices by MaterialiseFreshVarSlps";
 	static final String SOURCE = "Perminov 2023";

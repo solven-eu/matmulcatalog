@@ -29,7 +29,7 @@ public final class MaterializeMakarov1986 {
 
 	private MaterializeMakarov1986() {}
 
-	private static final String SCHEMES_DIR = "src/main/resources/schemes";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes";
 
 	public static void main(String[] args) throws Exception {
 		NonBilinearAlgorithm alg = Makarov22.buildDefault();

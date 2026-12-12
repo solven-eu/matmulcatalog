@@ -19,7 +19,7 @@ public class TestSerendipitousBudProduct {
 	/** Committed AT-Z ⟨2,3,4⟩=20 base — has 4 U-buds (same structure as HK 1971). */
 	private static NonCubicBilinearAlgorithm base234() throws Exception {
 		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(
-				"src/main/resources/schemes/known/section4/alphatensor_Z-2x3x4_m20_a88.json"));
+				"src/main/resources/catalog/schemes/known/section4/alphatensor_Z-2x3x4_m20_a88.json"));
 	}
 
 	@Test

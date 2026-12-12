@@ -12,7 +12,7 @@ import eu.solven.matmul.isotropy.RecombinationMultisetOrbit;
  *  (both with B&B, both over s3 orientations) on composed-mul count? */
 public final class ProbeWinogradVsStrassen {
   public static void main(String[] a) throws Exception {
-    String path = a.length>0? a[0] : "src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json";
+    String path = a.length>0? a[0] : "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json";
     NonCubicBilinearAlgorithm base = SchemeIO.read(new File(path));
     SotaResolver sota = Recombination.catalogResolver(Algebra.nonCommutative(Field.R));
     int md=Math.max(base.n,Math.max(base.m,base.p));

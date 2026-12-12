@@ -81,10 +81,10 @@ public class TestDIS09Table4Commutative {
 
 	private static List<BlockSplitSearch.NamedBase> buildPool() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm laderman = NonCubicBilinearAlgorithm.fromCubic(Laderman23.get());
 		NonCubicBilinearAlgorithm hopcroft = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json"));
 		List<BlockSplitSearch.NamedBase> pool = new ArrayList<>();
 		expandS3(pool, "Strassen", strassen);
 		expandS3(pool, "Laderman", laderman);

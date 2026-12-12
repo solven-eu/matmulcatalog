@@ -22,7 +22,7 @@ import tools.jackson.databind.node.ObjectNode;
 public class TestSlpJson {
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 	private static final File STRASSEN_REDUCED = new File(
-			"src/main/resources/schemes/known/section2/2x2x2-r7-perminov_cr15_cn24_ZT_reduced-e498eb7.json");
+			"src/main/resources/catalog/schemes/known/section2/2x2x2-r7-perminov_cr15_cn24_ZT_reduced-e498eb7.json");
 
 	@Test
 	public void fresh_var_layout_of_the_15_addition_strassen_replays_to_its_matrices() throws Exception {

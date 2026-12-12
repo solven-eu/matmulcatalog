@@ -62,7 +62,7 @@ load-bearing.
 
 | File | Resolver | Returns |
 |---|---|---|
-| `FieldAwareLookup` | catalog-only — walks `src/main/resources/schemes/` and returns the smallest rank for the requested field per the inclusion chain Z ⊂ Q ⊂ R ⊂ C; F₂ separate | `Optional<NonCubicBilinearAlgorithm>` |
+| `FieldAwareLookup` | catalog-only — walks `src/main/resources/catalog/schemes/` and returns the smallest rank for the requested field per the inclusion chain Z ⊂ Q ⊂ R ⊂ C; F₂ separate | `Optional<NonCubicBilinearAlgorithm>` |
 | anonymous in `Recombination.constructWithAllocation` | trivial wrapper: catalog hit or `Integer.MAX_VALUE/100` | int |
 | `FormulaAwareSota(lookup, includeCommutative)` | catalog + Pan TA + HK ⟨·,2,·⟩ formula + (optional) Waksman | int (best across catalog + formulas) |
 | `RecursiveClosureSota(lookup, pool, balancedOnly, useFormulaBounds)` | memoised recursive: each query consults catalog, formulas, AND `findBestStrategy` (which itself recurses) — DIS09's T[a,b,c] fill | int (closure-minimum) |
@@ -91,7 +91,7 @@ A recombination search has **two** distinct uses of catalog schemes:
 
 2. **Sub-shape SOTA leaves** — the cost of each sub-product is read via
    `FormulaAwareSota.getRank(sub_n, sub_m, sub_p)`, which consults the
-   FULL catalog (every JSON in `src/main/resources/schemes/section*/`)
+   FULL catalog (every JSON in `src/main/resources/catalog/schemes/section*/`)
    plus Pan TA + HK formulas. So every leaf cost leverages everything.
 
 The Kronecker path implicitly bridges the two: any `(a,b,c) ⊗ (d,e,f)`

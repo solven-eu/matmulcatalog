@@ -53,7 +53,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class EnrichSchemeMetrics {
 	private EnrichSchemeMetrics() {}
 
-	private static final Path ROOT = Path.of("src/main/resources/schemes");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** Self-heal keys: cleared when a previously-corrupted stub replays successfully. */
 	private static final List<String> CORRUPT_KEYS = List.of("corrupted", "corrupted_reason");
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();

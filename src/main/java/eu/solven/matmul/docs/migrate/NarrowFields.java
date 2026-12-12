@@ -41,7 +41,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public final class NarrowFields {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** Exact verification cap — above this, expand mechanically from the base tag. */
 	private static final int MAX_VERIFY_DIM = 10;
 

@@ -320,11 +320,11 @@ public final class FrontierClosure {
 		if (outerBases != null) return;
 		outerBases = new ArrayList<>();
 		String[] paths = {
-				"src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json",
-				"src/main/resources/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
-				"src/main/resources/schemes/curated/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json",
-				"src/main/resources/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json",
-				"src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json",
+				"src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json",
+				"src/main/resources/catalog/schemes/known/section2/winograd_1971-2x2x2_m7_a24.json",
+				"src/main/resources/catalog/schemes/curated/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json",
+				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x2x3_m11_a25.json",
+				"src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json",
 		};
 		// Resolve by content (byHint parses shape+source token) — the 2026-06 rename
 		// broke these literal paths; without this every outer base was silently dropped.

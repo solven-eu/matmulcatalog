@@ -49,7 +49,7 @@ public final class MigrateBudToken {
 		Map<String, Integer> catalogBuds = loadCatalogBuds(new File("docs/catalog.json"));
 		System.out.printf("loaded %d catalog bud_scores%n", catalogBuds.size());
 
-		File root = new File("src/main/resources/schemes");
+		File root = new File("src/main/resources/catalog/schemes");
 		// sectionN dirs live under known/derived/curated since the 2026-06-09 split —
 		// recurse to find them at any depth (not just at the schemes root).
 		File[] sections;

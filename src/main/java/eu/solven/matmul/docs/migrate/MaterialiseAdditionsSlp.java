@@ -52,7 +52,7 @@ public final class MaterialiseAdditionsSlp {
 	private MaterialiseAdditionsSlp() {}
 
 	public static void main(String[] args) throws Exception {
-		File root = new File("src/main/resources/schemes");
+		File root = new File("src/main/resources/catalog/schemes");
 		int bandMin = 2, bandMax = 32;
 		boolean skipExisting = false;
 		for (String a : args) {

@@ -8,7 +8,7 @@ package eu.solven.matmul.catalog;
  * <p>The catalog is conceptually split into three layers:</p>
  *
  * <ol>
- *   <li><strong>Atoms</strong> ({@code src/main/resources/schemes/} files
+ *   <li><strong>Atoms</strong> ({@code src/main/resources/catalog/schemes/} files
  *       whose lineage is {@code Atom(ref)} — Strassen ⟨2,2,2⟩=7, Laderman
  *       ⟨3,3,3⟩=23, AT-F2 ⟨4,4,4⟩=47, etc.). Hand-curated; the source of
  *       truth. Always carry explicit factor matrices.</li>

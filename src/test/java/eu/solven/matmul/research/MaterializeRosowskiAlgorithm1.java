@@ -36,7 +36,7 @@ public final class MaterializeRosowskiAlgorithm1 {
 
 	private static final int MAX_N = 32;
 	// Formula constructors live under schemes/constructed/ (alongside HK71).
-	private static final String SCHEMES_DIR = "src/main/resources/schemes/constructed";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes/constructed";
 
 	public static void main(String[] args) throws Exception {
 		int wrote = 0, skipped = 0;

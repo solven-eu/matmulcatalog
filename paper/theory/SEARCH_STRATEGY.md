@@ -85,7 +85,7 @@ Driver: `TestDIS09FullScan` (NC, R/C/F2 fields), `TestDIS09Table4Commutative`.
 
 The resolver returns a rank for any `⟨a,b,c⟩` sub-shape. It's the min over:
 
-1. **Catalog scheme files** — `src/main/resources/schemes/section*/`
+1. **Catalog scheme files** — `src/main/resources/catalog/schemes/section*/`
    filtered per field-class with the chain `R ⊆ R/Q/Z`, `C ⊇ R`,
    `F₂` isolated. Implementation:
    `BlockSplitSearch.loadCatalogBestRanksForField(field)`.
@@ -224,7 +224,7 @@ When you see a new bound from a paper / catalog / a fresh run:
 2. **Materialise** — construct the explicit scheme via
    `Recombination.constructWithAllocation` and verify it.
 3. **Add to catalog** — write the scheme JSON to
-   `src/main/resources/schemes/section{maxDim}/`, regenerate the
+   `src/main/resources/catalog/schemes/section{maxDim}/`, regenerate the
    manifest, ensure `TestPublishedCatalogVerifies` still passes.
 4. **Cite** — add an entry to `NEW_BOUNDS.md` (verified column),
    update `DISCOVERIES_PENDING_ANALYSIS.md` if there's anything still

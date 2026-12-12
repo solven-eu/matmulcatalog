@@ -120,7 +120,7 @@ def verify(path):
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else 'src/main/resources/schemes/constructed'
+    root = sys.argv[1] if len(sys.argv) > 1 else 'src/main/resources/catalog/schemes/constructed'
     files = sorted(glob.glob(root + '/**/*.json', recursive=True))
     print(f"independent verification of {len(files)} schemes under {root}")
     bad = 0

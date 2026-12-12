@@ -29,7 +29,7 @@ public class Test777AcrossBases {
 			int[] sorted = { n, m, p };
 			java.util.Arrays.sort(sorted);
 			String prefix = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
-			Path root = Path.of("src/main/resources/schemes");
+			Path root = Path.of("src/main/resources/catalog/schemes");
 			try (Stream<Path> s = Files.walk(root)) {
 				return s.filter(p_ -> {
 					String name = p_.getFileName().toString();
@@ -77,7 +77,7 @@ public class Test777AcrossBases {
 		// Same rank, different U/V/W layouts → different sub-shape distribution under
 		// min-reduction. So always pin the specific file when measuring.
 		NonCubicBilinearAlgorithm strassenCanonical = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		for (int b : baseDims) {
 			Optional<NonCubicBilinearAlgorithm> baseOpt = (b == 2)
 					? Optional.of(strassenCanonical)

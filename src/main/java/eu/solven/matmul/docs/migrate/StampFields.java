@@ -41,7 +41,7 @@ public final class StampFields {
 
 	public static void main(String[] args) throws Exception {
 		boolean execute = List.of(args).contains("--execute");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 
 		List<Path> files;

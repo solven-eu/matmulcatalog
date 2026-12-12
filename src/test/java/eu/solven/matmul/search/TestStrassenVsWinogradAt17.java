@@ -23,9 +23,9 @@ class TestStrassenVsWinogradAt17 {
 		CitedBound sota = new CitedBound(lookup);
 
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(
-				"src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				"src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		NonCubicBilinearAlgorithm winogradCousin = SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(
-				"src/main/resources/schemes/known/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json"));
+				"src/main/resources/catalog/schemes/known/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json"));
 
 		int[] alloc = { 9, 8 };
 		Recombination.Result rsStr = Recombination.recombineWithAllocation(strassen, sota, alloc, alloc, alloc);

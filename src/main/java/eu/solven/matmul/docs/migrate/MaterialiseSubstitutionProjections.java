@@ -49,7 +49,7 @@ import lombok.extern.slf4j.Slf4j;
 public final class MaterialiseSubstitutionProjections {
 	private MaterialiseSubstitutionProjections() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	/** A replayable on-disk parent, oriented to the shape the target needs. */
 	record Parent(Path file, NonCubicBilinearAlgorithm alg, Lineage.Node leaf) {}

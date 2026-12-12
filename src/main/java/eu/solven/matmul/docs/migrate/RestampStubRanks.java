@@ -65,7 +65,7 @@ import tools.jackson.databind.node.ObjectNode;
  *   --direction=over|all   over (default): only recorded &lt; replayed (false claims);
  *                          all: also tighten recorded &gt; replayed
  *   --execute              write (default: dry-run, report only)
- *   --schemes-root=PATH    default src/main/resources/schemes
+ *   --schemes-root=PATH    default src/main/resources/catalog/schemes
  *   --staging=PATH         default target/restamp-staging (wiped at start)
  * </pre>
  */
@@ -104,7 +104,7 @@ public final class RestampStubRanks {
 		boolean execute = argv.contains("--execute");
 		boolean all = argv.stream().anyMatch(a -> a.equals("--direction=all"));
 		Path root = Path.of(argv.stream().filter(a -> a.startsWith("--schemes-root=")).map(a -> a.substring(15))
-				.findFirst().orElse("src/main/resources/schemes"));
+				.findFirst().orElse("src/main/resources/catalog/schemes"));
 		Path staging = Path.of(argv.stream().filter(a -> a.startsWith("--staging=")).map(a -> a.substring(10))
 				.findFirst().orElse("target/restamp-staging"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");

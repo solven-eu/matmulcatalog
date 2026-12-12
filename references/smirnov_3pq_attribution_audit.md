@@ -3,7 +3,7 @@
 Reference: [REFERENCES.md §[70]](../REFERENCES.md#70-smirnov2017).
 
 This file lists, for each rank claim of Smirnov 2017, the on-disk
-scheme JSONs in `src/main/resources/schemes/` that hit that rank, and
+scheme JSONs in `src/main/resources/catalog/schemes/` that hit that rank, and
 checks whether their `attribution_for_rank` field correctly points
 back to **Smirnov 2017** (or an even earlier source). It does **not**
 modify any scheme JSON — it is purely a tracking document.

@@ -29,11 +29,11 @@ import eu.solven.matmul.verifiers.SymbolicVerifier;
  */
 public class TestSymbolicVerifierExact {
 
-	private static final File STRASSEN_222 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+	private static final File STRASSEN_222 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 
-	private static final File AT_F2_444 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section4/alphatensor_F2-4x4x4_m47_a340.json");
+	private static final File AT_F2_444 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section4/alphatensor_F2-4x4x4_m47_a340.json");
 
-	private static final File AE_C_444 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section4/alphaevolve-4x4x4_m48_a1264.json");
+	private static final File AE_C_444 = eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section4/alphaevolve-4x4x4_m48_a1264.json");
 
 	@Test
 	public void strassen_222_verifies_over_Z() throws Exception {

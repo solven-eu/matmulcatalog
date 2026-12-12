@@ -29,7 +29,7 @@ public class TestDiskBestStubLeaf {
 		RecursiveMaterialiser mat = new RecursiveMaterialiser(
 				lookup, BlockSplitSearch.defaultPool(), new RecursiveClosureSota(
 						lookup, BlockSplitSearch.defaultPool(), true, true),
-				Path.of("src/main/resources/schemes"), false, false, false, false);
+				Path.of("src/main/resources/catalog/schemes"), false, false, false, false);
 		// ⟨7,14,30⟩'s best is the r=1865 lineage-only stub (2026-07-08 harvest);
 		// findWithSource alone cannot see it.
 		int claimed = lookup.findRank(7, 14, 30);

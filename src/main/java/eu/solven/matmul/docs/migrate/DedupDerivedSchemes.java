@@ -44,7 +44,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class DedupDerivedSchemes {
 	private DedupDerivedSchemes() {}
 
-	private static final String ROOT = "src/main/resources/schemes";
+	private static final String ROOT = "src/main/resources/catalog/schemes";
 	private static final String DERIVED = ROOT + "/derived";
 	private static final Pattern OP = Pattern.compile("\"op\"\\s*:");
 	private static final Pattern PIN = Pattern.compile("@([0-9a-f]{7})(?![0-9a-f])");

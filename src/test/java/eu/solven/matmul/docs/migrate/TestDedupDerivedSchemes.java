@@ -27,7 +27,7 @@ import eu.solven.matmul.catalog.SchemeIO;
  */
 public class TestDedupDerivedSchemes {
 
-	private static final Path DERIVED = Path.of("src/main/resources/schemes/derived");
+	private static final Path DERIVED = Path.of("src/main/resources/catalog/schemes/derived");
 
 	@Test
 	public void no_dense_derived_shape_rank_bucket_has_a_duplicate() throws Exception {

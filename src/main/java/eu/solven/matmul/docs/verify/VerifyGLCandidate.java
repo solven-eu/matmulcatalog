@@ -48,7 +48,7 @@ public final class VerifyGLCandidate {
 
 		// All GL-orbit frontier members of ⟨2,2,2⟩ (× s3 orientations) as candidate bases.
 		NonCubicBilinearAlgorithm str = SchemeIO.read(
-				new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
+				new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
 		Result orbit = RecombinationMultisetOrbit.enumerate(str, 2);
 		List<NonCubicBilinearAlgorithm> glMembers = new ArrayList<>();
 		for (String key : orbit.dominanceFrontier()) {

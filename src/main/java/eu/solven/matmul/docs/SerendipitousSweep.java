@@ -45,7 +45,7 @@ public final class SerendipitousSweep {
 		// 1) Gather bud-rich bases from the catalog.
 		List<NonCubicBilinearAlgorithm> bases = new ArrayList<>();
 		List<String> baseLabels = new ArrayList<>();
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<Path> files;
 		try (var s = Files.walk(root)) {
 			files = s.filter(p -> p.toString().endsWith(".json")).sorted().toList();

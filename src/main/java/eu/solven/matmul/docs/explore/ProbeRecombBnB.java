@@ -14,11 +14,11 @@ public final class ProbeRecombBnB {
   public static void main(String[] a) throws Exception {
     SotaResolver sota=Recombination.catalogResolver(Algebra.nonCommutative(Field.R));
     String[] files={
-      "src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
-      "src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json",
-      "src/main/resources/schemes/derived/section4/2x2x4-r14-derived-a446d11.json",
-      "src/main/resources/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json",
-      "src/main/resources/schemes/known/section4/3x3x4-r29-alphatensor_Z-a5da05f.json"};
+      "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json",
+      "src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json",
+      "src/main/resources/catalog/schemes/derived/section4/2x2x4-r14-derived-a446d11.json",
+      "src/main/resources/catalog/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json",
+      "src/main/resources/catalog/schemes/known/section4/3x3x4-r29-alphatensor_Z-a5da05f.json"};
     // SEARCH-recomb supports = each base's native, all orientations.
     // FRONTIER-recomb supports = each base's frontier members, materialised, all orientations.
     List<SchemeSupports> searchSup=new ArrayList<>(), frontSup=new ArrayList<>();

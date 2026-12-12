@@ -44,7 +44,7 @@ public final class AuditAlphaTensorProvenance {
 
 	private AuditAlphaTensorProvenance() {}
 
-	private static final String SCHEMES_DIR = "src/main/resources/schemes";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes";
 
 	/**
 	 * (sorted-format, rank) for entries AT 2022 reports as

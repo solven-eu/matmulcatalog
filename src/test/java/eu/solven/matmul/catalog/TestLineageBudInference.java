@@ -20,8 +20,8 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
  */
 public class TestLineageBudInference {
 
-	private static final String STRASSEN = "src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18_b0.json";
-	private static final String LADERMAN = "src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json";
+	private static final String STRASSEN = "src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18_b0.json";
+	private static final String LADERMAN = "src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json";
 
 	private static NonCubicBilinearAlgorithm read(String path) throws Exception {
 		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(path));

@@ -26,7 +26,7 @@ public final class ProbeFrontierPool {
 		SotaResolver sota = Recombination.catalogResolver(Algebra.nonCommutative(Field.R));
 		var pool = BlockSplitSearch.defaultPool();
 
-		File dir = new File("src/main/resources/frontiers");
+		File dir = new File("src/main/resources/catalog/frontiers");
 		File[] files = dir.listFiles((d, n) -> n.endsWith(".json"));
 		List<RecombFrontierIO.Loaded> loaded = new ArrayList<>();
 		for (File f : files) loaded.add(RecombFrontierIO.read(Path.of(f.getPath())));

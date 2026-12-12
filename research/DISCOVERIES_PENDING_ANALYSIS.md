@@ -1338,7 +1338,7 @@ in the import script
 against the algorithm by re-running the spot check on the snapped
 matrices — all 7 schemes pass after snapping.
 
-Supplemental data: `references/schwartz-zwecher-2025/trilinear_aggregation_algorithms_decomposed/`
+Supplemental data: `src/main/resources/catalog/external/schwartz-zwecher-2025/trilinear_aggregation_algorithms_decomposed/`
 (retained on-disk; .npz files plus README and sample.py).
 
 Cited-bounds: 13 SZ entries added to `docs/cited-bounds.json` via
@@ -2670,7 +2670,7 @@ Sedoglavic 0; Perminov Q/Z 0). Open:
 - **326 `base-candidate` rows from the two capped repositories** (ranks named by a filename,
   not verified here). Two ways to hold them, a decision not taken in this pass:
   (a) *archive-backed stubs* — vendor the upstream `.json.gz` under
-  `src/main/resources/external/` and pin a data-backed lineage atom, the `TA_lita_npz` pattern
+  `src/main/resources/catalog/external/` and pin a data-backed lineage atom, the `TA_lita_npz` pattern
   (He: about 27 MB for 48 schemes; Sidebottom: 390 MB for 1007);
   (b) *derive them* — both families are **coordinate / oblique deletions from the LITA squares
   followed by a Khatri–Rao null-space reduction** (drop a product for every linear dependency

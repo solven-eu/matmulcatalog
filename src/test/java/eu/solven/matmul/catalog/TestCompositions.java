@@ -141,7 +141,7 @@ public class TestCompositions {
 		// names content-driven (`4x4x4-r48-alphaevolve-{hash}.json`) and they re-hash.
 		java.nio.file.Path ae;
 		try (var s = java.nio.file.Files.walk(
-				java.nio.file.Path.of("src/main/resources/schemes"))) {
+				java.nio.file.Path.of("src/main/resources/catalog/schemes"))) {
 			ae = s.filter(p -> {
 						String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
 						return n.endsWith(".json") && n.contains("4x4x4") && n.contains("r48")

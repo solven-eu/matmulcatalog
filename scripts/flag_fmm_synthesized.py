@@ -45,7 +45,7 @@ def main():
 
     # best on-disk rank per shape across ALL catalog scheme files (encodes _m{rank}_).
     ondisk = {}
-    for fpath in glob.glob("src/main/resources/schemes/**/*.json", recursive=True):
+    for fpath in glob.glob("src/main/resources/catalog/schemes/**/*.json", recursive=True):
         m = re.search(r"-(\d+)x(\d+)x(\d+)_m(\d+)", os.path.basename(fpath))
         if not m:
             continue

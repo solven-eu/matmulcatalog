@@ -9,6 +9,10 @@ This repository holds three kinds of material under different terms.
    Java sources (src/**/*.java), the catalog page's code (docs/*.js, docs/*.html,
    docs/*.css), scripts/, .github/, build files (pom.xml, Makefiles).
 
+The scheme files themselves live in https://github.com/solven-eu/matmulcatalog_schemes
+(mounted here as the submodule src/main/resources/catalog/), which carries its own NOTICE with
+the same terms for data.
+
 2. Our own data and documentation: Creative Commons Attribution 4.0 International,
    CC BY 4.0 (see LICENSE-DATA, https://creativecommons.org/licenses/by/4.0/).
    Schemes built by this project (derived / recombined / projected schemes and their
@@ -23,7 +27,7 @@ This repository holds three kinds of material under different terms.
      where available); REFERENCES.md gives the citation and the licence of every source.
    - Reference digests under references/catalogs/ summarise third-party catalogs
      (FMM-Lille, Perminov's FastMatrixMultiplication, Sedoglavic's fmm_digest, …).
-   - src/main/resources/external/ holds third-party archives; see the README in each
+   - src/main/resources/catalog/external/ (in the schemes repository) holds third-party archives; see the README in each
      directory for their status.
    - Pinned stubs (lineage atom "Upstream(...)") contain no third-party coefficients:
      they reference a file in another repository at a fixed commit and hash, and the

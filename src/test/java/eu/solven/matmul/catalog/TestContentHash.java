@@ -19,9 +19,9 @@ import eu.solven.matmul.algebra.Field;
 public class TestContentHash {
 
 	private static final String LADERMAN =
-			"src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json";
+			"src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98_b0.json";
 	private static final String PERMINOV =
-			"src/main/resources/schemes/known/section3/perminov_c88_ZT-3x3x3_m23_a88_b6.json";
+			"src/main/resources/catalog/schemes/known/section3/perminov_c88_ZT-3x3x3_m23_a88_b6.json";
 
 	private static NonCubicBilinearAlgorithm read(String path) throws Exception {
 		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint(path));

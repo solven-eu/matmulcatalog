@@ -25,10 +25,10 @@ public final class ProbeStructuralFrontier {
 
 	public static void main(String[] args) throws Exception {
 		String[][] cases = {
-				{ "src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json", "2" },
-				{ "src/main/resources/schemes/known/section2/2x2x2-r7-winograd_1971-511df05.json", "2" },
-				{ "src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json", "2" },
-				{ "src/main/resources/schemes/known/section3/2x2x3-r11-kauers_2026-72562fb.json", "2" },
+				{ "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json", "2" },
+				{ "src/main/resources/catalog/schemes/known/section2/2x2x2-r7-winograd_1971-511df05.json", "2" },
+				{ "src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json", "2" },
+				{ "src/main/resources/catalog/schemes/known/section3/2x2x3-r11-kauers_2026-72562fb.json", "2" },
 		};
 		for (String[] c : cases) {
 			File f = new File(c[0]);
@@ -60,7 +60,7 @@ public final class ProbeStructuralFrontier {
 		}
 
 		// ⟨2,4,4⟩ (dim-4): GL = 9^16 intractable; the frontier path prunes per-axis, so it runs.
-		File f244 = new File("src/main/resources/schemes/known/section4/2x4x4-r26-alphatensor_Z-8e5986a.json");
+		File f244 = new File("src/main/resources/catalog/schemes/known/section4/2x4x4-r26-alphatensor_Z-8e5986a.json");
 		if (f244.exists()) {
 			NonCubicBilinearAlgorithm base = SchemeIO.read(f244);
 			System.out.printf("%n%s  ⟨2,4,4⟩ r=%d  [FRONTIER-ONLY, GL=9^16 intractable]%n", f244.getName(), base.r);

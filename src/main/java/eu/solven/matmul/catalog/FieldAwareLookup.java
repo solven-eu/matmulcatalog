@@ -54,7 +54,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 
 	/** Type-safe constructor. */
 	public FieldAwareLookup(eu.solven.matmul.algebra.Field field) {
-		this(field, Path.of("src/main/resources/schemes"));
+		this(field, Path.of("src/main/resources/catalog/schemes"));
 	}
 
 	public FieldAwareLookup(eu.solven.matmul.algebra.Field field, Path schemesRoot) {
@@ -830,7 +830,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// keep-closure prunes/keeps the reference-set). For a non-canonical root (a
 		// staging schemes dir the manifest does not describe) the relative-path lookup
 		// simply misses and every file is parsed, as before.
-		boolean canonical = root.normalize().equals(Path.of("src/main/resources/schemes").normalize());
+		boolean canonical = root.normalize().equals(Path.of("src/main/resources/catalog/schemes").normalize());
 		Map<String, JsonNode> manifest = canonical ? manifestByFile() : Map.of();
 
 		List<Path> paths;

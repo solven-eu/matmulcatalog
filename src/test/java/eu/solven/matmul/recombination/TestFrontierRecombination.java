@@ -22,7 +22,7 @@ import eu.solven.matmul.recombination.Recombination.SotaResolver;
 public class TestFrontierRecombination {
 
 	private static final String AT_223 =
-			"src/main/resources/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json";
+			"src/main/resources/catalog/schemes/known/section3/2x2x3-r11-alphatensor_Z-682e003.json";
 
 	@Test
 	public void orientation_win_2x9x10() {

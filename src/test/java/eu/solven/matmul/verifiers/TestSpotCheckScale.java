@@ -21,7 +21,7 @@ public class TestSpotCheckScale {
 	@SuppressWarnings("deprecation")
 	private static NonCubicBilinearAlgorithm padded(double s, boolean breakIt) throws Exception {
 		NonCubicBilinearAlgorithm st = SchemeIO
-				.readBilinear(new File("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
+				.readBilinear(new File("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json"));
 		double[][] u0 = st.denseU(), v0 = st.denseV(), w0 = st.denseW();
 		int r = st.r + 2;
 		double[][] u = new double[4][r], v = new double[4][r], w = new double[4][r];

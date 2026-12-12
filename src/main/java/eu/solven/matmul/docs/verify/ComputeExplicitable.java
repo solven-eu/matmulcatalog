@@ -45,7 +45,7 @@ public final class ComputeExplicitable {
 
 	private ComputeExplicitable() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Pattern FN = Pattern.compile("^(\\d+x\\d+x\\d+)-r\\d+-.+-([0-9a-f]{4,})$");
 
 	/**

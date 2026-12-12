@@ -86,7 +86,7 @@ public final class ScanUpstreamSources {
 			Path.of(System.getProperty("java.io.tmpdir"), "mizopl_status.json");
 	private static final Path FMM_LILLE_LOCAL = Path.of("references/catalogs/fmm-lille-catalog.json");
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Path DEFAULT_OUT = Path.of("generated/UPSTREAM_SCAN.md");
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();

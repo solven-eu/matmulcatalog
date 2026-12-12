@@ -20,7 +20,7 @@ public class TestFieldCompliance {
 	@Test
 	public void strassen_222_passes_Z() throws Exception {
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		assertThat(FieldCompliance.isCompliant(s, Field.Z)).isTrue();
 		assertThat(FieldCompliance.isCompliant(s, Field.Q)).isTrue();
 		assertThat(FieldCompliance.isCompliant(s, Field.R)).isTrue();
@@ -31,7 +31,7 @@ public class TestFieldCompliance {
 	public void at_q_3x4x11_m103_a708_passes_Q_fails_Z() throws Exception {
 		// The re-fetched Q scheme uses 0.5 coefficients — passes Q, fails Z.
 		NonCubicBilinearAlgorithm s = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section11/alphatensor_Q-3x4x11_m103_a708.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section11/alphatensor_Q-3x4x11_m103_a708.json"));
 		assertThat(FieldCompliance.isCompliant(s, Field.Q)).isTrue();
 		assertThat(FieldCompliance.isCompliant(s, Field.R)).isTrue();
 		// 0.5 is not in Z — should fail with a precise location.

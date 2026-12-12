@@ -40,7 +40,7 @@ public class TestStrassenRecombination777 {
 	@Test
 	public void strassen_recombination_777_with_forced_split_4_3_yields_sedoglavic_rank() throws IOException {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		assertThat(strassen.r).isEqualTo(7);
 
 		Recombination.SotaResolver sota = (a, b, c) -> {
@@ -68,7 +68,7 @@ public class TestStrassenRecombination777 {
 	public void constructive_sedoglavic_777_via_strassen_4_3_split_yields_250_and_verifies()
 			throws IOException {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 
 		// Constructive Sedoglavic: Strassen ⟨2,2,2⟩ outer × mixed-shape inner via
 		// forced split [4, 3] on each axis. Bounds-checked embedding correctly

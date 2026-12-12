@@ -36,7 +36,7 @@ import tools.jackson.databind.JsonNode;
 public final class ImportKaporin444 {
 	private ImportKaporin444() {}
 
-	private static final Path OUT_DIR = Path.of("src/main/resources/schemes/known/section4");
+	private static final Path OUT_DIR = Path.of("src/main/resources/catalog/schemes/known/section4");
 	private static final String SCHEME_URL =
 			"https://cloud.mail.ru/public/Yfij/ErDxopqBh";   // test444r48.for (ref [8] of the paper)
 	private static final String PAPER_URL =

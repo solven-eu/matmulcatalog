@@ -39,7 +39,7 @@ import tools.jackson.databind.JsonNode;
 public final class RestampContributedProvenance {
 	private RestampContributedProvenance() {}
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	/** The provenance keys a meta file may carry, in the stamped order. */
 	static final List<String> KEYS = List.of("year", "source_url", "discovery", "attribution_for_rank",
 			"discovery_note", "notes");

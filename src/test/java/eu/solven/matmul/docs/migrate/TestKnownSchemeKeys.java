@@ -87,7 +87,7 @@ public class TestKnownSchemeKeys {
 	/** Fast real-catalog probe (two small sections): content-driven keys exist for the classics. */
 	@Test
 	public void real_catalog_sections_yield_the_classic_keys() throws Exception {
-		Path known = Path.of("src/main/resources/schemes/known");
+		Path known = Path.of("src/main/resources/catalog/schemes/known");
 		Set<String> keys = new java.util.HashSet<>(KnownSchemeKeys.scan(known.resolve("section2")));
 		keys.addAll(KnownSchemeKeys.scan(known.resolve("section3")));
 

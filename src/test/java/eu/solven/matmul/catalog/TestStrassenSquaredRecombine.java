@@ -26,7 +26,7 @@ public class TestStrassenSquaredRecombine {
 	@Test
 	public void strassen_squared_444_via_recombine_verifies() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
@@ -52,7 +52,7 @@ public class TestStrassenSquaredRecombine {
 	@Test
 	public void strassen_555_via_recombine_3_2_uniform_verifies() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
@@ -70,7 +70,7 @@ public class TestStrassenSquaredRecombine {
 	public void strassen_777_via_recombine_4_3_uniform_verifies() throws Exception {
 		// Sedoglavic's ⟨7,7,7⟩=250 recipe.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{4, 3}, new int[]{4, 3}, new int[]{4, 3});
@@ -84,7 +84,7 @@ public class TestStrassenSquaredRecombine {
 	public void strassen_777_via_recombine_3_4_uniform_verifies() throws Exception {
 		// Same as [4,3]³ but axis-flipped — exercises transpose-orientation lookup.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{3, 4}, new int[]{3, 4}, new int[]{3, 4});
@@ -99,7 +99,7 @@ public class TestStrassenSquaredRecombine {
 		// For each (a, b) with a<b, build ⟨a+b, a+b, a+b⟩ via Strassen[a,b]³.
 		// Find the smallest (a, b) where the construction fails.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		for (int a = 2; a <= 10; a++) {
 			for (int b = a + 1; b <= a + 5; b++) {
@@ -120,7 +120,7 @@ public class TestStrassenSquaredRecombine {
 	public void strassen_151515_via_recombine_uniform_7_8_verifies() throws Exception {
 		// Same n=15 but with [7,8] on ALL three axes — should work since it's "symmetric".
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{7, 8}, new int[]{7, 8}, new int[]{7, 8});
@@ -133,7 +133,7 @@ public class TestStrassenSquaredRecombine {
 	@Test
 	public void debug_n15_failing_case_symbolic_diff() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{7, 8}, new int[]{7, 8}, new int[]{8, 7});
@@ -155,7 +155,7 @@ public class TestStrassenSquaredRecombine {
 		// Bisect: for each n=4..21, find an allocation where A=B=[a,b] but C=[b,a].
 		// Identify the smallest n where this construction fails.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		int firstFailing = -1;
 		for (int n = 4; n <= 21; n++) {
@@ -187,7 +187,7 @@ public class TestStrassenSquaredRecombine {
 		// Same pattern as n=21 failing case but at tiny n: A,B use one allocation
 		// while C uses a DIFFERENT one. Strassen[3,4]/[3,4]/[4,3] on ⟨7,7,7⟩.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{3, 4}, new int[]{3, 4}, new int[]{4, 3});
@@ -208,7 +208,7 @@ public class TestStrassenSquaredRecombine {
 	public void strassen_212121_via_recombine_balanced_11_10_verifies() throws Exception {
 		// Balanced [11,10]³ — should give Sedoglavic-like result.
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{11, 10}, new int[]{11, 10}, new int[]{11, 10});
@@ -222,7 +222,7 @@ public class TestStrassenSquaredRecombine {
 	public void strassen_212121_via_recombine_nonbal_9_12_verifies() throws Exception {
 		// Non-balanced [9,12]³ — symmetric across axes but uses [9,12] instead of [11,10].
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{9, 12}, new int[]{9, 12}, new int[]{9, 12});
@@ -235,7 +235,7 @@ public class TestStrassenSquaredRecombine {
 	@Test
 	public void strassen_141414_via_recombine_7_7_verifies() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{7, 7}, new int[]{7, 7}, new int[]{7, 7});
@@ -253,7 +253,7 @@ public class TestStrassenSquaredRecombine {
 	@Test
 	public void strassen_555_via_recombine_mixed_axis_orders_verifies() throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("R");
 
 		NonCubicBilinearAlgorithm result = Recombination.constructWithAllocation(

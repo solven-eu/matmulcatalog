@@ -14,7 +14,7 @@ public class TestCompactScheme {
 	@Test
 	public void strassen_round_trip_identical() throws Exception {
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		CompactScheme cs = CompactScheme.of(orig);
 		NonCubicBilinearAlgorithm round = cs.expand();
 		assertThat(round.n).isEqualTo(orig.n);
@@ -41,7 +41,7 @@ public class TestCompactScheme {
 	@Test
 	public void byte_size_reports_reasonable_compression() throws Exception {
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		CompactScheme cs = CompactScheme.of(orig);
 		long denseBytes = (long) (orig.n * orig.m + orig.m * orig.p + orig.n * orig.p) * orig.r * 8L;
 		// Compact representation should be much smaller.
@@ -52,7 +52,7 @@ public class TestCompactScheme {
 	public void perminov_q_rational_round_trips_via_dict_encoding() throws Exception {
 		// Find any Perminov Q-rational scheme (has values like ±1/2, ±1/4).
 		java.io.File[] qFiles;
-		try (var stream = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/resources/schemes"))) {
+		try (var stream = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/resources/catalog/schemes"))) {
 			qFiles = stream.filter(p -> p.getFileName().toString().startsWith("perminov-Q_"))
 					.limit(1).map(java.nio.file.Path::toFile).toArray(java.io.File[]::new);
 		}
@@ -83,7 +83,7 @@ public class TestCompactScheme {
 	@Test
 	public void laderman_round_trip_identical() throws Exception {
 		NonCubicBilinearAlgorithm orig = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json"));
 		CompactScheme cs = CompactScheme.of(orig);
 		NonCubicBilinearAlgorithm round = cs.expand();
 		assertThat(round.r).isEqualTo(orig.r);

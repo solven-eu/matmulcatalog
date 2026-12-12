@@ -59,7 +59,7 @@ public final class StampStubHashes {
 
 	public static void main(String[] args) throws Exception {
 		boolean execute = List.of(args).contains("--execute");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 
 		List<Path> stubs;
 		try (var s = Files.walk(root)) {

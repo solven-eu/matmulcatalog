@@ -35,7 +35,7 @@ def transform(d):
 
 files = []
 for sec in range(2, THRESHOLD):
-    files += glob.glob(f"src/main/resources/schemes/section{sec}/*.json")
+    files += glob.glob(f"src/main/resources/catalog/schemes/section{sec}/*.json")
 
 converted = skipped = 0
 for f in sorted(files):

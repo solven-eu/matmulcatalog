@@ -69,7 +69,7 @@ import tools.jackson.databind.JsonNode;
 @Slf4j
 public final class FieldWideningSweep {
 
-	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/schemes");
+	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 	private static final Path REPORT_PATH =
 			Path.of("references/field-widening-proposals.md");
 

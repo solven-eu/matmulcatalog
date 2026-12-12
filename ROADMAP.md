@@ -23,7 +23,7 @@ target `⟨n,m,p⟩` and returns the best (rank, scheme) by:
 3. Pick the lower of the two; download the actual factor matrices
    (Perminov: fetch the `path` JSON from GitHub; FMM: download
    `{n}x{m}x{p}_raw.mpl.bz2`, bunzip, parse Maple). Save to our
-   `src/main/resources/schemes/section{maxDim}/` with proper
+   `src/main/resources/catalog/schemes/section{maxDim}/` with proper
    `attribution_for_rank`.
 
 Today the "recursive materialiser" (next item) fails as soon as it
@@ -41,7 +41,7 @@ the `source` sub-folder (which encodes TRUE provenance:
 `fmm_add_reduction/`), and the JSON path in their repo.
 
 Plan: a GH Action that runs weekly to (a) fetch status.json, (b)
-diff against our `src/main/resources/schemes/`, (c) import any new
+diff against our `src/main/resources/catalog/schemes/`, (c) import any new
 schemes preserving the `source` attribution (NOT tagging everything as
 "Perminov" as the current importer does), (d) open a PR with the
 delta + a summary. Closes the gap that drives the
@@ -179,7 +179,7 @@ basis-change work bakes into the per-product linear combinations.
 **Status:** partial — sources are distinguishable by filename prefix
 (`alphatensor_*`, `perminov_*`, `fmm-lille_*`, `kauers_2026-*`, … =
 imported; `derived_recursive-*`, `derived_kron_concat-*`, `solven-*` =
-ours) but they live intermixed under `src/main/resources/schemes/sectionN/`.
+ours) but they live intermixed under `src/main/resources/catalog/schemes/sectionN/`.
 
 **Goal:** mirror the same directory structure under two roots so the
 provenance is structural, not just a filename convention:
@@ -255,7 +255,7 @@ We may **make an exception for n=44** (the asymptotic-optimal
 base case, `ω₀ ≈ 2.773203`) once we have a clear way to verify
 it at acceptable cost and the catalog tooling tolerates a
 single very-large scheme. Until then, the .npz file lives under
-`references/schwartz-zwecher-2025/trilinear_aggregation_algorithms_decomposed/`
+`src/main/resources/catalog/external/schwartz-zwecher-2025/trilinear_aggregation_algorithms_decomposed/`
 and the bound is registered without the scheme via
 `docs/cited-bounds.json`.
 

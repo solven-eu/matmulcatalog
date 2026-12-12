@@ -89,7 +89,7 @@ $M eu.solven.matmul.docs.SchemeSweep -Dexec.args="--mode=materialize --field=Q \
 #    a base newly registered in the root pool re-prices every stub standing on that shape (issue #8 put
 #    two ⟨2,4,4⟩ reps in; the 360 ⟨2,4,4⟩-outer stubs were only ever optimised against one — re-sweeping
 #    them gave 129 records in 20 s, 2026-10-21): list the shapes, then
-#    grep -rlE '"lineage_compact": "R\[(2x4x4|4x2x4|4x4x2);' src/main/resources/schemes | xargs grep -h '"n": \[' \
+#    grep -rlE '"lineage_compact": "R\[(2x4x4|4x2x4|4x4x2);' src/main/resources/catalog/schemes | xargs grep -h '"n": \[' \
 #      | sed -E 's/[^0-9,]//g' | sort -u | awk -F, '{print $1"x"$2"x"$3}' > target/rerun-shapes.txt
 $M eu.solven.matmul.docs.SchemeSweep -Dexec.args="--mode=materialize --field=Q --config=rectangular \
      --baseFilter=2,4,4 --strategies=recomb --maxNodes=60000000 --shape-file=target/rerun-shapes.txt --threads=12"

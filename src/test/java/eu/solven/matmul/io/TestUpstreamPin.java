@@ -25,7 +25,7 @@ import eu.solven.matmul.verifiers.Verifier;
  */
 public class TestUpstreamPin {
 
-	private static final Path FIXTURE = Path.of("src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
+	private static final Path FIXTURE = Path.of("src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
 	private static final String COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 	@TempDir

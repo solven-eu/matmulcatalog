@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <pre>{@code
  * mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.VerifyOneScheme \
- *     -Dexec.args="src/main/resources/schemes/derived/section18/derived_recursive-16x16x18_m2670_a123057.json"
+ *     -Dexec.args="src/main/resources/catalog/schemes/derived/section18/derived_recursive-16x16x18_m2670_a123057.json"
  * }</pre>
  */
 @Slf4j
@@ -38,7 +38,7 @@ public final class VerifyOneScheme {
 		}
 
 		FieldAwareLookup committed =
-				new FieldAwareLookup(Field.fromTag(fieldTag), java.nio.file.Path.of("src/main/resources/schemes"));
+				new FieldAwareLookup(Field.fromTag(fieldTag), java.nio.file.Path.of("src/main/resources/catalog/schemes"));
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(committed);
 
 		long t0 = System.nanoTime();

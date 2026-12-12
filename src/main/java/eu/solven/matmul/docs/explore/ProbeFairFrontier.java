@@ -26,7 +26,7 @@ public final class ProbeFairFrontier {
 
 	public static void main(String[] args) throws Exception {
 		String path = args.length > 0 ? args[0]
-				: "src/main/resources/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json";
+				: "src/main/resources/catalog/schemes/known/section3/2x3x3-r15-alphatensor_Z-497eea7.json";
 		int bound = args.length > 1 ? Integer.parseInt(args[1]) : 2;
 		NonCubicBilinearAlgorithm base = SchemeIO.read(new File(path));
 		SotaResolver sota = Recombination.catalogResolver(Algebra.nonCommutative(Field.R));

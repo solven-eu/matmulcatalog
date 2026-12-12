@@ -75,9 +75,9 @@ public final class ImportPerminovSchemes {
 	static final String BLOB_BASE =
 			"https://github.com/dronperminov/FastMatrixMultiplication/blob/master/";
 	private static final String USER_AGENT = "solven-matmul-catalog/perminov-import";
-	private static final Path KNOWN = Path.of("src/main/resources/schemes/known");
+	private static final Path KNOWN = Path.of("src/main/resources/catalog/schemes/known");
 	/** Reaction bases (bud-rich representatives; rank need not be the catalog best). */
-	private static final Path BUD_BASES = Path.of("src/main/resources/schemes/bud-bases");
+	private static final Path BUD_BASES = Path.of("src/main/resources/catalog/schemes/bud-bases");
 	/**
 	 * Perminov's serendipitous-product BASES ({@code {shape}_m{rank}_{sha}_{FIELD}.json}):
 	 * several CONTENT-DISTINCT schemes per {@code (shape, rank)} — e.g. six

@@ -41,7 +41,7 @@ public final class MaterialiseLitaCubes {
 
 	/** Cubics where LITA beats the catalog (odd 19..31 + even 26/28/30/32). */
 	private static final int[] N_LIST = { 19, 21, 23, 25, 26, 27, 28, 29, 30, 31, 32 };
-	private static final Path ROOT = Path.of("src/main/resources/schemes/derived");
+	private static final Path ROOT = Path.of("src/main/resources/catalog/schemes/derived");
 
 	public static void main(String[] args) throws Exception {
 		int written = 0;

@@ -24,7 +24,7 @@ public final class ProbeDuplicateProducts {
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
 		String[] files = args.length > 0 ? args : new String[] {
-				"src/main/resources/schemes/derived/section19/17x17x19-r3267-derived-e21e78f.json" };
+				"src/main/resources/catalog/schemes/derived/section19/17x17x19-r3267-derived-e21e78f.json" };
 		for (String f : files) {
 			NonCubicBilinearAlgorithm alg = replayer.replayFromFile(new File(f));
 			log.info("{} → r={}", f.substring(f.lastIndexOf('/') + 1), alg.r);

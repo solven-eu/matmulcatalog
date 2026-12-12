@@ -10,7 +10,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 public final class Recheck66x12 {
 	public static void main(String[] args) throws Exception {
 		NonCubicBilinearAlgorithm strassen = SchemeIO.read(
-				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+				eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		NonCubicBilinearAlgorithm scheme = Recombination.constructWithAllocation(
 				strassen, lookup, new int[]{3,3}, new int[]{3,3}, new int[]{6,6});

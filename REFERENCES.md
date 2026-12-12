@@ -1042,7 +1042,7 @@ Relevance to this repo:
   over C was conjectured by Li–Zhang–Ke 2023, arXiv:2310.11686.) This sharpens
   the catalog's canonical field-discipline example: 48/C is **not** original to
   AlphaEvolve. The scheme is **loaded** as
-  `src/main/resources/schemes/known/section4/4x4x4-r48-kaporin_2024-8a17320.json`
+  `src/main/resources/catalog/schemes/known/section4/4x4x4-r48-kaporin_2024-8a17320.json`
   (`source: "Kaporin 2024"`, `fields: ["C"]`, `complex: true`), extracted from the
   author's companion verification program and re-verified exactly
   (`Verifier.isExactComplex`, residual ~4.7e-15). It is a **numerical** scheme
@@ -1570,7 +1570,7 @@ metadata + access links).
 (*Zh. Vychisl. Mat. i Mat. Fiz.* 26(2):293–294 + 320).
 📄 **Local PDF:** [`references/papers/makarov_1986_RU_zvmmf4056.pdf`](references/papers/makarov_1986_RU_zvmmf4056.pdf).
 **Factor matrices materialised:**
-[`section3/makarov-1986_3x3x3_r22_a105_commutative.json`](src/main/resources/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json)
+[`section3/makarov-1986_3x3x3_r22_a105_commutative.json`](src/main/resources/catalog/schemes/section3/makarov-1986_3x3x3_r22_a105_commutative.json)
 (rank 22, 105 additions). Constructor:
 `eu.solven.matmul.papers.makarov1986.Makarov22` /
 `eu.solven.matmul.research.MaterializeMakarov1986`.
@@ -1988,7 +1988,7 @@ versus FMM-Lille at ⟨3,4,7⟩.
 ```
 
 **Local PDF**: [`references/papers/dumas_pernet_sedoglavic_2025_3x4x7_r63_hal05121550.pdf`](references/papers/dumas_pernet_sedoglavic_2025_3x4x7_r63_hal05121550.pdf).
-**Scheme JSON**: [`src/main/resources/schemes/section7/dumas-pernet-sedoglavic-2025_3x4x7_r63_a588.json`](src/main/resources/schemes/section7/dumas-pernet-sedoglavic-2025_3x4x7_r63_a588.json) — 63 rank-one triads, 588 additions, field Q (1/2 required). Imported from FMM-Lille's Maple mirror at [`https://fmm.univ-lille.fr/3x4x7_tensor.mpl.bz2`](https://fmm.univ-lille.fr/3x4x7.html) via `tools/import_fmm_maple.py` + manual rename / attribution. Verified by `TestDPS2025_3x4x7`.
+**Scheme JSON**: [`src/main/resources/catalog/schemes/section7/dumas-pernet-sedoglavic-2025_3x4x7_r63_a588.json`](src/main/resources/catalog/schemes/section7/dumas-pernet-sedoglavic-2025_3x4x7_r63_a588.json) — 63 rank-one triads, 588 additions, field Q (1/2 required). Imported from FMM-Lille's Maple mirror at [`https://fmm.univ-lille.fr/3x4x7_tensor.mpl.bz2`](https://fmm.univ-lille.fr/3x4x7.html) via `tools/import_fmm_maple.py` + manual rename / attribution. Verified by `TestDPS2025_3x4x7`.
 
 **Attribution**: the rank `C⟨3,4,7⟩=63` is due to AlphaEvolve
 ([14]); DPS-2025 contributes the Q-coefficient realisation, not a
@@ -2435,7 +2435,7 @@ that materialises the explicit U/V/W on demand (for verification / bud-structure
 > + the Python-free `io.NpzSchemeReader`. These files are **hash-stamped stubs**
 > on the data-backed lineage atom `TA_lita_npz(n=N)`, not explicit matrices: the
 > coefficients stay in the upstream archives, vendored unmodified under
-> `src/main/resources/external/khoruzhii-lita/` (12 MB; 32³ alone is 117 MB as
+> `src/main/resources/catalog/external/khoruzhii-lita/` (12 MB; 32³ alone is 117 MB as
 > canonical JSON, above GitHub's file limit), and `LineageReplayer` rebuilds the
 > scheme from them on demand. The gate is size-aware (exact
 > BigInteger proof where the term count fits — 13³/15³/17³ — spot-check tier
@@ -2450,7 +2450,7 @@ that materialises the explicit U/V/W on demand (for verification / bud-structure
 
 Cited in: REFERENCES.md, `LitaTrilinearAggregation`, `LitaTaConstruction`,
 `GenerateDerivedBounds`, `ImportKhoruzhiiLita`, `LitaNpzCubes`, the 20 stubs,
-`src/main/resources/external/khoruzhii-lita/README.md` (provenance + the open
+`src/main/resources/catalog/external/khoruzhii-lita/README.md` (provenance + the open
 licence question), `docs/catalog.js` (source → [82]).
 
 ---

@@ -134,7 +134,7 @@ public class ProbeSerendipWalkGen {
 			// attributed as such — the materialiser (MaterialiseSerendipitousWins) then
 			// derives and persists the product with a durable lineage pin on it.
 			int maxd = Math.max(baseAlg.n, Math.max(baseAlg.m, baseAlg.p));
-			java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/schemes/bud-bases/section" + maxd);
+			java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/catalog/schemes/bud-bases/section" + maxd);
 			java.nio.file.Files.createDirectories(dir);
 			java.io.File out = dir.resolve(SchemeIO.canonicalName(baseAlg, "flipwalk_serendip")).toFile();
 			SchemeIO.write(baseAlg, out);

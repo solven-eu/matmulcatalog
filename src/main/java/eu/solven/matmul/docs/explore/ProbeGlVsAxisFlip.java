@@ -14,7 +14,7 @@ import eu.solven.matmul.isotropy.RecombinationMultisetOrbit;
 public final class ProbeGlVsAxisFlip {
   static long bnb(SchemeSupports s, SotaResolver sota,int N,int M,int P){ return AllocationOptimizer.optimize(s,sota,N,M,P,SearchBudget.EXACT,null).rank(); }
   public static void main(String[] a) throws Exception {
-    String path = a.length>0?a[0]:"src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json";
+    String path = a.length>0?a[0]:"src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json";
     NonCubicBilinearAlgorithm base = SchemeIO.read(new File(path));
     SotaResolver sota = Recombination.catalogResolver(Algebra.nonCommutative(Field.R));
     // AXIS_FLIP pool (what live search uses) + s3 axis perms (also in live pool)

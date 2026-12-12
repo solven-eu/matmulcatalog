@@ -38,7 +38,7 @@ class TestAnalyticalMaskSearch {
 	}
 
 	private static NonCubicBilinearAlgorithm load(String name) throws Exception {
-		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/schemes/known/section2/" + name));
+		return SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver.byHint("src/main/resources/catalog/schemes/known/section2/" + name));
 	}
 
 	/**

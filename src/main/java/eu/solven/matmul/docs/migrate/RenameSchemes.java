@@ -61,7 +61,7 @@ public final class RenameSchemes {
 		// rename), without the risk of a full rename. Implies execute.
 		boolean refsOnly = List.of(args).contains("--refs-only");
 		boolean execute = refsOnly || List.of(args).contains("--execute");
-		Path root = Path.of("src/main/resources/schemes");
+		Path root = Path.of("src/main/resources/catalog/schemes");
 
 		List<Path> files;
 		try (var s = Files.walk(root)) {

@@ -46,7 +46,7 @@ public final class FmmCrossCheck {
 	 * the FMM-Lille digest's non-commutative-over-Q scope. */
 	private static Map<String, Integer> rawOnDiskBestCharZeroNC() throws java.io.IOException {
 		Map<String, Integer> best = new java.util.HashMap<>();
-		java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/schemes");
+		java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/catalog/schemes");
 		try (var walk = java.nio.file.Files.walk(root)) {
 			for (var it = walk.iterator(); it.hasNext();) {
 				java.nio.file.Path pth = it.next();

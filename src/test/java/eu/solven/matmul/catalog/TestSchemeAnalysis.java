@@ -34,7 +34,7 @@ public class TestSchemeAnalysis {
 	@Test
 	public void laderman_3x3x3_verifies_with_98_additions() throws Exception {
 		NonCubicBilinearAlgorithm a =
-				read("src/main/resources/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json");
+				read("src/main/resources/catalog/schemes/known/section3/laderman_1976-3x3x3_m23_a98.json");
 		Map<String, Object> r = runAll(a, Field.Q);
 		assertThat(r.get("verified")).isEqualTo(true);
 		assertThat(r.get("additions")).isEqualTo(98);
@@ -44,7 +44,7 @@ public class TestSchemeAnalysis {
 	@Test
 	public void strassen_2x2x2_has_no_buds() throws Exception {
 		NonCubicBilinearAlgorithm a =
-				read("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+				read("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		SchemeAnalysis.Buds buds = new SchemeAnalysis.Buds();
 		Map<String, Object> r = buds.analyse(a, Field.Q);
 		// Rank-minimal Strassen mixes all entries → zero buds (paper §serendipitous).
@@ -56,7 +56,7 @@ public class TestSchemeAnalysis {
 	public void verify_field_routing_and_spotcheck() throws Exception {
 		// Strassen ⟨2,2,2⟩=7 verifies over Q (spot-check) and over F2 (exact mod-2).
 		NonCubicBilinearAlgorithm a =
-				read("src/main/resources/schemes/known/section2/strassen-2x2x2_m7_a18.json");
+				read("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json");
 		assertThat(new SchemeAnalysis.Verify().analyse(a, Field.Q).get("verified")).isEqualTo(true);
 		assertThat(new SchemeAnalysis.Verify().analyse(a, Field.F2).get("verified")).isEqualTo(true);
 	}

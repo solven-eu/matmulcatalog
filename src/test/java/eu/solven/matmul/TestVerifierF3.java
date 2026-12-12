@@ -21,7 +21,7 @@ public class TestVerifierF3 {
 	@Test
 	public void integerSchemeAlsoVerifiesInF3() throws Exception {
 		Path strassen = Path.of(
-				"src/main/resources/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
+				"src/main/resources/catalog/schemes/known/section2/2x2x2-r7-strassen-db11bcc.json");
 		NonCubicBilinearAlgorithm alg = SchemeIO.read(Files.readString(strassen));
 
 		assertThat(Verifier.isExactNonCubic(alg))

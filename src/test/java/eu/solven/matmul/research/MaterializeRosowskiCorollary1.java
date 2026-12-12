@@ -41,7 +41,7 @@ public final class MaterializeRosowskiCorollary1 {
 	private MaterializeRosowskiCorollary1() {}
 
 	// Formula constructors live under schemes/constructed/ (alongside HK71).
-	private static final String SCHEMES_DIR = "src/main/resources/schemes/constructed";
+	private static final String SCHEMES_DIR = "src/main/resources/catalog/schemes/constructed";
 
 	public static void main(String[] args) throws Exception {
 		NonBilinearAlgorithm alg = Rosowski21.build();
