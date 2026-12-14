@@ -133,6 +133,25 @@ jobs:
             -Dexec.args="--pin-large --budget-minutes=60" \
             || echo "large-scheme pinning failed (GitHub API / heap); retried next run"
 
+      # Dropping a row never adds a product, so each pin bounds the formats just below it. Project
+      # every pin onto its 1-/2-step neighbours (strict improvements only, spot-checked; ~2 min, a
+      # fixpoint once caught up). Skipped, the catalog went stale under the He 2026 pins for two
+      # weeks (24 formats, e.g. ⟨16,18,19⟩ 3204 -> 3105); TestPinNeighboursProjected guards it.
+      - name: Project pinned schemes onto their neighbouring formats
+        env:
+          MAVEN_OPTS: -Xmx6g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/
+        run: |
+          # Only the pins this run added: on a fresh runner every replayed parent is a download.
+          sub=src/main/resources/catalog
+          git -C "$sub" ls-files --others --exclude-standard -- schemes \
+            | sed "s|^|$sub/|" | xargs -r grep -l '"lineage": {"op": "Atom", "ref": "Upstream(' > target/new-pins.txt || true
+          if [ ! -s target/new-pins.txt ]; then echo "No new pin this run."; exit 0; fi
+          echo "$(wc -l < target/new-pins.txt) new pin(s): projecting onto their neighbours"
+          mvn -B -ntp -q exec:java \
+            -Dexec.mainClass=eu.solven.matmul.docs.explore.ProjectFmmGaps \
+            -Dexec.args="--pin-neighbours --pin-files=target/new-pins.txt --passes=2" \
+            || echo "pin-neighbour projection failed; TestPinNeighboursProjected will flag what it left stale"
+
       # The pins' second copy: tag every pinned commit pin-<sha12> on its solven-eu fork (the
       # only write; fork branches are never synced), archive new versions at Software
       # Heritage, and fail loudly if a pinned commit is reachable nowhere. MIRROR_TOKEN: a token

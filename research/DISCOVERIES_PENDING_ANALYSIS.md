@@ -7,6 +7,46 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-12 — pinned schemes were never projected onto their neighbours (24 formats, 1 594 products)
+
+**Claim.** Dropping a row, a column or a slice never adds a product, so each pinned scheme
+⟨n,m,p⟩:r bounds the formats just below it. Nothing applied that to the pins: from 2026-11-29
+(He 2026's 48 large schemes) the catalog kept recording 24 neighbour formats worse than a
+projection of a pin, or of a stub standing on one. Found while testing the ⟨3,4,6⟩:54 base on
+⟨16,18,19⟩ (issues #31–#58 entry below): the materialiser built ⟨16,18,19⟩=**3105** by
+projecting He's ⟨17,18,19⟩=3133, against 3204 in the catalog.
+
+**Repro.**
+```bash
+mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.explore.ProjectFmmGaps \
+    -Dexec.args="--pin-neighbours --passes=2"   # 1-/2-step neighbours of every pin
+```
+Committed to `matmulcatalog_schemes` as `369bbecc` (24 `Project` stubs, each spot-checked when
+written; `VerifySchemes --check=rank,lineage,coefficients` green). A second run is a fixpoint.
+
+**Breakdown, against every rank we know of** (FMM-Lille, and the listings of the wired
+repositories in `upstream-repo-ranks.json`); all are **bounds** (projections of upstream
+schemes), parents mostly He 2026:
+
+| tier | formats |
+|---|---|
+| strictly below every listed rank | ⟨15,19,19⟩ 3209 (Sidebottom 3229), ⟨17,17,19⟩ 3098 (3106), ⟨17,21,21⟩ 4228 (4258), ⟨19,21,22⟩ 4877 (4914), ⟨19,23,23⟩ 5445 (5480) |
+| no listing at all | ⟨12,21,29⟩ 4139, ⟨13,15,29⟩ 3384, ⟨13,19,27⟩ 3983; ⟨9,17,23⟩ 2097 and ⟨9,17,29⟩ 2648 equal their He parent (monotonicity fill, no saving) |
+| better than our catalog only | 14 formats where Sidebottom publishes lower (e.g. ⟨16,18,19⟩ 3102 vs our 3105, ⟨17,20,21⟩ 3997 vs 4072): his ≥17 files are not all pinned yet; the budgeted, records-first sync (PR #67) drains them |
+
+Attribution: the parent pins' authors (He 2026, Zortex 2026), projected by us; `discovery`
+of each stub follows its lineage.
+
+**Fix.** `PinNeighbours` lists the pins and their neighbours. `ProjectFmmGaps --pin-neighbours
+[--pin-files=…]` projects them, and the 3-hourly sync runs it on the pins each run adds. The guard is
+`TestPinNeighboursProjected` (catalog-iterating): no format one step below a pin may
+stand above it.
+
+**Status.** Committed (schemes) + PR (code, pointer). Still open from the same probe:
+⟨3,4,6⟩:54 alone prices ⟨16,18,19⟩ at **3132** by recombination (below Zortex's 3144). The
+default pool does not offer it (dim 6 > `maxBaseDim` 5); admitting it and re-sweeping is the
+next step of the entry below.
+
 ## 2026-12-11 — issues #31–#58: which outer bases win, and three tricks our engine lacks (NEXT STEP, not started)
 
 **Claim.** The 28 intake issues of 2026-12-08..11 come from three authors. Two of them
