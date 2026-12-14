@@ -47,7 +47,10 @@ public class TestLitaNpzCubes {
 		try (Stream<Path> ls = Files.list(LitaNpzCubes.DIR)) {
 			files = ls.filter(p -> p.toString().endsWith(".npz")).toList();
 		}
-		assertThat(files).as("the 20 September cubes 13 ≤ N ≤ 32 plus the 10 October even ones").hasSize(30);
+		// At least the 20 September cubes 13 ≤ N ≤ 32 plus the 10 October even ones; the sync imports
+		// every later improvement (41 archives on 2026-12-12), so the count only grows.
+		assertThat(files).as("the 20 September cubes 13 ≤ N ≤ 32 plus the 10 October even ones, at least")
+				.hasSizeGreaterThanOrEqualTo(30);
 		for (int n = 13; n <= 32; n++) {
 			// September formulas: R_even = N³/3 + 3N² + 37N/6 + 5 ; R_odd = N³/3 + 7N²/2 + 14N/3 − 11/2
 			// (README). Since 2026-10-07 ("Improve even LITA construction") every even cube is one
@@ -56,9 +59,25 @@ public class TestLitaNpzCubes {
 			assertThat(num % 6).as("formula integrality at N=%d", n).isZero();
 			long september = num / 6;
 			assertThat(LitaNpzCubes.file(n, (int) september)).as("September archive for N=%d", n).isPresent();
-			long best = n % 2 == 0 ? september - 1 : september;
+			long october = n % 2 == 0 ? september - 1 : september;
+			if (n % 2 == 0) {
+				assertThat(LitaNpzCubes.file(n, (int) october)).as("October archive for N=%d", n).isPresent();
+			}
+			// The unqualified file is the LOWEST-rank archive: at or below the October construction
+			// (≤, never =: a later upload, e.g. ⟨14,14,14⟩ 1586 in December, must not break this).
 			String name = LitaNpzCubes.file(n).orElseThrow().getFileName().toString();
-			assertThat(name).as("lowest-rank archive for N=%d", n).isEqualTo(n + "x" + n + "x" + n + "_r" + best + ".npz");
+			java.util.regex.Matcher mt = java.util.regex.Pattern.compile(n + "x" + n + "x" + n + "_r(\\d+)\\.npz").matcher(name);
+			assertThat(mt.matches()).as("lowest-rank archive name for N=%d: %s", n, name).isTrue();
+			long lowest = Long.parseLong(mt.group(1));
+			assertThat(lowest).as("lowest-rank archive for N=%d", n).isLessThanOrEqualTo(october);
+			for (Path f : files) {
+				java.util.regex.Matcher other = java.util.regex.Pattern.compile(n + "x" + n + "x" + n + "_r(\\d+)\\.npz")
+						.matcher(f.getFileName().toString());
+				if (other.matches()) {
+					assertThat(Long.parseLong(other.group(1))).as("%s vs the unqualified %s", f.getFileName(), name)
+							.isGreaterThanOrEqualTo(lowest);
+				}
+			}
 		}
 	}
 
@@ -75,7 +94,10 @@ public class TestLitaNpzCubes {
 		NonCubicBilinearAlgorithm legacy = replayer.replay(new eu.solven.matmul.catalog.Lineage.Atom("TA_lita_npz(n=14)"));
 		assertThat(september.r).isEqualTo(1594);
 		assertThat(october.r).isEqualTo(1593);
-		assertThat(legacy.r).as("the unqualified atom is the lowest-rank archive").isEqualTo(1593);
+		String lowest = LitaNpzCubes.file(14).orElseThrow().getFileName().toString();
+		int lowestRank = Integer.parseInt(lowest.substring(lowest.indexOf("_r") + 2, lowest.indexOf(".npz")));
+		assertThat(lowestRank).as("no ⟨14,14,14⟩ archive above the October one is the lowest").isLessThanOrEqualTo(1593);
+		assertThat(legacy.r).as("the unqualified atom is the lowest-rank archive (%s)", lowest).isEqualTo(lowestRank);
 		assertThat(SchemeIO.contentHash(october)).isNotEqualTo(SchemeIO.contentHash(september));
 	}
 
