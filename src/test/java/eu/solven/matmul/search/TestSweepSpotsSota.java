@@ -64,14 +64,46 @@ public class TestSweepSpotsSota {
 			"8, 9, 9,  430",   // serendipitous bud-product (σ-aware V-bud base)
 			"4, 8, 12, 272",   // serendipitous
 			"8, 8, 12, 504",   // serendipitous
-			"4, 20, 14, 736",  // serendipitous ⟨2,4,7⟩-base band-20 win (fmm-react 2026-07-06, was 755)
-			"9, 9, 21, 1058",  // serendipitous ⟨3,3,7⟩⊗⟨3,3,3⟩ band-21 win (fmm-react 2026-07-06)
+			// ⟨4,20,14⟩=736 and ⟨9,9,21⟩=1058 are lineage-only stubs, so fill mode found no disk
+			// hit and composed them through EVERY strategy over the whole pool (38 s + 15 s).
+			// Their mechanism is known: see serendipitous_compute_reaches_sota.
 	})
 	public void materialise_spots_sota(int n, int m, int p, int sota) {
 		Optional<RecursiveMaterialiser.Result> r = mat.materialise(n, m, p);
 		assertThat(r).as("⟨%d,%d,%d⟩ should resolve", n, m, p).isPresent();
 		assertThat(r.get().alg().r)
 				.as("⟨%d,%d,%d⟩ rank must be ≤ SOTA %d (regression if higher)", n, m, p, sota)
+				.isLessThanOrEqualTo(sota);
+		assertThat(Verifier.passesRandomMatmulSpotCheck(r.get().alg()))
+				.as("⟨%d,%d,%d⟩ result must verify", n, m, p).isTrue();
+	}
+
+	/**
+	 * Serendipitous records, guarded on the strategy that produced them. Each committed record
+	 * is a single {@code SerendipitousProduct(base, ⟨n2,m2,p2⟩)} stub; composing it through
+	 * every strategy (recombination B&amp;B over the whole pool included) cost 53 s for these
+	 * two rows. Restricting the TOP-LEVEL shape to {@code STRAT_SERENDIPITOUS} keeps the full
+	 * default pool and catalog, so a lost base or a broken bud picker still fails, but skips
+	 * the searches that cannot produce the record. Whether a slower strategy would ALSO
+	 * reach it is not what these rows guard.
+	 */
+	@ParameterizedTest(name = "⟨{0},{1},{2}⟩ ≤ {3} via serendipitous")
+	@CsvSource({
+			"4, 20, 14, 736",  // ⟨2,4,7⟩ base ⊗ ⟨2,5,2⟩, band-20 win (fmm-react 2026-07-06, was 755)
+			"9, 9, 21, 1058",  // ⟨3,3,7⟩ base ⊗ ⟨3,3,3⟩, band-21 win (fmm-react 2026-07-06)
+	})
+	public void serendipitous_compute_reaches_sota(int n, int m, int p, int sota) {
+		List<BlockSplitSearch.NamedBase> pool = BlockSplitSearch.defaultPool();
+		RecursiveClosureSota closure = new RecursiveClosureSota(lookup, pool, true, true);
+		// Fill mode: the records are stubs, so there is no disk hit and the shape is composed.
+		// Top level only: the bud product's inner blocks are themselves stubs that need the
+		// full strategy set to rebuild.
+		RecursiveMaterialiser serendipitous = new RecursiveMaterialiser(lookup, pool, closure, null, false, true);
+		serendipitous.setTopLevelStrategies(java.util.Set.of(RecursiveMaterialiser.STRAT_SERENDIPITOUS));
+		Optional<RecursiveMaterialiser.Result> r = serendipitous.materialise(n, m, p);
+		assertThat(r).as("⟨%d,%d,%d⟩ should resolve via serendipitous", n, m, p).isPresent();
+		assertThat(r.get().alg().r)
+				.as("⟨%d,%d,%d⟩ serendipitous rank must be ≤ SOTA %d (regression if higher)", n, m, p, sota)
 				.isLessThanOrEqualTo(sota);
 		assertThat(Verifier.passesRandomMatmulSpotCheck(r.get().alg()))
 				.as("⟨%d,%d,%d⟩ result must verify", n, m, p).isTrue();
@@ -571,17 +603,26 @@ public class TestSweepSpotsSota {
 	public void includeDerived_sweep_finds_5x32x32_3320_via_2x4x4() {
 		List<BlockSplitSearch.NamedBase> pool = BlockSplitSearch.buildPool(RecombinationPoolConfig.includeDerived());
 		CitedBound sota = new CitedBound(lookup);
-		// bound just above 3320 so the recombination B&B prunes hard and the test
-		// stays fast, while still letting the 3320 route through.
+		// Each search is bounded just above ITS target, so the B&B prunes everything that could
+		// not pass the assertion (the bound was 3446, the pre-fix rank, while the assertion asks
+		// 3308: the search explored the whole 3309..3445 band for nothing).
+		// Directed: search the entries whose base is ⟨2,4,7⟩ (any orientation) — the base the
+		// 3308 stands on — not the whole includeDerived pool (44 s of CPU-bound B&B). That the
+		// pool OFFERS the base is asserted here; that it offers every base the catalog's
+		// lineages stand on is TestProvenOuterBases' job.
+		List<BlockSplitSearch.NamedBase> only247 = pool.stream()
+				.filter(nb -> sortedShape(nb).equals(List.of(2, 4, 7)))
+				.toList();
+		assertThat(only247).as("the includeDerived pool offers a ⟨2,4,7⟩ base (the 3308 route)").isNotEmpty();
 		Optional<BlockSplitSearch.NonCubicStrategy> best = BlockSplitSearch.findBestStrategy(
-				5, 32, 32, pool, sota, false,
-				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3446L);
+				5, 32, 32, only247, sota, false,
+				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3309L);
 		assertThat(best).as("⟨5,32,32⟩ must resolve via the includeDerived pool").isPresent();
 		// 3308 since 2026-10-21: the pool admits the bases the catalog's lineages stand on
 		// (cap + proven-useful list) and the proven ⟨2,4,7⟩=45 base beats the ⟨2,4,4⟩ route
 		// (3320 = FMM). SOTA-or-better, never equality.
 		assertThat(best.get().rank())
-				.as("⟨5,32,32⟩ must reach 3308 or better (3320 = the ⟨2,4,4⟩ route alone; 3446 = ⟨2,4,4⟩ lost)")
+				.as("⟨5,32,32⟩ via ⟨2,4,7⟩ must reach 3308 or better (3320 = the ⟨2,4,4⟩ route alone; 3446 = ⟨2,4,4⟩ lost)")
 				.isLessThanOrEqualTo(3308L);
 		assertThat(best.get().recombination())
 				.as("the 3320 route is a recombination, not concat/kronecker").isNotNull();
@@ -596,10 +637,14 @@ public class TestSweepSpotsSota {
 				.isNotEmpty();
 		Optional<BlockSplitSearch.NonCubicStrategy> via244 = BlockSplitSearch.findBestStrategy(
 				5, 32, 32, only244, sota, false,
-				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3446L);
+				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3321L);
 		assertThat(via244).as("⟨5,32,32⟩ must resolve over the ⟨2,4,4⟩ entries alone").isPresent();
 		assertThat(via244.get().rank())
 				.as("the ⟨2,4,4⟩ route (allocA=[3,2], [8,8,8,8]²) must reach 3320 or better")
 				.isLessThanOrEqualTo(3320L);
+	}
+
+	private static List<Integer> sortedShape(BlockSplitSearch.NamedBase nb) {
+		return java.util.stream.Stream.of(nb.base().n, nb.base().m, nb.base().p).sorted().toList();
 	}
 }

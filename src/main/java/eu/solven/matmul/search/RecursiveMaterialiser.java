@@ -107,6 +107,21 @@ public final class RecursiveMaterialiser {
 		this.strategies = java.util.Set.copyOf(strategies);
 	}
 
+	/** Strategies for the REQUESTED shape only; {@code null} = same as {@link #strategies}. */
+	private java.util.Set<String> topLevelStrategies;
+
+	/**
+	 * Restrict the strategies tried on the shape passed to {@link #materialise}, while every
+	 * sub-shape it recurses into keeps {@link #setStrategies the full set}. A mechanism guard
+	 * (e.g. "⟨9,9,21⟩=1058 is a serendipitous product") wants exactly this: skip the searches
+	 * that cannot produce the record at the top, yet still resolve the inner blocks the record
+	 * stands on, which are often lineage-only stubs that only composition can rebuild.
+	 * {@link #setStrategies} restricts every depth, so the same guard found nothing.
+	 */
+	public void setTopLevelStrategies(java.util.Set<String> strategies) {
+		this.topLevelStrategies = strategies == null ? null : java.util.Set.copyOf(strategies);
+	}
+
 	/**
 	 * The {@link BlockSplitSearch.CandidateKind}s electable under a strategy-token
 	 * set — the 1:1 mapping that keeps {@code --strategies} honest. The τ-identity /
@@ -494,6 +509,9 @@ public final class RecursiveMaterialiser {
 			return Optional.empty();
 		}
 		try {
+			// inFlight holds the shapes being composed, so size 1 = the requested shape.
+			java.util.Set<String> strategies =
+					topLevelStrategies != null && inFlight.size() == 1 ? topLevelStrategies : this.strategies;
 			Result built = null;
 			// Upward composite search (findBestStrategy), electing ONLY the candidate
 			// kinds mapped 1:1 from the selected strategy tokens — `recombination` no
