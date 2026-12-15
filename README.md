@@ -46,6 +46,69 @@ improve the addition count of a scheme, several external projects help
   ZT/ternary** — it handles general (e.g. rational) coefficients, so it
   is the broadest of the three.
 
+## Real-life cases
+
+A low-rank scheme saves **multiplications**. It pays for that with extra **additions**,
+less regular data access and, in floating point, a weaker error bound. It is therefore
+worth it only where one multiplication of two entries costs much more than an addition.
+This is rarely the case where most matrix products are computed today.
+
+**Numerical libraries (BLAS): the classical algorithm wins at small sizes.**
+[OpenBLAS PR #6330](https://github.com/OpenMathLib/OpenBLAS/pull/6330) (merged 2026-12)
+speeds up single-precision products up to 64³ on AMD Zen by 1.2×–2.8×. It was suggested
+to us as a possible use of the catalog's small schemes. It is not one: the kernel
+(`kernel/x86_64/sgemm_small_kernel_nn_zen.c`) performs exactly `M·N·K` multiplications.
+Every fused multiply-add takes a plain `A` column and a broadcast `B` entry; no input is
+ever combined before a product; its only vector additions merge the even-`k` and odd-`k`
+partial sums of one dot product, a latency trick. All of the speed-up is engineering:
+register tiles, unrolling, broadcasts, masked tails. (One credited
+competition entry mentions a "Winograd" step at N=64; it is not in the merged code.)
+
+Why fast schemes lose there:
+- **A multiplication is not more expensive than an addition.** One fused multiply-add
+  instruction does both, at the same throughput as an addition. Saving a product saves
+  nothing unless it also saves the addition.
+- **Small products are bound by memory and scheduling**, not arithmetic. Keeping
+  operands in registers and caches matters more than the operation count.
+- **Additions are not free.** At one level, a scheme of rank `r` for `⟨n,m,p⟩` replaces
+  `n·m·p` multiply-adds by `r` block products plus the scheme's linear maps. For a small
+  format the saving (`⟨2,2,2⟩`: 8 → 7) is smaller than the added work.
+- **Floating-point error grows.** Fast schemes have a weaker (normwise rather than
+  componentwise) error bound than the classical product, which numerical libraries avoid.
+
+Where they do help in floating point is **recursively, on large matrices**: one or two
+levels of a scheme above a tuned classical kernel. See the reference implementations in
+[arbenson/fast-matmul](https://github.com/arbenson/fast-matmul), and AlphaTensor's
+hardware-specific algorithms ([12] in [REFERENCES.md](REFERENCES.md)).
+
+**Exact arithmetic: where entry multiplication *is* the bottleneck.** In computer algebra
+(Mathematica, Maple, Magma, FLINT, LinBox / FFLAS-FFPACK…), matrix entries are often
+expensive objects, and multiplying two of them costs far more than adding them:
+- **polynomials** of degree `d`: an addition is `O(d)`, a product quasi-linear (FFT-based) at best and
+  `O(d²)` for schoolbook sizes;
+- **big integers and rationals**: same asymmetry, and it grows with the size of the
+  numbers;
+- **matrices over extension fields, or block matrices**: one "entry" product is itself a
+  matrix product.
+
+There, every multiplication a scheme saves is a real saving, even for small formats, and
+the extra additions are cheap. Exact rings also have no rounding error to worry about.
+Finite-field linear algebra libraries already apply Strassen–Winograd for this reason.
+The catalog's schemes are the natural next step: a matrix of polynomials, for example, is
+a small format whose entry products dominate the cost.
+
+The catalog's own constraints for such uses:
+- **Pick the scheme by field.** A rational scheme with denominator 2 does not work modulo 2
+  (`fields[]` says which fields each scheme is valid over).
+- **Entries that commute** (scalars, polynomials) also admit commutative schemes, such
+  as Waksman's or Rosowski's (`"commutative": true`). Blocks that do not commute
+  (matrices) need a non-commutative scheme.
+- **Prefer few additions.** The additive cost (`additions`, `min_additions`) matters once
+  the multiplications are cheap enough relative to additions.
+
+We know of no software that uses the catalog's schemes in this way yet. Please tell us
+(an issue is fine) if you do.
+
 ## Documentation map
 
 ### Survey + reference (start here)
