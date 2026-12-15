@@ -47,14 +47,43 @@ public final class ProjectFmmGaps {
 		//   --shapes=NxMxP,…   project exactly these shapes (comma-separated; x or , inner sep)
 		//   --shapes-file=PATH project shapes listed in a file (one "NxMxP" / "n,m,p" per line,
 		//                      blank lines and #comments ignored)
+		//   --pin-neighbours[=K] project every pinned stub (Upstream atom) onto the formats 1..K
+		//                      steps below it along one axis (default K=2); the sync runs it after
+		//                      pinning, so a new pin never leaves its neighbours stale (2026-12-12:
+		//                      24 formats under the He 2026 pins, e.g. ⟨16,18,19⟩ 3204 -> 3105)
+		//   --pin-files=PATH   with --pin-neighbours: only the pins listed in PATH (one file path per
+		//                      line), e.g. the stubs this sync run added - every replayed parent is a
+		//                      download on a fresh CI runner, so the sync does not redo old pins
 		// With no --shapes/--shapes-file, the FMM-WORSE list (from fmm-cross-check.md) is used.
 		int limit = 0, maxPasses = 2, pos = 0;
 		List<int[]> explicit = null;
+		java.util.Set<Path> pinFiles = null;
+		for (String a : args) {
+			if (a.startsWith("--pin-files=")) {
+				pinFiles = new java.util.HashSet<>();
+				for (String l : java.nio.file.Files.readAllLines(Path.of(a.substring("--pin-files=".length()).trim()))) {
+					if (!l.isBlank()) pinFiles.add(Path.of(l.trim()).toAbsolutePath().normalize());
+				}
+			}
+		}
 		for (String a : args) {
 			if (a.startsWith("--limit=")) limit = Integer.parseInt(a.substring(8).trim());
 			else if (a.startsWith("--passes=")) maxPasses = Integer.parseInt(a.substring(9).trim());
 			else if (a.startsWith("--shapes=")) explicit = parseShapeList(a.substring(9));
 			else if (a.startsWith("--shapes-file=")) explicit = readShapeFile(a.substring(14).trim());
+			else if (a.equals("--pin-neighbours") || a.startsWith("--pin-neighbours=")) {
+				int k = a.contains("=") ? Integer.parseInt(a.substring(a.indexOf('=') + 1).trim()) : 2;
+				var pins = eu.solven.matmul.io.PinNeighbours.pins(SCHEMES_ROOT);
+				if (pinFiles != null) {
+					java.util.Set<Path> only = pinFiles;
+					pins = pins.stream().filter(p -> only.contains(p.file().toAbsolutePath().normalize())).toList();
+				}
+				explicit = new ArrayList<>();
+				for (int[] f : eu.solven.matmul.io.PinNeighbours.neighbourFormats(pins, k)) {
+					explicit.add(new int[] { f[0], f[1], f[2], 0, 0 }); // {n,m,p,ours,fmm}, as parseShape
+				}
+				log.info("--pin-neighbours={}: {} pinned stubs -> {} neighbour formats", k, pins.size(), explicit.size());
+			}
 			else if (a.matches("-?\\d+")) { if (pos++ == 0) limit = Integer.parseInt(a); else maxPasses = Integer.parseInt(a); }
 		}
 

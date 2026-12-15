@@ -120,7 +120,9 @@ jobs:
       # Schemes above a repository's explicit-import cap (Sidebottom's and He's 17..32 files)
       # are never committed: gated exactly like explicit imports, then registered as stubs on a
       # pinned Upstream(repo,class,commit,path,sha256) atom (eu.solven.matmul.io.UpstreamPin).
-      # The gate is heavy at these sizes, so a few per run; the backlog drains over runs.
+      # The gate is heavy at these sizes (minutes per file), so each run spends a time budget,
+      # likely records first; the backlog drains over runs. Refused files are remembered in
+      # references/catalogs/upstream-refusals.json (by git blob sha) and not gated twice.
       - name: Pin new large upstream schemes (stubs, matrices stay upstream)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -128,8 +130,27 @@ jobs:
         run: |
           mvn -B -ntp -q exec:java \
             -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos \
-            -Dexec.args="--pin-large --limit=3" \
+            -Dexec.args="--pin-large --budget-minutes=60" \
             || echo "large-scheme pinning failed (GitHub API / heap); retried next run"
+
+      # Dropping a row never adds a product, so each pin bounds the formats just below it. Project
+      # every pin onto its 1-/2-step neighbours (strict improvements only, spot-checked; ~2 min, a
+      # fixpoint once caught up). Skipped, the catalog went stale under the He 2026 pins for two
+      # weeks (24 formats, e.g. ⟨16,18,19⟩ 3204 -> 3105); TestPinNeighboursProjected guards it.
+      - name: Project pinned schemes onto their neighbouring formats
+        env:
+          MAVEN_OPTS: -Xmx6g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/
+        run: |
+          # Only the pins this run added: on a fresh runner every replayed parent is a download.
+          sub=src/main/resources/catalog
+          git -C "$sub" ls-files --others --exclude-standard -- schemes \
+            | sed "s|^|$sub/|" | xargs -r grep -l '"lineage": {"op": "Atom", "ref": "Upstream(' > target/new-pins.txt || true
+          if [ ! -s target/new-pins.txt ]; then echo "No new pin this run."; exit 0; fi
+          echo "$(wc -l < target/new-pins.txt) new pin(s): projecting onto their neighbours"
+          mvn -B -ntp -q exec:java \
+            -Dexec.mainClass=eu.solven.matmul.docs.explore.ProjectFmmGaps \
+            -Dexec.args="--pin-neighbours --pin-files=target/new-pins.txt --passes=2" \
+            || echo "pin-neighbour projection failed; TestPinNeighboursProjected will flag what it left stale"
 
       # The pins' second copy: tag every pinned commit pin-<sha12> on its solven-eu fork (the
       # only write; fork branches are never synced), archive new versions at Software
@@ -193,6 +214,7 @@ jobs:
           # per format, from its file listing) - the scan's only view above an explicit-import cap.
           git add references/catalogs/perminov-catalog.json references/catalogs/fmm-lille-catalog.json \
                   references/catalogs/upstream-repo-ranks.json docs/catalog.json "$sub"
+          [ -f references/catalogs/upstream-refusals.json ] && git add references/catalogs/upstream-refusals.json
           if git diff --cached --quiet; then
             echo "No reference-catalog or scheme changes."
           else
