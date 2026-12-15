@@ -6,7 +6,7 @@ characteristic-0** rank per shape against the FMM-Lille digest
 
 - WORSE (we lag FMM, artifact-backed): **17**
 - UPSTREAM-UNVERIFIED (FMM index not backed by their artifact): **13**
-- BETTER (we beat FMM): **2073**
+- BETTER (we beat FMM): **2077**
 - MISSING (FMM has, we don't): **0**
 
 **Interpretation.** WORSE at small shapes (max-dim ≤ 12): 0 — these are the importable/actionable gaps. The remainder are LARGE shapes where our on-disk best is a NOT-YET-RUN projection / recombination closure, NOT a structural gap: they close by re-running the projection closure (`projectInto`) + richer recombination bases over 17–32 — the same finite mechanisms we already have. This is explicitly NOT a Schönhage τ-theorem / disjoint-sum gap: we never leverage τ and don't need to — FMM's large 'disjoint-sum'-labelled schemes are recombinations of small HK71 bases (see project_17x17x17_search_gap / project_fmm_projection_gap_is_global). MISSING is dominated by ⟨2,3,k⟩ / Hopcroft-Kerr-family shapes (formula-derivable).
@@ -1446,7 +1446,10 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨13,28,31⟩ | 6420 | 6490 |
 | ⟨13,28,32⟩ | 6672 | 6680 |
 | ⟨13,29,30⟩ | 6464 | 6500 |
-| ⟨13,30,32⟩ | 7060 | 7084 |
+| ⟨13,29,32⟩ | 6904 | 6910 |
+| ⟨13,30,31⟩ | 6903 | 6913 |
+| ⟨13,30,32⟩ | 6996 | 7084 |
+| ⟨13,31,32⟩ | 7306 | 7322 |
 | ⟨13,32,32⟩ | 7474 | 7508 |
 | ⟨14,14,14⟩ | 1586 | 1593 |
 | ⟨14,14,16⟩ | 1866 | 1894 |
@@ -1487,7 +1490,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨14,18,24⟩ | 3500 | 3522 |
 | ⟨14,18,25⟩ | 3681 | 3694 |
 | ⟨14,18,27⟩ | 3921 | 3960 |
-| ⟨14,18,28⟩ | 4085 | 4134 |
+| ⟨14,18,28⟩ | 4071 | 4134 |
 | ⟨14,18,29⟩ | 4258 | 4279 |
 | ⟨14,18,30⟩ | 4342 | 4387 |
 | ⟨14,18,32⟩ | 4592 | 4669 |
@@ -1886,6 +1889,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨20,24,28⟩ | 7173 | 7200 |
 | ⟨20,24,30⟩ | 7730 | 7746 |
 | ⟨20,24,32⟩ | 8134 | 8145 |
+| ⟨20,25,25⟩ | 6828 | 6924 |
 | ⟨20,25,26⟩ | 7167 | 7170 |
 | ⟨20,25,27⟩ | 7497 | 7540 |
 | ⟨20,25,28⟩ | 7678 | 7718 |
@@ -1907,7 +1911,7 @@ actionable gaps; report upstream and re-audit when the digest refreshes.
 | ⟨20,28,32⟩ | 9690 | 9696 |
 | ⟨20,30,30⟩ | 9558 | 9573 |
 | ⟨21,21,22⟩ | 4991 | 5141 |
-| ⟨21,21,23⟩ | 5287 | 5395 |
+| ⟨21,21,23⟩ | 5277 | 5395 |
 | ⟨21,21,27⟩ | 6370 | 6388 |
 | ⟨21,21,31⟩ | 7354 | 7356 |
 | ⟨21,22,22⟩ | 5060 | 5141 |

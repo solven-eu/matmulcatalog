@@ -4,20 +4,20 @@ Field-clean (non-commutative, char-0), 3-catalog comparison. Computed by
 `GenerateCatalogManifest` (per-scheme `external_best_*` / `solven_discovery`);
 this report aggregates `docs/catalog.json`. Supersedes `tools/compare_fmm_lille.py`.
 
-**Formats compared:** 5440  —  tie 3875, better 1301, worse 264
+**Formats compared:** 5440  —  tie 3869, better 1307, worse 264
 
 ## Classification × max-dim band
 
 | classification | ≤16 | 17–32 | >32 | total |
 |---|--:|--:|--:|--:|
-| discovery (better than both) | 0 | 1301 | 0 | 1301 |
+| discovery (better than both) | 0 | 1307 | 0 | 1307 |
 | tie: matches-cited | 202 | 70 | 0 | 272 |
-| tie: derived-match (reproduced computed) | 195 | 3123 | 0 | 3318 |
+| tie: derived-match (reproduced computed) | 195 | 3117 | 0 | 3312 |
 | tie: import-of-computed (derive!) | 47 | 238 | 0 | 285 |
 | worse: import-gap (cited) | 122 | 12 | 0 | 134 |
 | worse: derivation-target (uncited) | 114 | 16 | 0 | 130 |
 
-## Discoveries (better than BOTH catalogs) — 1301, provisional
+## Discoveries (better than BOTH catalogs) — 1307, provisional
 
 Dropped automatically when a future FMM/Perminov sync publishes an equal/better rank.
 
@@ -298,6 +298,10 @@ Dropped automatically when a future FMM/Perminov sync publishes an equal/better 
 - 13x28x30 ours=6168 ext=6250 (fmm-lille)
 - 13x28x31 ours=6420 ext=6490 (fmm-lille)
 - 13x29x30 ours=6464 ext=6500 (fmm-lille)
+- 13x29x32 ours=6904 ext=6910 (fmm-lille)
+- 13x30x31 ours=6903 ext=6913 (fmm-lille)
+- 13x30x32 ours=6996 ext=7060 (perminov-serendipitous)
+- 13x31x32 ours=7306 ext=7322 (fmm-lille)
 - 14x15x18 ours=2228 ext=2235 (perminov-serendipitous)
 - 14x15x23 ours=2871 ext=2884 (fmm-lille)
 - 14x15x30 ours=3630 ext=3660 (fmm-lille)
@@ -315,6 +319,7 @@ Dropped automatically when a future FMM/Perminov sync publishes an equal/better 
 - 14x17x29 ours=4073 ext=4079 (fmm-lille)
 - 14x18x18 ours=2630 ext=2655 (fmm-lille)
 - 14x18x24 ours=3500 ext=3522 (fmm-lille)
+- 14x18x28 ours=4071 ext=4085 (perminov-serendipitous)
 - 14x18x29 ours=4258 ext=4279 (fmm-lille)
 - 14x19x20 ours=3164 ext=3187 (fmm-lille)
 - 14x19x21 ours=3334 ext=3363 (fmm-lille)
@@ -592,6 +597,7 @@ Dropped automatically when a future FMM/Perminov sync publishes an equal/better 
 - 20x24x24 ours=6222 ext=6231 (perminov-serendipitous)
 - 20x24x28 ours=7173 ext=7191 (perminov-serendipitous)
 - 20x24x32 ours=8134 ext=8145 (fmm-lille)
+- 20x25x25 ours=6828 ext=6924 (fmm-lille)
 - 20x25x26 ours=7167 ext=7169 (perminov-serendipitous)
 - 20x25x29 ours=7980 ext=7994 (fmm-lille)
 - 20x26x26 ours=7390 ext=7407 (fmm-lille)
@@ -607,7 +613,7 @@ Dropped automatically when a future FMM/Perminov sync publishes an equal/better 
 - 20x28x29 ours=8862 ext=8869 (fmm-lille)
 - 20x28x32 ours=9690 ext=9696 (fmm-lille)
 - 21x21x22 ours=4991 ext=5141 (fmm-lille)
-- 21x21x23 ours=5287 ext=5395 (fmm-lille)
+- 21x21x23 ours=5277 ext=5395 (fmm-lille)
 - 21x21x27 ours=6370 ext=6388 (fmm-lille)
 - 21x21x31 ours=7354 ext=7356 (fmm-lille)
 - 21x22x22 ours=5060 ext=5141 (fmm-lille)
