@@ -65,6 +65,22 @@ jobs:
 
       # The report plus the closure input (gap list JSON + shape file). Download with
       # `gh run download <run_id> -n upstream-scan-<run_id> -D target/upstream-scan`.
+      - name: Scan Perminov's issues and mirrors for unregistered contributors
+        # People announce schemes in Perminov's issues and pull requests; he mirrors some of them
+        # under schemes/known/<sub>, which our importer only warns about. avecvu (issue #29) and
+        # five unmapped mirror folders were found this way by hand on 2026-12-16. Non-blocking:
+        # the list goes to the summary for a human to register (UpstreamSchemeRepos + REFERENCES).
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '## Perminov contributors not registered here'
+            echo '```'
+            scripts/scan-perminov-contributors.sh | sed -n '/== 1/,/== 3/p'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload report + gap list artifact
         uses: actions/upload-artifact@v5
         with:

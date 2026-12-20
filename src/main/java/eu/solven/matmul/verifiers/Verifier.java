@@ -276,8 +276,10 @@ public class Verifier {
 		// below then runs for the better part of an hour (2026-11-24: He's ⟨14,16,16⟩:2110 was
 		// still accumulating after 30 min, which would also time out the 3-hourly sync). The
 		// same identity is decided exactly, in seconds, by residues - see modularDiscrepancy.
-		long cells = (long) n * m * m * p * n * p;
-		if (cells <= MODULAR_MAX_CELLS && monomialCount(uMat, vMat, wMat, r) > MODULAR_MIN_MONOMIALS) {
+		// Above MODULAR_SLAB_CELLS the residue path works slab by slab (see modularDiscrepancy), so
+		// it is taken whatever the tensor size: the BigInteger map is the one that cannot scale
+		// (2026-12-15: kjhq's ⟨22,24,24⟩:6294 has 1.6·10⁸ cells, and the map ran out of 8 GB).
+		if (monomialCount(uMat, vMat, wMat, r) > MODULAR_MIN_MONOMIALS) {
 			return modularDiscrepancy(alg, D);
 		}
 		// Pass 2 (sparse): accumulate each rank-1 term's outer product as scaled integers.
@@ -328,9 +330,9 @@ public class Verifier {
 	 *  runs on residues ({@link #modularDiscrepancy}) instead of a BigInteger map. */
 	static final long MODULAR_MIN_MONOMIALS = 50_000_000L;
 
-	/** Largest {@code (nm)(mp)(np)} the residue path allocates densely (one {@code int} per
-	 *  coefficient of the tensor and per modulus: 512 MB at the limit, n·m·p ≤ 11 585). */
-	static final long MODULAR_MAX_CELLS = 1L << 27;
+	/** Cells of one slab of the residue path: 64 MB of {@code int} per modulus in flight. A tensor
+	 *  above it is checked slab by slab (ranges of U-indices), so no tensor size is out of reach. */
+	static final long MODULAR_SLAB_CELLS = 1L << 24;
 
 	/** lcm of the denominators of every non-zero coefficient of the three factors. */
 	static BigInteger commonDenominator(NonCubicBilinearAlgorithm alg) {
@@ -357,8 +359,8 @@ public class Verifier {
 	 * The exact check of {@link #exactDiscrepancyNonCubic} carried out on residues: the same
 	 * integers (every coefficient scaled by the common denominator {@code D}), the same
 	 * identity (each matmul-target coefficient equals {@code D³}, every other one is 0),
-	 * decided modulo several word-size moduli over a dense array instead of in a
-	 * {@code HashMap<Long, BigInteger>}.
+	 * decided modulo several word-size moduli over dense arrays (one per slab of U-indices)
+	 * instead of in a {@code HashMap<Long, BigInteger>}.
 	 *
 	 * <p><b>Why this is a proof and not a probabilistic test.</b> Let {@code E} be a tensor
 	 * coefficient of the scaled scheme and {@code T ∈ {0, D³}} its target. Product {@code k}
@@ -373,13 +375,14 @@ public class Verifier {
 	 * @return {@code null} when the scheme is exact, else the first failing coefficient
 	 */
 	static String modularDiscrepancy(NonCubicBilinearAlgorithm alg, BigInteger D) {
+		return modularDiscrepancy(alg, D, MODULAR_SLAB_CELLS);
+	}
+
+	/** {@link #modularDiscrepancy(NonCubicBilinearAlgorithm, BigInteger)} with slabs of at most
+	 *  {@code slabCells} cells (at least one U-index per slab): tests force small slabs. */
+	static String modularDiscrepancy(NonCubicBilinearAlgorithm alg, BigInteger D, long slabCells) {
 		final int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
 		final int dimU = n * m, dimV = m * p, dimW = n * p;
-		final long cells = (long) dimU * dimV * dimW;
-		if (cells > MODULAR_MAX_CELLS) {
-			throw new IllegalArgumentException("modular exact check: " + cells + " tensor coefficients exceed "
-					+ MODULAR_MAX_CELLS);
-		}
 		FactorMatrix uMat = alg.u(), vMat = alg.v(), wMat = alg.w();
 		int[][] uRows = new int[r][], vRows = new int[r][], wRows = new int[r][];
 		BigInteger[][] uN = new BigInteger[r][], vN = new BigInteger[r][], wN = new BigInteger[r][];
@@ -402,23 +405,37 @@ public class Verifier {
 			moduli.add(mod);
 			lcm = SymbolicVerifier.lcm(lcm, BigInteger.valueOf(mod));
 		}
-		// One dense int[] per modulus: in parallel while they fit comfortably, else one at a time.
-		java.util.stream.Stream<Long> stream = cells <= (1L << 24) ? moduli.parallelStream() : moduli.stream();
-		return stream.map(mod -> modularDiscrepancy(n, m, p, r, uRows, vRows, wRows, uN, vN, wN, D3, mod))
+		// One dense int[] per (modulus, slab). A slab is a range of U-indices a; its cells are
+		// (a1-a0)·dimV·dimW, at most slabCells, so memory is bounded by slabCells × the number of
+		// threads whatever the tensor size. The pairs are independent: they run in parallel
+		// (2026-12-16: run one after another, kjhq's ⟨22,24,24⟩:6294 kept one core busy for hours).
+		final int slabA = (int) Math.max(1, Math.min(dimU, slabCells / ((long) dimV * dimW)));
+		java.util.List<long[]> work = new java.util.ArrayList<>();
+		for (long mod : moduli) {
+			for (int a0 = 0; a0 < dimU; a0 += slabA) work.add(new long[] { mod, a0, Math.min(dimU, a0 + slabA) });
+		}
+		return work.parallelStream()
+				.map(w -> modularDiscrepancy(n, m, p, r, uRows, vRows, wRows, uN, vN, wN, D3, w[0], (int) w[1],
+						(int) w[2]))
 				.filter(java.util.Objects::nonNull).findFirst().orElse(null);
 	}
 
+	/** The residue check on the slab of U-indices {@code [a0, a1)}: the terms whose a is outside are
+	 *  skipped, so the slabs of one modulus together cover every term exactly once. */
 	private static String modularDiscrepancy(int n, int m, int p, int r, int[][] uRows, int[][] vRows, int[][] wRows,
-			BigInteger[][] uN, BigInteger[][] vN, BigInteger[][] wN, BigInteger D3, long mod) {
+			BigInteger[][] uN, BigInteger[][] vN, BigInteger[][] wN, BigInteger D3, long mod, int a0, int a1) {
 		final int dimV = m * p, dimW = n * p;
 		BigInteger bigMod = BigInteger.valueOf(mod);
-		int[] acc = new int[n * m * dimV * dimW];
+		int[] acc = new int[(a1 - a0) * dimV * dimW];
 		for (int k = 0; k < r; k++) {
-			long[] um = residues(uN[k], bigMod), vm = residues(vN[k], bigMod), wm = residues(wN[k], bigMod);
 			int[] ur = uRows[k], vr = vRows[k], wr = wRows[k];
+			boolean any = false;
+			for (int a : ur) any |= a >= a0 && a < a1;
+			if (!any) continue;
+			long[] um = residues(uN[k], bigMod), vm = residues(vN[k], bigMod), wm = residues(wN[k], bigMod);
 			for (int ai = 0; ai < ur.length; ai++) {
-				if (um[ai] == 0) continue;
-				int baseA = ur[ai] * dimV * dimW;
+				if (um[ai] == 0 || ur[ai] < a0 || ur[ai] >= a1) continue;
+				int baseA = (ur[ai] - a0) * dimV * dimW;
 				for (int bi = 0; bi < vr.length; bi++) {
 					long uv = um[ai] * vm[bi] % mod; // both < 2³¹
 					if (uv == 0) continue;
@@ -433,8 +450,9 @@ public class Verifier {
 		int target = D3.mod(bigMod).intValueExact();
 		for (int i = 0; i < n; i++) {
 			for (int j = 0; j < m; j++) {
+				if (i * m + j < a0 || i * m + j >= a1) continue;
 				for (int l = 0; l < p; l++) {
-					int idx = ((i * m + j) * dimV + (j * p + l)) * dimW + (i * p + l);
+					int idx = ((i * m + j - a0) * dimV + (j * p + l)) * dimW + (i * p + l);
 					if (acc[idx] != target) {
 						return String.format("⟨%d,%d,%d⟩ matmul term (i=%d,j=%d,l=%d) ≢ D³ (mod %d): residue %d, want %d",
 								n, m, p, i, j, l, mod, acc[idx], target);
@@ -445,7 +463,7 @@ public class Verifier {
 		}
 		for (int idx = 0; idx < acc.length; idx++) {
 			if (acc[idx] != 0) {
-				int c = idx % dimW, b = (idx / dimW) % dimV, a = idx / dimW / dimV;
+				int c = idx % dimW, b = (idx / dimW) % dimV, a = a0 + idx / dimW / dimV;
 				return String.format("⟨%d,%d,%d⟩ spurious term (a=%d,b=%d,c=%d) ≢ 0 (mod %d): residue %d", n, m, p, a,
 						b, c, mod, acc[idx]);
 			}
@@ -1073,6 +1091,78 @@ public class Verifier {
 	 * reduce, so this subsumes the integer case.
 	 */
 	public static FpReduction residualNonCubicFp(NonCubicBilinearAlgorithm alg, int p) {
+		return residualNonCubicFp(alg, p, MODULAR_SLAB_CELLS);
+	}
+
+	/**
+	 * Sparse, slabbed, parallel {@link #residualNonCubicFp(NonCubicBilinearAlgorithm, int)}: per
+	 * product, only the nonzero residues of its U, V and W columns are multiplied, into a residue
+	 * array covering a slab of U-indices; the matmul tensor's ones are then subtracted and the nonzero
+	 * cells counted. Same answer as the dense quadruple loop ({@link #residualNonCubicFpDense}), which
+	 * cost dimU·dimV·dimW·r: 2.8·10¹¹ for ⟨11,24,30⟩:4450, about 100 s per pinned import on one core
+	 * (Aviv Orly's 1,160 pins, 2026-12-16). {@code slabCells} is exposed for the equivalence test.
+	 */
+	static FpReduction residualNonCubicFp(NonCubicBilinearAlgorithm alg, int p, long slabCells) {
+		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
+		int n = alg.n, m = alg.m, pp = alg.p, r = alg.r;
+		int dimU = n * m, dimV = m * pp, dimW = n * pp;
+		int[][] uM = new int[dimU][r], vM = new int[dimV][r], wM = new int[dimW][r];
+		if (!reduceFactorModP(srcU, uM, p) || !reduceFactorModP(srcV, vM, p)
+				|| !reduceFactorModP(srcW, wM, p)) {
+			return new FpReduction(false, -1);
+		}
+		int[][] uIdx = nonzeroRows(uM, r), vIdx = nonzeroRows(vM, r), wIdx = nonzeroRows(wM, r);
+		long vw = (long) dimV * dimW;
+		int slabA = (int) Math.max(1, Math.min(dimU, slabCells / Math.max(1, vw)));
+		java.util.List<int[]> slabs = new java.util.ArrayList<>();
+		for (int a0 = 0; a0 < dimU; a0 += slabA) slabs.add(new int[] { a0, Math.min(dimU, a0 + slabA) });
+		long wrong = slabs.parallelStream().mapToLong(sl -> {
+			int a0 = sl[0], a1 = sl[1];
+			int[] acc = new int[(int) ((a1 - a0) * vw)];
+			for (int k = 0; k < r; k++) {
+				for (int a : uIdx[k]) {
+					if (a < a0 || a >= a1) continue;
+					long baseA = (a - a0) * vw;
+					int ua = uM[a][k];
+					for (int b : vIdx[k]) {
+						long uv = (long) ua * vM[b][k] % p;
+						long baseB = baseA + (long) b * dimW;
+						for (int c : wIdx[k]) {
+							int cell = (int) (baseB + c);
+							acc[cell] = (int) ((acc[cell] + uv * wM[c][k]) % p);
+						}
+					}
+				}
+			}
+			// subtract the matmul tensor: a = i·m + l, b = l·p + j, c = i·p + j
+			for (int a = a0; a < a1; a++) {
+				int i = a / m, l = a % m;
+				for (int j = 0; j < pp; j++) {
+					int cell = (int) ((a - a0) * vw + (long) (l * pp + j) * dimW + (i * pp + j));
+					acc[cell] = (acc[cell] + p - 1) % p;
+				}
+			}
+			long bad = 0;
+			for (int x : acc) if (x != 0) bad++;
+			return bad;
+		}).sum();
+		return new FpReduction(true, (int) Math.min(Integer.MAX_VALUE, wrong));
+	}
+
+	/** Per product k, the row indices whose residue in column k is nonzero. */
+	private static int[][] nonzeroRows(int[][] mat, int r) {
+		int[][] out = new int[r][];
+		int[] buf = new int[mat.length];
+		for (int k = 0; k < r; k++) {
+			int c = 0;
+			for (int row = 0; row < mat.length; row++) if (mat[row][k] != 0) buf[c++] = row;
+			out[k] = java.util.Arrays.copyOf(buf, c);
+		}
+		return out;
+	}
+
+	/** The original dense quadruple loop, kept as the reference for the sparse version's test. */
+	static FpReduction residualNonCubicFpDense(NonCubicBilinearAlgorithm alg, int p) {
 		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
 		int dimU = alg.n * alg.m, dimV = alg.m * alg.p, dimW = alg.n * alg.p;
 		int[][] uM = new int[dimU][alg.r], vM = new int[dimV][alg.r], wM = new int[dimW][alg.r];

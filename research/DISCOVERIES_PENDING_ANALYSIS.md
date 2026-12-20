@@ -7,6 +7,60 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-16 — new contributors via Perminov's tracker; pinned-leaf field over-claims (IN PROGRESS)
+
+**Sources.** `scripts/scan-perminov-contributors.sh` (now weekly in `scan-upstream-sources.yml`) found
+six unregistered sources: avecvu (ℤ⟨4,11,16⟩=477, not a record: Aviv 474), Aviv Orly's releases r01–r10
+(`aviv-stack`, 1,245 files, not covered by the `avivorly` index), and the addition-reduced programs of
+minimumnz, Mizar-107, viftode4 and weihaoyang. Six `schemes/known/<sub>` mirror folders were unmapped,
+i.e. silently not imported. Imported: 35 explicit (all exact). `aviv-stack`: 84 explicit + 1,160 pins,
+of which 991 beat our catalog-best over Q, 17 tie, 152 are worse (dry run). Its fork needed a distinct
+name (`solven-eu/aviv-stack-matmul-explicit-schemes`, `UpstreamPin.MIRROR_OVERRIDES`).
+
+**Field bug.** `FieldAwareLookup.atomFields` read a pinned leaf (`shape@hash`) as its shape's
+catalog-best, and an `Upstream(...)` leaf as the shape in its path. `AuditPinnedLeafFields` over 8,625
+stubs: 96 candidate over-claims; the coefficient replay (`RestampStubFields`) confirmed 65 stubs
+stamped Z and/or F₂ without support, and repaired 520 field sets in all (1,537 stubs scanned).
+Guards: `TestBornStampedStub` (both directions).
+
+**Verifier.** The F_p check was a dense dimU·dimV·dimW·r loop (≈100 s per dimension-30 pin, one core);
+now sparse, slabbed and parallel (`TestVerifierFpSparse`: same wrong-cell count as the dense loop).
+
+Next: finish the pins → `RestampStubRanks --direction=all` → `StampReproductions --execute` (881 notes
+before the pins) → manifest → full closure sweep over the new pins as leaves/bases.
+
+## 2026-12-15 — who published a composed rank first? (DECIDED 2026-12-16: we don't attribute)
+
+**Question** (raised while wiring Aviv Orly [99] and kjhq [100]): when we, Sedoglavic (FMM-Lille)
+or an outside contributor reach the same composed `K⟨n,m,p⟩ = r`, who gets the credit?
+
+**Tried**: a first-publication pass. It dated every claim as an interval: commits in our schemes
+repository, our snapshots of FMM-Lille and Perminov, the wired repositories' own git histories,
+paper years and arXiv months. A party was "first" only when its latest date preceded every rival's
+earliest. On 5 467 formats: 1 088 undetermined, and most "firsts" among composed ranks only
+reflected when each catalog happened to be snapshotted. For example, ~650 formats were present in
+both our catalog and FMM-Lille's at our 2026-06-16 root.
+
+**Decision (user, 2026-12-16)**: composed schemes are not attributed, ours included. Many are common
+knowledge; DIS09 computed many it never listed; FMM-Lille derives many without saying which were new;
+we did the same. The README states this ("Attribution of composed schemes"), authors are free to claim
+their own, and the README lists the people who have worked on the composition approach (as FMM-Lille's
+main page does). `CLAUDE.md` records the rule. Explicit search-found schemes keep `discovery` /
+`attribution_for_rank`.
+
+**Draft kept** (user, 2026-12-16): `docs.explore.DraftFirstPublicationMap` rebuilds the map into
+`target/first-publication-draft.json`, wired nowhere. It could become useful with past FMM-Lille
+snapshots (from its maintainer, or Wayback captures of the per-format pages), the pre-2026-06-16
+history in `matmulcatalog-archive`, and Perminov's per-format sub-sources.
+
+**Declared dates first** (user, 2026-12-16, refined the same day): contributors declare dates in a
+per-scheme `contribution` section of the index format (`found`, `published`, `by`, `evidence`;
+spec decisions 1–5 taken, in its own PR), which we stamp as their statement. Until a source declares
+one, the importer stamps the weak `upstream_seen.no_later_than` (commit date of the revision read),
+and git archaeology is acceptable as a labelled "no later than" step, never a discovery date. Our own
+schemes carry `contribution.found` and `reproduces` notes. Asking Perminov and Zortex waits until the
+spec is merged and our own digest publishes it.
+
 ## 2026-12-12 — pinned schemes were never projected onto their neighbours (24 formats, 1 594 products)
 
 **Claim.** Dropping a row, a column or a slice never adds a product, so each pinned scheme

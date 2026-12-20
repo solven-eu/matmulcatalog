@@ -420,8 +420,22 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 *  </ul>
 	 *  Empty = unresolved → caller floors to the field's inclusion chain. */
 	private List<String> atomFields(String ref) {
+		// An upstream pin first: its ref carries a path, whose NxMxP would otherwise read as a bare
+		// shape and stand for that shape's catalog-best instead of the pinned file.
+		java.util.Optional<eu.solven.matmul.io.UpstreamPin> upstream = eu.solven.matmul.io.UpstreamPin.parse(ref);
+		if (upstream.isPresent()) {
+			return upstream.get().fields(); // pinned external file: its class, verified at import
+		}
 		int[] s = shapeOfRef(ref);
 		if (s != null) {
+			int at = ref.indexOf('@');
+			if (at >= 0 && s[0] != 1 && s[1] != 1 && s[2] != 1) {
+				// A pinned leaf (shape@hash) contributes ITS fields, not the shape's best scheme's:
+				// pinned integer ⟨2,8,8⟩ under a rational best (Aviv Orly's 96, 2026-12-16) was
+				// under-claimed, and a pinned rational leaf under an integer best was stamped Z.
+				List<String> pinned = pinnedFields(s[0], s[1], s[2], ref.substring(at + 1).trim());
+				if (pinned != null) return pinned;
+			}
 			return shapeFields(s[0], s[1], s[2]);
 		}
 		if (ref.startsWith("DIS09Lemma4")) {
@@ -435,14 +449,34 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// ref, never claimed for the bare formula.)
 			return List.of("Q", "R", "C");
 		}
-		java.util.Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
-		if (pin.isPresent()) {
-			return pin.get().fields(); // pinned external file: its class, verified at import
-		}
 		if (ref.contains("naive")) {
 			return List.of("F2", "F3", "Z", "Q", "R", "C"); // elementary products — integer
 		}
 		return List.of(); // unrecognised formula → floor
+	}
+
+	/**
+	 * The {@code fields[]} of the file a {@code shape@hash} pin names, or null when no file matches
+	 * (the caller then falls back to the shape). A stub is matched on its recorded {@code hash}, an
+	 * explicit scheme on its content hash ({@link #findByHash}, stored or oriented form).
+	 */
+	private List<String> pinnedFields(int n, int m, int p, String hash) {
+		if (hash.isEmpty()) return null;
+		for (Path path : findFiles(n, m, p)) {
+			try {
+				tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
+				if (root.path("hash").asString("").startsWith(hash)) return SchemeIO.fieldTags(root);
+			} catch (Exception ex) {
+				// unreadable: not this one
+			}
+		}
+		return findByHash(n, m, p, hash).map(hit -> {
+			try {
+				return SchemeIO.fieldTags(SchemeIO.parseJson(hit.path().toFile()));
+			} catch (Exception ex) {
+				return null;
+			}
+		}).orElse(null);
 	}
 
 	/** A trivial leaf (some dim = 1) is a naive outer/inner product — always

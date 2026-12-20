@@ -109,6 +109,34 @@ The catalog's own constraints for such uses:
 We know of no software that uses the catalog's schemes in this way yet. Please tell us
 (an issue is fine) if you do.
 
+## Attribution of composed schemes
+
+Most of the catalog's schemes are **composed**: built from smaller schemes by Kronecker products,
+concatenation along an axis, block recombination (even or uneven), padding and projection. **We do not
+attribute composed schemes to a first discoverer**, ours included. The history does not allow it:
+- many compositions are common knowledge, rediscovered by anyone who applies the rules;
+- Drevet, Islam and Schost computed many more than their tables list;
+- FMM-Lille derives many ranks without saying which were new;
+- this catalog has produced many more without checking which were already known.
+
+So a derived scheme here says *how* it is built (its lineage), never *who* built that rank first. Authors
+who know they were first for a composed rank are free to say so in their own publications.
+
+Explicit schemes found by a search (flip graphs, SAT, reinforcement learning, numerical
+optimisation…) are different: each one carries its source, and `discovery` / `attribution_for_rank`
+when it merely re-found a known rank (see `CLAUDE.md`).
+
+**People who have worked on the composition approach.** This list is in the spirit of FMM-Lille's main
+page. The references are in [REFERENCES.md](REFERENCES.md); please tell us whom we missed.
+- Drevet, Islam and Schost (2009–2011): systematic tables of composed schemes up to ⟨30,30,30⟩ [10].
+- Alexandre Sedoglavic: padded Kronecker products (⟨7,7,7⟩=250, 2017), and the FMM-Lille catalog's
+  derived entries [17, 21, 72].
+- This catalog: recursive materialisation with Kronecker products, concatenation and uneven
+  recombination [30].
+- Marcos Adriano: explicit schemes from FMM-Lille's own recipes [89].
+- ZortexHQ (KwunHei Tsang): uneven block substitution of known schemes into an outer scheme [98].
+- [Aviv Orly](https://scholar.google.com/citations?user=yOUFwGAAAAAJ): uneven recombination over new outer bases, followed by product-saving steps [99].
+
 ## Documentation map
 
 ### Survey + reference (start here)
@@ -356,7 +384,7 @@ They go through `ImportContributedSchemes --meta=references/contributions/<x>.me
 (`RestampContributedProvenance`).
 
 **Publishing a repository of schemes** (rather than one issue) is the scalable route: we wire it
-into the 3-hourly sync. How to do it, the file layouts and the index file: [CONTRIBUTING.md](CONTRIBUTING.md). What we expect from it (layout, naming, licence, append-only history)
+into the 3-hourly sync. How to do it, the file layouts and the index file: [PUBLISHING_SCHEMES.md](PUBLISHING_SCHEMES.md). What we expect from it (layout, naming, licence, append-only history)
 and how we reference it (pinned commits, `solven-eu` mirror forks): [references/EXTERNAL_SCHEME_REPOSITORIES.md](references/EXTERNAL_SCHEME_REPOSITORIES.md).
 
 ## Licence

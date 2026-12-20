@@ -242,6 +242,14 @@ add the **Local PDF** line linking the file path.
 | [96](#96-stapleton-2026-addition-reduced) | stapleton-2026-addition-reduced | 2026 | algorithm (**80 addition-reduced ternary programs** — addition counts, upper bounds) | Joshua Stapleton, addition-reduced ZT schemes published in Perminov's repository (`schemes/known/stapleton/additions_reduced_ZT/`, 2026-11-12). Pulled by `UpstreamSchemeRepos.STAPLETON`; every program replayed on import. |
 | [97](#97-shukla-2026-fmm-decompositions) | shukla-2026-fmm-decompositions | 2026 | algorithm (ℤ⟨14,18,19⟩=2829, ℤ⟨10,19,24⟩=2723, ℤ⟨10,13,36⟩=2786) | Chandan Shukla, *Verified bilinear decompositions for three small matrix formats*, [github.com/chandanshukla1989/fmm_decompositions](https://github.com/chandanshukla1989/fmm_decompositions) — no licence file, data offered for reuse with attribution. Integer schemes built from Perminov components taken from this catalog; FMM-Lille's `Shukla:2026aa`. Pulled by `UpstreamSchemeRepos.SHUKLA`. |
 | [98](#98-zortex-2026-certificates) | zortex-2026-certificates | 2026 | algorithm (499 explicit schemes, 438 formats ≤32, e.g. ℤ⟨16,18,19⟩=3144 ternary) | ZortexHQ (KwunHei Tsang), *Matrix multiplication with certificates*, [github.com/ZortexHQ/fast-matrix-multiplication-certificates](https://github.com/ZortexHQ/fast-matrix-multiplication-certificates) — no licence file, so held as pinned stubs only (issue #31). Uneven block substitution of known schemes. Pulled by `UpstreamSchemeRepos.ZORTEX`. |
+| [99](#99-orly-2026-explicit-schemes) | orly-2026-explicit-schemes | 2026 | algorithm (**3 536 explicit schemes** on 2026-12-15, formats up to 32, classes Z and Q) | Aviv Orly ([Google Scholar](https://scholar.google.com/citations?user=yOUFwGAAAAAJ)), *matmul-explicit-schemes: explicit bilinear matrix multiplication schemes*, [github.com/avivorly/matmul-explicit-schemes](https://github.com/avivorly/matmul-explicit-schemes) (CC BY 4.0) |
+| [100](#100-kjhq-2026-flip-records) | kjhq-2026-flip-records | 2026 | algorithm (**25 Q schemes below the best ranks**, e.g. ℚ⟨22,24,24⟩=6294) | kjhq, *fmm-flip-records*, [github.com/kjhq/fmm-flip-records](https://github.com/kjhq/fmm-flip-records) (Apache-2.0) |
+| [101](#101-avecvu-2026-integer) | avecvu-2026-integer | 2026 | algorithm (ℤ⟨4,11,16⟩=477) | vu-h-le (avecvu), *matmul-integer-schemes*, [github.com/avecvu/matmul-integer-schemes](https://github.com/avecvu/matmul-integer-schemes) (MIT) |
+| [102](#102-minimumnz-2026) | minimumnz-2026 | 2026 | additions (3 ternary programs at known ranks) | minimumnz, addition-reduced ternary schemes, Perminov's PR #21, mirrored in `schemes/known/minimumnz` |
+| [103](#103-mizar107-2026) | mizar107-2026 | 2026 | additions (5 ternary programs at known ranks) | Mizar-107, addition-reduced ternary schemes, Perminov's PR #22, mirrored in `schemes/known/mizar-107` |
+| [104](#104-viftode4-2026) | viftode4-2026 | 2026 | additions (24 ternary schedules at known ranks) | viftode4, addition-reduced ternary schedules, Perminov's issues #25–#27 and PRs #24, #28, mirrored in `schemes/known/viftode4` |
+| [105](#105-weihaoyang-2026) | weihaoyang-2026 | 2026 | additions (ZT⟨2,5,10⟩:79, ZT⟨3,3,10⟩:69) | Wei-Hao Yang, addition-reduced ternary schedules, Perminov's issue #23, [github.com/weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication/tree/codex-additions-2510-3310/schemes/known/weihaoyang) (MIT) |
+| [106](#106-kim-2026-world1-records) | kim-2026-world1-records | 2026 | algorithm (**16 Q schemes**, ℚ⟨13,14,14⟩=1537 … ℚ⟨25,26,26⟩=7947) | Yubin Kim, *World #1 Mathematical Records (December 2026)*, [github.com/ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) (MIT) |
 
 ---
 
@@ -1748,6 +1756,182 @@ does not offer. The full composition history is not published. `discovery: "TBD"
 Channel: `UpstreamSchemeRepos.ZORTEX` → `ImportUpstreamSchemeRepos --pin-large`. Because
 the repository has no licence, `explicitMaxDim = 0`: no file is copied here, each one is a
 stub on a pinned `Upstream(...)` atom, mirrored by a `pin-*` tag on `solven-eu`'s fork.
+
+
+## [99] <a name="99-orly-2026-explicit-schemes"></a>orly-2026-explicit-schemes
+
+```bibtex
+@misc{orly2026explicit,
+  author       = {Orly, Aviv},
+  title        = {matmul-explicit-schemes: explicit bilinear matrix multiplication schemes},
+  howpublished = {\url{https://github.com/avivorly/matmul-explicit-schemes}},
+  year         = {2026},
+  note         = {CC BY 4.0. Announced to this catalog as issues \#48--\#58, \#64 and \#65}
+}
+```
+
+**Author**: Aviv Orly, [Google Scholar](https://scholar.google.com/citations?user=yOUFwGAAAAAJ)
+(link provided by the author).
+
+Explicit non-commutative schemes in this catalog's own sparse JSON layout, published release
+by release (r02 onwards) and indexed for wiring with a `matmulcatalog-index/1` file: 2 826 files (Z 183, Q 2 643) when
+announced in #65, 3 536 on 2026-12-15, formats up to 32. Each release folder
+carries a README (scope, fields, construction), an `INDEX.tsv` (fields per scheme) and a
+`NOTICE` (sources of its parts). **Construction**: uneven block recombination, as this
+catalog's engine does, over outer bases its default pool lacked (⟨3,4,6⟩:54 in 147 rows,
+⟨2,5,6⟩:47, ⟨4,4,10⟩:115), followed by saving steps our engine does not run (products that
+are structurally zero after a basis change, merging products that share a factor, products
+vanishing on restriction) and Hopcroft–Kerr pair packing for ⟨2,m,n⟩. Analysis:
+`research/DISCOVERIES_PENDING_ANALYSIS.md`, entry 2026-12-11. Being composed, these schemes carry no
+first-discoverer claim (README, "Attribution of composed schemes").
+
+Channel: `UpstreamSchemeRepos.AVIV` (index only) → `ImportUpstreamSchemeRepos`; files up to
+dimension 16 are imported explicitly, larger ones are pinned (`--pin-large`). Releases r01–r10 live in a second repository,
+[github.com/aviv-stack/matmul-explicit-schemes](https://github.com/aviv-stack/matmul-explicit-schemes)
+(same licence, no JSON index): `UpstreamSchemeRepos.AVIV_STACK`, found through Perminov's
+`schemes/known/aviv-stack` mirror.
+
+
+## [100] <a name="100-kjhq-2026-flip-records"></a>kjhq-2026-flip-records
+
+```bibtex
+@misc{kjhq2026flip,
+  author       = {kjhq},
+  title        = {fmm-flip-records},
+  howpublished = {\url{https://github.com/kjhq/fmm-flip-records}},
+  year         = {2026},
+  note         = {Apache-2.0. Submitted to this catalog as issue \#57}
+}
+```
+
+25 explicit non-commutative schemes over Q, formats from ⟨9,9,19⟩ to ⟨26,28,28⟩, each 1 to 10
+products below the best rank its author found (this catalog, its cited bounds, Sidebottom,
+Perminov, He, Zortex, Aviv Orly and others, as of issue #57). **Construction**: each starts
+from a Sidebottom scheme ([93], `gsidebottom/mat_mul` at `a39a5b6`), and a flip graph walk in
+exact rational arithmetic removed a few products. So the rank is new, the construction is a
+local improvement of Sidebottom's. Two formats have a side of 32 (⟨10,19,32⟩, ⟨13,14,32⟩),
+outside the catalog's main range; they are kept. `discovery: "TBD"`: the walks are a search, so
+these explicit schemes follow the usual discovery rule.
+
+Channel: `UpstreamSchemeRepos.KJHQ` → `ImportUpstreamSchemeRepos --pin-large`. Every format is
+above 16, so every file is a pinned stub, mirrored on `solven-eu`'s fork.
+
+
+## [101] <a name="101-avecvu-2026-integer"></a>avecvu-2026-integer
+
+```bibtex
+@misc{avecvu2026integer,
+  author       = {{vu-h-le}},
+  title        = {matmul-integer-schemes},
+  howpublished = {\url{https://github.com/avecvu/matmul-integer-schemes}},
+  year         = {2026},
+  note         = {MIT. Announced in Perminov's FastMatrixMultiplication issue \#29}
+}
+```
+
+An integer (ℤ) scheme for ⟨4,11,16⟩ with 477 products, against 480 for Z and ZT in Perminov's table
+when announced (2026-12-09), with a lifting script and a checker. Not a record in this catalog:
+Aviv Orly's integer ⟨4,11,16⟩=474 [99] is lower. Registered for coverage. `discovery: "TBD"`.
+Channel: `UpstreamSchemeRepos.AVECVU`.
+
+## [102] <a name="102-minimumnz-2026"></a>minimumnz-2026
+
+```bibtex
+@misc{minimumnz2026,
+  author       = {{minimumnz}},
+  title        = {Addition-reduced ternary schemes},
+  howpublished = {\url{https://github.com/dronperminov/FastMatrixMultiplication/tree/master/schemes/known/minimumnz}},
+  year         = {2026},
+  note         = {Contributed to Perminov's FastMatrixMultiplication (PR \#21); read from his mirror}
+}
+```
+
+3 ternary programs at known ranks with fewer additions (an upper bound on the additive cost, not a
+minimum). Contributed to Perminov's repository through pull requests or gists, with no origin repository;
+read from his `schemes/known/minimumnz` mirror like Stapleton's [96]. Channel: `UpstreamSchemeRepos.MINIMUMNZ`.
+
+## [103] <a name="103-mizar107-2026"></a>mizar107-2026
+
+```bibtex
+@misc{mizar1072026,
+  author       = {{Mizar-107}},
+  title        = {Addition-reduced ternary schemes},
+  howpublished = {\url{https://github.com/dronperminov/FastMatrixMultiplication/tree/master/schemes/known/mizar-107}},
+  year         = {2026},
+  note         = {Contributed to Perminov's FastMatrixMultiplication (PR \#22); read from his mirror}
+}
+```
+
+5 ternary programs at known ranks with fewer additions (an upper bound on the additive cost, not a
+minimum). Contributed to Perminov's repository through pull requests or gists, with no origin repository;
+read from his `schemes/known/mizar-107` mirror like Stapleton's [96]. Channel: `UpstreamSchemeRepos.MIZAR107`.
+
+## [104] <a name="104-viftode4-2026"></a>viftode4-2026
+
+```bibtex
+@misc{viftode42026,
+  author       = {{viftode4}},
+  title        = {Addition-reduced ternary schemes},
+  howpublished = {\url{https://github.com/dronperminov/FastMatrixMultiplication/tree/master/schemes/known/viftode4}},
+  year         = {2026},
+  note         = {Contributed to Perminov's FastMatrixMultiplication (issues \#25--\#27, PRs \#24 and \#28); read from his mirror}
+}
+```
+
+24 ternary programs at known ranks with fewer additions (an upper bound on the additive cost, not a
+minimum). Contributed to Perminov's repository through pull requests or gists, with no origin repository;
+read from his `schemes/known/viftode4` mirror like Stapleton's [96]. Channel: `UpstreamSchemeRepos.VIFTODE4`.
+
+## [105] <a name="105-weihaoyang-2026"></a>weihaoyang-2026
+
+```bibtex
+@misc{weihaoyang2026,
+  author       = {{weihaoyang}},
+  title        = {Addition-reduced ternary schedules},
+  howpublished = {\url{https://github.com/weihaoyang/FastMatrixMultiplication/tree/codex-additions-2510-3310/schemes/known/weihaoyang}},
+  year         = {2026},
+  note         = {MIT. Announced in Perminov's FastMatrixMultiplication issue \#23}
+}
+```
+
+Two ternary programs at Perminov's ranks with fewer additions: ZT⟨2,5,10⟩:79 and ZT⟨3,3,10⟩:69
+(upper bounds on the additive cost, not minima). Read from a side branch of the author's fork, not
+merged upstream when registered. Channel: `UpstreamSchemeRepos.WEIHAOYANG`.
+
+## [106] <a name="106-kim-2026-world1-records"></a>kim-2026-world1-records
+
+```bibtex
+@misc{kim2026world1,
+  author       = {Kim, Yubin},
+  title        = {World \#1 Mathematical Records (December 2026)},
+  howpublished = {\url{https://github.com/ybkim95/world1-math-records-2026}},
+  year         = {2026},
+  note         = {MIT. Submitted to this catalog as issue \#74, index at commit 334e256}
+}
+```
+
+16 explicit non-commutative schemes over Q (exact rationals, denominators 20 and 100 appear), formats
+⟨13,14,14⟩ to ⟨25,26,26⟩, each a LITA cube with one to three sides cut by one or two. **Construction**:
+each starts from a cube of Khoruzhii's LITA8 archive [82] (the index's `parent_scheme`, e.g.
+`14x14x14_r1586.npz` for ⟨13,14,14⟩), then oblique hyperplane projection deletion (the method of
+He [94]), elimination over the full Khatri-Rao left nullspace and pivot exchange remove products;
+coefficients are lifted from four primes by CRT and checked against the Brent equations in exact
+arithmetic by the author. So the ranks are claimed new (`claim: "new"` in the index), the construction
+is a deletion-and-reduction of LITA's. `discovery: "TBD"`: these are search results, so they follow
+the usual discovery rule.
+
+Channel: `UpstreamSchemeRepos.YBKIM` → `ImportUpstreamSchemeRepos --pin-large`, read through the
+repository's `matmulcatalog-index/1` file only. ⟨13,14,14⟩ and ⟨15,16,16⟩ are within the explicit cap
+(16) and copied; the 14 others are pinned stubs, mirrored on `solven-eu`'s fork.
+All 16 pass the exact gate (BigInteger symbolic identity + spot-check) on import (2026-12-20);
+the stubs pin commit `0f48453` (the index's bytes are the same as at `334e256`, the commit named in
+issue #74). Against this catalog over Q at import time, 14 are below the catalog-best: ⟨13,14,14⟩ −1,
+⟨15,16,16⟩ −1, ⟨17,17,18⟩ −7, ⟨17,18,18⟩ −4, ⟨19,19,20⟩ −8, ⟨19,20,20⟩ −4, ⟨21,21,22⟩ −12,
+⟨21,22,22⟩ −6, ⟨22,23,24⟩ −167, ⟨23,23,24⟩ −128, ⟨23,24,24⟩ −71, ⟨24,25,26⟩ −195, ⟨25,25,26⟩ −138,
+⟨25,26,26⟩ −77. The large margins on the ⟨22..26⟩ formats are mostly against Sidebottom files that
+are listed but not yet pinned here ([93]: e.g. ⟨22,23,24⟩=6321); against those the gains are the
+author's (−92 for ⟨22,23,24⟩). Two are not records: ℚ⟨22,24,24⟩=6309 and ℚ⟨24,26,26⟩=7869 are above
+kjhq's 6294 and 7844 [100].
 
 ## [30] solven-strassen
 
