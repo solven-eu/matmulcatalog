@@ -51,6 +51,11 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The coefficient {@code class} is part of the ref (like {@code r=} in
  * {@code TA_lita_npz(n=N,r=R)}) so field inference never needs a download: it is a fact about
  * the pinned bytes, established by the exact gate at import.</p>
+ *
+ * <p>A repository without a licence for its coefficients is pinned whatever the size (its
+ * {@code explicitMaxDim} is 0). The pinned file is decoded by its own layout: Perminov's dense
+ * JSON, the rank-row JSON, or FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}),
+ * gzip / bzip2 being undone first.</p>
  */
 public record UpstreamPin(String repo, String cls, String commit, String path, String sha256) {
 
@@ -130,7 +135,7 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		return Path.of(System.getProperty("user.home"), ".cache", "matmulcatalog", "upstream");
 	}
 
-	/** The raw file bytes (still gzipped for a {@code .gz}), sha256-verified. */
+	/** The raw file bytes (still compressed for a {@code .gz} / {@code .bz2}), sha256-verified. */
 	public byte[] bytes() throws IOException {
 		Path cached = cacheDir().resolve(sha256);
 		if (Files.isRegularFile(cached)) {
@@ -173,13 +178,34 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		throw new IOException("upstream pin unavailable from every source: " + ref() + " — " + failures);
 	}
 
-	/** Replay: fetch, verify, decode (rank-row or Perminov dense layout, as the file says). */
+	/** Replay: fetch, verify, decode (rank-row, Perminov dense or Maple tensor layout, as the file says). */
 	public NonCubicBilinearAlgorithm build() throws IOException {
 		return decode(bytes(), path);
 	}
 
+	/**
+	 * Is {@code path} a Maple tensor file ({@code *.mpl}, {@code *.mpl.bz2}, {@code *.mpl.gz}): FMM-Lille's
+	 * {@code Tensor:=TriadSet([Triad([U, V, Wᵀ]), …])} layout, read by {@link MapleTensorParser}?
+	 * Canli's Quantavane records are published only in it (2026-11).
+	 */
+	public static boolean isMaple(String path) {
+		return path.endsWith(".mpl") || path.endsWith(".mpl.bz2") || path.endsWith(".mpl.gz");
+	}
+
+	/** The file bytes once decompressed: gunzip for {@code .gz}, bunzip2 for {@code .bz2}, else as is. */
+	public static byte[] decompress(byte[] raw, String path) throws IOException {
+		if (path.endsWith(".gz")) return gunzip(raw);
+		if (path.endsWith(".bz2")) return bunzip2(raw);
+		return raw;
+	}
+
 	public static NonCubicBilinearAlgorithm decode(byte[] raw, String path) throws IOException {
-		byte[] json = path.endsWith(".gz") ? gunzip(raw) : raw;
+		byte[] json = decompress(raw, path);
+		if (isMaple(path)) {
+			// Same layout as FMM-Lille's _tensor.mpl artifacts: W is given p×n (transposed), the
+			// parser re-orients it; the import gate's exact check refuses any misreading.
+			return MapleTensorParser.parse(new String(json, java.nio.charset.StandardCharsets.UTF_8));
+		}
 		JsonNode root = MAPPER.readTree(json);
 		if (RankRowSchemeJson.matches(root)) return RankRowSchemeJson.read(root);
 		Path tmp = Files.createTempFile("upstream-pin-", ".json");
@@ -201,6 +227,13 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	static byte[] gunzip(byte[] gz) throws IOException {
 		try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(gz))) {
+			return in.readAllBytes();
+		}
+	}
+
+	static byte[] bunzip2(byte[] bz) throws IOException {
+		try (var in = new org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(
+				new ByteArrayInputStream(bz), /* decompressConcatenated */ true)) {
 			return in.readAllBytes();
 		}
 	}

@@ -238,7 +238,7 @@ add the **Local PDF** line linking the file path.
 | [92](#92-mizopl-we-star-2026) | mizopl-we-star-2026 | 2026 | algorithm (**10 ternary-integer (ZT) records ≤ 16, 48 addition-reduced SLPs**) | mizopl (we*star), *Fast matrix multiplication: ZT/Z rank schemes and addition-reduced straight-line programs*, [github.com/mizopl/we-star](https://github.com/mizopl/we-star/tree/main/solutions/fast-matrix-multiplication) — **MIT**. Contributed as GitHub issue [#20](https://github.com/solven-eu/matmulcatalog/issues/20); four of the rank schemes are mirrored by Perminov (`schemes/known/mizopl/`, 2026-10-19). ZT lifts by sub-block seam conjugation + unimodular GL_g(ℤ) basis reduction over serendipitous products; the SLPs by a primal–dual Tellegen (Wᵀ) + CL1 signed-cancellation reducer. Pulled by `UpstreamSchemeRepos.MIZOPL`; every program is replayed against the matrices on import (`SlpJson`). |
 | [93](#93-sidebottom-2026-mat-mul) | sidebottom-2026-mat-mul | 2026 | algorithm (**17 rank records ≤ 16; 1007 schemes for 17–32 listed, not held**) | Greg Sidebottom, *mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt format, with Lean 4 proofs*, [github.com/gsidebottom/mat_mul](https://github.com/gsidebottom/mat_mul) — **Apache-2.0**. ℚ (some ℤ, ℤ[1/2]) non-commutative schemes; deletions from the LITA squares + 2-reduction, shared-factor products. Pulled by `UpstreamSchemeRepos.SIDEBOTTOM`, explicit import capped at max dimension 16. |
 | [94](#94-he-2026-oblique-projection) | he-2026-oblique-projection | 2026 | algorithm (**10 rank records ≤ 16; 48 schemes for 17–30 listed, not held**) | Haotian He, *Oblique hyperplane projection deletion for fast matrix multiplication*, [github.com/heht24-cyber/fmm-oblique-records](https://github.com/heht24-cyber/fmm-oblique-records) — **MIT**; announced as Perminov's issue #18 (2026-11-24). ℚ non-commutative schemes, e.g. ⟨14,14,15⟩=1709, ⟨15,15,16⟩=2105, ⟨15,16,16⟩=2173. Pulled by `UpstreamSchemeRepos.HE_OBLIQUE`, same cap. |
-| [95](#95-canli-2026-quantavane) | canli-2026-quantavane | 2026 | algorithm (ℚ⟨9,10,11⟩=640, ℚ⟨9,11,11⟩=708) | Arhan Canli, *Quantavane FMM records*, [github.com/arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records). Read from Perminov's JSON mirror (`schemes/known/arhancanli/`) by `UpstreamSchemeRepos.CANLI`. |
+| [95](#95-canli-2026-quantavane) | canli-2026-quantavane | 2026 | algorithm (ℚ⟨9,10,11⟩=640, ℚ⟨9,11,11⟩=708) | Arhan Canli, *Quantavane FMM records*, [github.com/arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records). Maple tensors pinned from the origin (licence unclear for the schemes: pin only) by `UpstreamSchemeRepos.CANLI`. |
 | [96](#96-stapleton-2026-addition-reduced) | stapleton-2026-addition-reduced | 2026 | algorithm (**80 addition-reduced ternary programs** — addition counts, upper bounds) | Joshua Stapleton, addition-reduced ZT schemes published in Perminov's repository (`schemes/known/stapleton/additions_reduced_ZT/`, 2026-11-12). Pulled by `UpstreamSchemeRepos.STAPLETON`; every program replayed on import. |
 | [97](#97-shukla-2026-fmm-decompositions) | shukla-2026-fmm-decompositions | 2026 | algorithm (ℤ⟨14,18,19⟩=2829, ℤ⟨10,19,24⟩=2723, ℤ⟨10,13,36⟩=2786) | Chandan Shukla, *Verified bilinear decompositions for three small matrix formats*, [github.com/chandanshukla1989/fmm_decompositions](https://github.com/chandanshukla1989/fmm_decompositions) — no licence file, data offered for reuse with attribution. Integer schemes built from Perminov components taken from this catalog; FMM-Lille's `Shukla:2026aa`. Pulled by `UpstreamSchemeRepos.SHUKLA`. |
 | [98](#98-zortex-2026-certificates) | zortex-2026-certificates | 2026 | algorithm (499 explicit schemes, 438 formats ≤32, e.g. ℤ⟨16,18,19⟩=3144 ternary) | ZortexHQ (KwunHei Tsang), *Matrix multiplication with certificates*, [github.com/ZortexHQ/fast-matrix-multiplication-certificates](https://github.com/ZortexHQ/fast-matrix-multiplication-certificates) — no licence file, so held as pinned stubs only (issue #31). Uneven block substitution of known schemes. Pulled by `UpstreamSchemeRepos.ZORTEX`. |
@@ -1422,7 +1422,7 @@ key: `He 2026`.
   title        = {Quantavane {FMM} records: matrix multiplication schemes of rank 640 for 9x10x11 and 708 for 9x11x11 over the rationals},
   howpublished = {\url{https://github.com/arhancanli/quantavane-fmm-records}},
   year         = {2026},
-  note         = {Licence: see the repository's LICENSE and LICENSE-CODE [?]. Schemes as Maple tensors (.mpl.bz2), with search code and exact checkers}
+  note         = {Licence unclear for the schemes: the README says CC BY 4.0 for "the schemes, the walk results and the text" and CITATION.cff says CC-BY-4.0, but the LICENSE file names only graphs/, records.json and README.md (CC BY 4.0) and code/, checkers/ (MIT, LICENSE-CODE); GitHub reports NOASSERTION. Schemes as Maple tensors (.mpl.bz2), with search code and exact checkers}
 }
 ```
 
@@ -1431,9 +1431,15 @@ repository's walk files), with the
 intermediate schemes of the walks (641, 642, 643; 709). FMM-Lille lists both
 (708 since 2026-11-15); ⟨9,11,11⟩ has since gone to 705 [93] and 702 [94].
 
-Channel: the origin publishes Maple tensors, so `UpstreamSchemeRepos.CANLI` reads
-Perminov's JSON mirror `schemes/known/arhancanli/` (two files). The intermediate
-schemes are not mirrored and not imported. Attribution key: `Canli 2026`.
+Channel (since 2026-12): `UpstreamSchemeRepos.CANLI` reads the origin's Maple tensors
+(`schemes/<shape>/<shape>_<rank>[_second]_tensor.mpl.bz2`, FMM-Lille's layout, bunzip2 +
+`MapleTensorParser`) and **pins** them (`explicitMaxDim` 0, `ImportUpstreamSchemeRepos
+--pin-large`): because the LICENSE file does not name the schemes, no coefficient is copied;
+each scheme is a stub on an `Upstream(repo=arhancanli/quantavane-fmm-records,…)` atom,
+mirrored by `solven-eu/quantavane-fmm-records`. All seven files are exact (verified
+2026-12-20), among them a second, distinct ⟨9,10,11⟩=640. Before, the entry read Perminov's
+JSON mirror `schemes/known/arhancanli/` (the two records only; same content as the origin's
+record files). Attribution key: `Canli 2026`.
 
 ## [96] <a name="96-stapleton-2026-addition-reduced"></a>stapleton-2026-addition-reduced
 

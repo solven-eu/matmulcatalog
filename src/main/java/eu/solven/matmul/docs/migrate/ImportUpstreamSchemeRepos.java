@@ -242,15 +242,17 @@ public final class ImportUpstreamSchemeRepos {
 			Path tmp = Files.createTempFile(repo.key() + "-", ".json");
 			try {
 				byte[] raw = download(repo.rawBase() + c.path(), false);
-				byte[] json = c.path().endsWith(".gz") ? gunzip(raw) : raw;
+				byte[] json = UpstreamPin.decompress(raw, c.path());
 				SchemeRepositoryIndex.Entry entry = idx == null ? null : idx.entry(c.path()).orElse(null);
 				if (entry != null) SchemeRepositoryIndex.checkBytes(entry, raw, json);
 				Files.write(tmp, json);
 				// A rank-row repository may still publish some files in Perminov's dense layout
 				// (Sidebottom: schemes/ is dense, large/ and products/ are rank rows) - the file's
 				// own structure decides, and the exact gate below refuses a misread either way.
-				JsonNode parsed = repo.rankRows() ? SchemeIO.parseJson(tmp.toFile()) : null;
-				NonCubicBilinearAlgorithm decoded = parsed != null && RankRowSchemeJson.matches(parsed)
+				// FMM-Lille's Maple tensor layout (Canli's Quantavane records) is decoded like a pin.
+				JsonNode parsed = !UpstreamPin.isMaple(c.path()) && repo.rankRows() ? SchemeIO.parseJson(tmp.toFile()) : null;
+				NonCubicBilinearAlgorithm decoded = UpstreamPin.isMaple(c.path()) ? UpstreamPin.decode(raw, c.path())
+						: parsed != null && RankRowSchemeJson.matches(parsed)
 						? RankRowSchemeJson.read(parsed)
 						: SchemeIO.readBilinear(tmp.toFile());
 				if (!c.reduced()) {
@@ -573,7 +575,7 @@ public final class ImportUpstreamSchemeRepos {
 				byte[] raw = download(rawAtCommit + c.path(), false);
 				SchemeRepositoryIndex.Entry entry = idx == null ? null : idx.entry(c.path()).orElse(null);
 				if (entry != null) {
-					SchemeRepositoryIndex.checkBytes(entry, raw, c.path().endsWith(".gz") ? gunzip(raw) : raw);
+					SchemeRepositoryIndex.checkBytes(entry, raw, UpstreamPin.decompress(raw, c.path()));
 				}
 				String sha = UpstreamPin.sha256(raw);
 				NonCubicBilinearAlgorithm alg = UpstreamPin.decode(raw, c.path());
@@ -632,8 +634,10 @@ public final class ImportUpstreamSchemeRepos {
 				meta.put("verified", true);
 				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
 						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
-				meta.put("notes", "Held upstream, not here: above the repository's explicit-import cap of "
-						+ repo.explicitMaxDim(idx) + ". The lineage atom pins commit " + commit + " and the sha256 of the"
+				meta.put("notes", "Held upstream, not here: " + (repo.explicitMaxDim(idx) == 0
+						? "pin-only repository (no licence we read as covering its coefficients, so none is copied)"
+						: "above the repository's explicit-import cap of " + repo.explicitMaxDim(idx))
+						+ ". The lineage atom pins commit " + commit + " and the sha256 of the"
 						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
 						+ " other bytes. " + repo.citation() + ".");
 				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
@@ -809,8 +813,9 @@ public final class ImportUpstreamSchemeRepos {
 				+ " Against this catalog over Q at import time: " + g.vsCatalog() + ". Record status (any ring / Z / ZT"
 				+ " class) not yet audited against the dataset's own table — `discovery` stays TBD until it is"
 				+ " (RestampContributedProvenance).";
-		String notes = "Re-encoded from the upstream " + (repo.rankRows() ? "rank-row sparse or Perminov-style" : "Perminov-style")
-				+ " JSON (n, m, u, v, w) into the catalog's canonical"
+		String layout = repo.name().pattern().contains("\\.mpl") ? "FMM-Lille Maple tensor (TriadSet of U, V, Wᵀ)"
+				: (repo.rankRows() ? "rank-row sparse or Perminov-style" : "Perminov-style") + " JSON (n, m, u, v, w)";
+		String notes = "Re-encoded from the upstream " + layout + " into the catalog's canonical"
 				+ " format — no coefficient was changed. " + repo.citation() + ".";
 		return new ImportContributedSchemes.Options(List.of(), repo.note(), repo.source(), repo.year(),
 				"https://github.com/" + repo.repo(), "TBD", null, discoveryNote, notes, "known", "Q", true);

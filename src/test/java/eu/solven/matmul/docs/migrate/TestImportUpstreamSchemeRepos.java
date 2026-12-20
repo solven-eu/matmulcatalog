@@ -173,9 +173,11 @@ public class TestImportUpstreamSchemeRepos {
 
 	@Test
 	public void perminov_mirrors_of_2026_11_are_mapped_and_pulled_by_a_registry_entry() {
-		// known/arhancanli and known/stapleton have no JSON origin: the registry reads the mirror itself.
-		Candidate canli = UpstreamSchemeRepos.CANLI.parse("schemes/known/arhancanli/9x10x11_m640.json").orElseThrow();
+		// known/stapleton has no origin: the registry reads the mirror itself. known/arhancanli's origin
+		// publishes Maple tensors, which the registry now pins from the origin (2026-12) - never the mirror.
+		Candidate canli = UpstreamSchemeRepos.CANLI.parse("schemes/9x10x11/9x10x11_640_tensor.mpl.bz2").orElseThrow();
 		assertThat(canli.rank()).isEqualTo(640);
+		assertThat(UpstreamSchemeRepos.CANLI.parse("schemes/known/arhancanli/9x10x11_m640.json")).isEmpty();
 		Candidate slp = UpstreamSchemeRepos.STAPLETON
 				.parse("schemes/known/stapleton/additions_reduced_ZT/2x4x10_m64_cr207_cn489_ZT_reduced.json").orElseThrow();
 		assertThat(slp.reduced()).isTrue();
@@ -189,5 +191,26 @@ public class TestImportUpstreamSchemeRepos {
 		}
 		assertThat(UpstreamSchemeRepos.ALL).extracting(UpstreamSchemeRepos.UpstreamSchemeRepo::key).doesNotHaveDuplicates();
 		assertThat(UpstreamSchemeRepos.ALL).extracting(UpstreamSchemeRepos.UpstreamSchemeRepo::note).doesNotHaveDuplicates();
+	}
+
+	@Test
+	public void canli_is_pinned_from_the_origin_maple_tensors() {
+		// The origin's layout (listing of 2026-11-21): seven Maple tensors, two at rank 640.
+		List<String> tree = List.of("README.md", "records.json", "schemes/9x10x11/9x10x11_640_second_tensor.mpl.bz2",
+				"schemes/9x10x11/9x10x11_640_tensor.mpl.bz2", "schemes/9x10x11/9x10x11_641_tensor.mpl.bz2",
+				"schemes/9x10x11/9x10x11_642_tensor.mpl.bz2", "schemes/9x10x11/9x10x11_643_tensor.mpl.bz2",
+				"schemes/9x11x11/9x11x11_708_tensor.mpl.bz2", "schemes/9x11x11/9x11x11_709_tensor.mpl.bz2",
+				"walks/9x10x11/9x10x11_r640_s300004_mod3.walk.txt.bz2");
+		UpstreamSchemeRepos.UpstreamSchemeRepo canli = UpstreamSchemeRepos.CANLI;
+		assertThat(canli.repo()).isEqualTo("arhancanli/quantavane-fmm-records");
+		assertThat(canli.source()).isEqualTo("Canli 2026");
+		// Pin only: no licence we read as covering the coefficients, so nothing is imported explicitly.
+		assertThat(canli.explicitMaxDim()).isZero();
+		assertThat(ImportUpstreamSchemeRepos.plan(canli, tree, new java.util.HashSet<>(), 2, 32)).isEmpty();
+		Candidate second = canli.parse("schemes/9x10x11/9x10x11_640_second_tensor.mpl.bz2").orElseThrow();
+		assertThat(new int[] { second.n(), second.m(), second.p(), second.rank() }).containsExactly(9, 10, 11, 640);
+		assertThat(second.cls()).isEqualTo(KnownSchemeKeys.Q);
+		assertThat(ImportUpstreamSchemeRepos.planLarge(canli, tree, new java.util.HashSet<>(), 32))
+				.extracting(Candidate::rank).containsExactlyInAnyOrder(640, 640, 641, 642, 643, 708, 709);
 	}
 }

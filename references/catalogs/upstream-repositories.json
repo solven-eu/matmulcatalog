@@ -200,28 +200,28 @@
     {
       "key": "canli",
       "constant": "CANLI",
-      "repo": "dronperminov/FastMatrixMultiplication",
-      "branch": "master",
-      "pathPattern": "^schemes/known/arhancanli/(\\d+)x(\\d+)x(\\d+)_m(\\d+)\\.json$",
+      "repo": "arhancanli/quantavane-fmm-records",
+      "branch": "main",
+      "pathPattern": "^schemes/[^/]+/(\\d+)x(\\d+)x(\\d+)_(\\d+)(?:_[A-Za-z0-9]+)?_tensor\\.mpl\\.bz2$",
       "note": "canli_2026",
       "source": "Canli 2026",
       "year": 2026,
-      "citation": "Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — read from Andrew Perminov's mirror (FastMatrixMultiplication schemes/known/arhancanli)",
+      "citation": "Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — Maple tensors, pinned (README: CC BY 4.0 for the schemes; LICENSE file: CC BY 4.0 for graphs/, records.json and README only)",
       "explicitMaxDim": 0,
       "rankRows": false,
       "slpGroup": 0,
       "index": null,
-      "readVia": "perminov-mirror",
+      "readVia": "direct",
       "origin": "arhancanli/quantavane-fmm-records",
       "perminovMirror": "arhancanli",
-      "mirror": "solven-eu/FastMatrixMultiplication",
+      "mirror": "solven-eu/quantavane-fmm-records",
       "sameNetworkAs": null,
       "reference": {
         "number": 95,
         "anchor": "95-canli-2026-quantavane"
       },
-      "licence": "MIT",
-      "licenceNote": "MIT is the licence of the repository we read (Perminov's). The origin's LICENSE declares CC BY 4.0 for its data (GitHub's detector reports NOASSERTION)",
+      "licence": "none",
+      "licenceNote": "The README puts the schemes under CC BY 4.0, but the LICENSE file it points to names only graphs/, records.json and the README (GitHub reports NOASSERTION). Pinned, never copied",
       "authors": [
         {
           "name": "Arhan Canli (Quantavane)",
@@ -233,7 +233,7 @@
           ]
         }
       ],
-      "notes": "The origin publishes Maple tensors (.mpl.bz2), so the two records are read from Perminov's JSON mirror. The origin's intermediate schemes (641, 642, 643, 709) are higher-rank schemes not mirrored and not imported."
+      "notes": "Read from the origin, which publishes only FMM-Lille Maple tensors (.mpl.bz2, io.MapleTensorParser): the records 9x10x11=640 (two distinct schemes, the second as _second_) and 9x11x11=708, and the intermediate steps 641, 642, 643 and 709. Until 2026-12 this entry read the two records from Perminov's JSON mirror (schemes/known/arhancanli), which stays mapped in PerminovKnownAttribution (SKIP_FRESH_IMPORT)."
     },
     {
       "key": "stapleton",
