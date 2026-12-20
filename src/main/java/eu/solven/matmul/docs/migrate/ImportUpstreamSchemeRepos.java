@@ -303,7 +303,7 @@ public final class ImportUpstreamSchemeRepos {
 				provenance.put("original_source_path", c.path());
 				provenance.put("source_scheme_url", repo.blobBase() + c.path());
 				if (entry != null) provenance.putAll(entry.stamp(idx, indexUrl));
-				provenance.putAll(seenStamp(repo, null));
+				if (entry == null || entry.contribution() == null) provenance.putAll(seenStamp(repo, null));
 				SchemeIO.addFields(out, provenance, /* apply */ true);
 				if (program != null) {
 					attachProgram(out, alg, program, programMethod(repo), repo.source());
@@ -485,7 +485,8 @@ public final class ImportUpstreamSchemeRepos {
 	 * we read it at, under {@code upstream_seen}. The file was public no later than that date, and that
 	 * is all it says. A committer date is self-declared and the revision may be much newer than the
 	 * file, so it is never a discovery date: it is there so a scheme is not dateless, and so its author
-	 * has a reason to declare a better one once the index format carries contribution dates.
+	 * has a reason to declare one: stamped only when the index declares no {@code contribution}
+	 * (PUBLISHING_SCHEMES.md, "Contribution dates").
 	 * {@code commit == null}: the branch head.
 	 */
 	static Map<String, Object> seenStamp(UpstreamSchemeRepo repo, String commit) {
@@ -602,7 +603,7 @@ public final class ImportUpstreamSchemeRepos {
 						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
 						+ " other bytes. " + repo.citation() + ".");
 				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
-				meta.putAll(seenStamp(repo, commit));
+				if (entry == null || entry.contribution() == null) meta.putAll(seenStamp(repo, commit));
 				SchemeIO.addFields(out, meta, /* apply */ true);
 				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, cls);
 				wrote++;

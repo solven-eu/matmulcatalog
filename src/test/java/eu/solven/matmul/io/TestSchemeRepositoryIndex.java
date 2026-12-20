@@ -129,4 +129,72 @@ public class TestSchemeRepositoryIndex {
 		assertThat(ImportUpstreamSchemeRepos.planLarge(p -> REPO.parse(p, none), REPO.explicitMaxDim(none), tree,
 				new HashSet<>(), 32)).hasSize(2);
 	}
+
+	/** An index with one contribution section on its second scheme. */
+	static String withContribution(String contribution) {
+		return index("MIT", null).replace(
+				"\"rank\": 6000, \"class\": \"Q\"}",
+				"\"rank\": 6000, \"class\": \"Q\", \"contribution\": " + contribution + "}");
+	}
+
+	/**
+	 * Contribution dates are the author's own statement (user decision, 2026-12-16): read from the
+	 * index, validated, stamped as {@code upstream_contribution}, never inferred from git history.
+	 */
+	@Test
+	public void a_declared_contribution_is_stamped_as_the_authors_statement() throws IOException {
+		SchemeRepositoryIndex idx = parse(withContribution("""
+				{"found": "2026-11-30", "published": "2026-12-02", "by": ["Jane Doe"],
+				 "evidence": "https://github.com/jdoe/fmm-records/commit/0123456"}"""));
+		SchemeRepositoryIndex.Entry e = idx.entry("schemes/20x20x20_m6000_Q.json.gz").orElseThrow();
+		assertThat(e.contribution().found()).isEqualTo("2026-11-30");
+		assertThat(e.stamp(idx, "u")).extractingByKey("upstream_contribution").asInstanceOf(
+				org.assertj.core.api.InstanceOfAssertFactories.MAP).containsEntry("found", "2026-11-30")
+				.containsEntry("published", "2026-12-02")
+				.containsEntry("evidence", "https://github.com/jdoe/fmm-records/commit/0123456");
+		// No section, no date: the catalog never invents one.
+		assertThat(idx.entry("out/strassen.json").orElseThrow().stamp(idx, "u")).doesNotContainKey("upstream_contribution");
+	}
+
+	@Test
+	public void a_partial_date_is_accepted() throws IOException {
+		SchemeRepositoryIndex idx = parse(withContribution("{\"found\": \"2026-11\"}"));
+		assertThat(idx.entry("schemes/20x20x20_m6000_Q.json.gz").orElseThrow().contribution().found())
+				.isEqualTo("2026-11");
+	}
+
+	/** {@code published} alone is enough, and is the recommended date (spec 2026-12-16). */
+	@Test
+	public void a_published_date_alone_is_accepted() throws IOException {
+		SchemeRepositoryIndex idx = parse(withContribution("{\"published\": \"2026-12-02\"}"));
+		SchemeRepositoryIndex.Entry e = idx.entry("schemes/20x20x20_m6000_Q.json.gz").orElseThrow();
+		assertThat(e.contribution().published()).isEqualTo("2026-12-02");
+		assertThat(e.stamp(idx, "u")).extractingByKey("upstream_contribution")
+				.asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP).doesNotContainKey("found");
+	}
+
+	/** A rediscovery may name what it rediscovered; only a rediscovery may. */
+	@Test
+	public void rediscovers_goes_with_a_rediscovery_claim() throws IOException {
+		String base = index("MIT", null);
+		String target = "\"rank\": 6000, \"class\": \"Q\"}";
+		SchemeRepositoryIndex idx = parse(base.replace(target, "\"rank\": 6000, \"class\": \"Q\", "
+				+ "\"claim\": \"rediscovery\", \"rediscovers\": [\"https://fmm.univ-lille.fr/20x20x20.html\"]}"));
+		assertThat(idx.entry("schemes/20x20x20_m6000_Q.json.gz").orElseThrow().stamp(idx, "u"))
+				.containsEntry("upstream_rediscovers", List.of("https://fmm.univ-lille.fr/20x20x20.html"));
+		assertThatThrownBy(() -> parse(base.replace(target, "\"rank\": 6000, \"class\": \"Q\", "
+				+ "\"claim\": \"new\", \"rediscovers\": [\"x\"]}"))).hasMessageContaining("rediscovers needs");
+	}
+
+	@Test
+	public void a_malformed_contribution_refuses_the_index() {
+		assertThatThrownBy(() -> parse(withContribution("{\"by\": [\"Jane Doe\"]}")))
+				.hasMessageContaining("needs 'published' or 'found'");
+		assertThatThrownBy(() -> parse(withContribution("{\"found\": \"30/11/2026\"}")))
+				.hasMessageContaining("is not YYYY");
+		assertThatThrownBy(() -> parse(withContribution("{\"found\": \"2999-01-01\"}")))
+				.hasMessageContaining("in the future");
+		assertThatThrownBy(() -> parse(withContribution("{\"found\": \"2026-12-02\", \"published\": \"2026-11-30\"}")))
+				.hasMessageContaining("before found");
+	}
 }

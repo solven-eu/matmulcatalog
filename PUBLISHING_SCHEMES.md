@@ -194,7 +194,13 @@ One JSON file that describes the repository and lists every scheme in it. It is 
             "blocks_per_axis": [[4, 4, 4, 4], [6, 6, 6], [4, 3, 3, 3, 3, 3]],
             "built_from": ["https://github.com/dronperminov/FastMatrixMultiplication/blob/<commit>/schemes/..."],
             "claim": "new",
-            "note": "free text"
+            "note": "free text",
+            "contribution": {
+                "published": "2026-12-02",
+                "found": "2026-11-30",
+                "by": ["Jane Doe"],
+                "evidence": "https://github.com/jdoe/fmm-records/commit/<sha>"
+            }
         }
     ]
 }
@@ -211,7 +217,8 @@ One JSON file that describes the repository and lists every scheme in it. It is 
 - `authors`, `paper`.
 
 **Provenance, optional but valuable:** `construction`, `outer_scheme`, `blocks_per_axis`,
-`built_from`, `claim` (`new`, `rediscovery` or `unknown`). When your scheme is
+`built_from`, `claim` (`new`, `rediscovery` or `unknown`), and with `"claim": "rediscovery"`,
+`rediscovers`: a list of what you rediscovered (a URL or a citation). When your scheme is
 a composition of published schemes, this is what lets us rebuild it with our own engine,
 credit both you and the schemes underneath, and learn which bases work.
 
@@ -227,16 +234,31 @@ Index files already published by wired repositories, which this spec generalises
   [`schemes/status.json`](https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/status.json):
   per format, the best rank per class and the file holding it.
 
-**Dates.** The index format does not carry discovery dates yet; a `contribution` section is being
-specified. Until then, the importer stamps each file with `upstream_seen.no_later_than`: the committer
-date of the revision we read it at. That is very weak. It is self-declared, and the file may be much
-older than the revision. It is never shown as a discovery date. For older history, rebuilding dates
-from git history or snapshots may be a necessary step; it gives "no later than" bounds, never
-discovery dates.
+**Contribution dates, optional** (since 2026-12, an optional
+addition to `matmulcatalog-index/1`: indexes without it stay valid). Per scheme, a `contribution`
+object says when *you* reached this rank for this format. A new encoding of the same scheme, or a
+version with fewer additions, keeps the date; a lower rank is a new scheme with its own date.
+- `published` (**recommended**): when it first became public. `evidence` makes it checkable;
+- `found`: when you first obtained it, if earlier. Nobody else can check it;
+- at least one of the two is required. Each is `YYYY-MM-DD`, or `YYYY-MM` / `YYYY` if that is all
+  you know (older work);
+- `by`: who found it, if not every author of the index;
+- `evidence`: a link backing the date, such as the commit, release or paper that first carried it.
+
+Git history is easy to rewrite, so `evidence` is not a proof; it is what makes the date checkable.
+We record the date as your statement (`upstream_contribution` on the catalog file). We do not compare
+dates or rank contributors.
+
+**Without a declared date, only weaker evidence, labelled as such.** The importer then stamps
+`upstream_seen.no_later_than`: the committer date of the revision we read the file at. That is very
+weak. It is self-declared, and the file may be much older than the revision. It is never shown as a
+discovery date. For older history, rebuilding dates from git history or snapshots may be a necessary
+step; it gives "no later than" bounds, never discovery dates. If you care about when a scheme was
+found, declare it.
 
 **Our own schemes are dated too.** Every scheme our engine writes gets `contribution.found`: the
 day it was first written. When it reaches a rank another source had already published, it also gets
-a `reproduces` note naming that source, its file and its date (the weak date above, for now). The
+a `reproduces` note naming that source, its file and its date (declared, or the weak fallback). The
 scheme is ours; the note keeps the earlier publication visible.
 
 **What the importer does with your index** (`io.SchemeRepositoryIndex`, read when your

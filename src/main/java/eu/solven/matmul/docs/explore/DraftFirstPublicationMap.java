@@ -43,7 +43,7 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <p><b>Direction (user, 2026-12-16): declared dates first; weaker evidence only when labelled.</b> A
  * per-scheme {@code contribution} section in the index format ({@code matmulcatalog-index/1},
- * PUBLISHING_SCHEMES.md) is being specified; declared dates, once there, come first. Without one, the
+ * PUBLISHING_SCHEMES.md) carries declared dates, stamped as {@code upstream_contribution}: they come first. Without one, the
  * importer's {@code upstream_seen.no_later_than} (a committer date) and git archaeology like this
  * draft's are acceptable as "no later than" bounds, never as discovery dates. Other evidence that
  * could help:</p>
