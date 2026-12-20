@@ -148,6 +148,26 @@ public final class PerminovKnownAttribution {
 			// 2026-11-12; no origin repository carries them). Pulled from this mirror by
 			// UpstreamSchemeRepos.STAPLETON; REFERENCES [96].
 			return Optional.of(new Attribution("Stapleton 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "avivorly", "aviv-stack":
+			// Aviv Orly (CC BY 4.0), mirrored by Perminov in 2026-12. Pulled from the origins:
+			// UpstreamSchemeRepos.AVIV (avivorly, index) and AVIV_STACK (aviv-stack); REFERENCES [99].
+			return Optional.of(new Attribution("Orly 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "fmm-oblique-records":
+			// Haotian He's oblique-projection records (his issue #18). Pulled from the origin by
+			// UpstreamSchemeRepos.HE_OBLIQUE; REFERENCES [94].
+			return Optional.of(new Attribution("He 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "minimumnz":
+			// Addition-reduced programs from PR #21; pulled from this mirror by UpstreamSchemeRepos.MINIMUMNZ.
+			return Optional.of(new Attribution("minimumnz 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "mizar-107":
+			// Addition-reduced programs from PR #22; pulled from this mirror by UpstreamSchemeRepos.MIZAR107.
+			return Optional.of(new Attribution("Mizar-107 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "viftode4":
+			// Addition-reduced schedules from issues #25-#27 / PRs #24, #28; UpstreamSchemeRepos.VIFTODE4.
+			return Optional.of(new Attribution("viftode4 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "weihaoyang":
+			// Wei-Hao Yang's schedules (issue #23); UpstreamSchemeRepos.WEIHAOYANG, REFERENCES [105].
+			return Optional.of(new Attribution("weihaoyang 2026", Disposition.SKIP_FRESH_IMPORT));
 		default:
 			// An unseen known/<sub>: still NOT Perminov's. Fall back to the aggregator
 			// label so it is at least not miscredited to Perminov.
@@ -168,7 +188,8 @@ public final class PerminovKnownAttribution {
 	public static final Set<String> MAPPED_SUBTREES = Set.of("meta_flip_graph", "alpha_tensor", "alpha_evolve",
 			"a_60_addition", "jakobmoosbauer_flips", "jakobmoosbauer_symmetric_flips", "fmm_add_reduction",
 			"classic", "tensor", "matmulcatalog", "MerlijnW70_fmm_schemes", "lita", "cloudroom-math", "mizopl",
-			"gsidebottom", "arhancanli", "stapleton");
+			"gsidebottom", "arhancanli", "stapleton", "avivorly", "aviv-stack", "fmm-oblique-records", "minimumnz",
+			"mizar-107", "viftode4", "weihaoyang");
 
 	public static boolean isMappedSubtree(String sub) {
 		return MAPPED_SUBTREES.contains(sub);

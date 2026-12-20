@@ -19,7 +19,7 @@ import eu.solven.matmul.docs.migrate.UpstreamSchemeRepos.UpstreamSchemeRepo;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The {@code matmulcatalog-index/1} reader (CONTRIBUTING.md § "The index file") and what the
+ * The {@code matmulcatalog-index/1} reader (PUBLISHING_SCHEMES.md § "The index file") and what the
  * importer does with it: listed files are candidates even off-pattern, a published hash that
  * does not match refuses the bytes, and an index without a licence forces pin-only.
  */

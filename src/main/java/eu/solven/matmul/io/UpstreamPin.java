@@ -86,7 +86,23 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	}
 
 	public String mirror() {
-		return MIRROR_ORG + "/" + repo.substring(repo.indexOf('/') + 1);
+		return mirrorOf(repo);
+	}
+
+	/**
+	 * Mirror forks whose name cannot be the origin's: two origins sharing a repository name would
+	 * map to the same fork, which belongs to only one fork network and cannot serve the other's
+	 * commits. {@code avivorly/matmul-explicit-schemes} and {@code aviv-stack/matmul-explicit-schemes}
+	 * (2026-12-16) are the case. Keep in sync with {@code MIRROR_OVERRIDES} in
+	 * {@code scripts/sync-upstream-mirrors.sh}; {@code TestUpstreamMirrorNames} checks uniqueness.
+	 */
+	public static final java.util.Map<String, String> MIRROR_OVERRIDES = java.util.Map
+			.of("aviv-stack/matmul-explicit-schemes", "aviv-stack-matmul-explicit-schemes");
+
+	/** The {@code solven-eu} mirror of an origin {@code OWNER/NAME}: {@code solven-eu/NAME} unless overridden. */
+	public static String mirrorOf(String repo) {
+		String override = MIRROR_OVERRIDES.get(repo);
+		return MIRROR_ORG + "/" + (override != null ? override : repo.substring(repo.indexOf('/') + 1));
 	}
 
 	/** Browsable, version-pinned URL of the file at the origin. */

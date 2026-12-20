@@ -245,6 +245,9 @@ public class BlockSplitSearch {
 		// these are always Leaf-lineage. Always applied first so the
 		// well-known templates lead the enumeration order.
 		List<NamedBase> raw = rootPool();
+		// The hand-curated roots are deliberate, like proven bases: they bypass the dimension cap.
+		java.util.Set<NamedBase> roots = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+		roots.addAll(raw);
 		if (!config.rootsOnly()) {
 			eu.solven.matmul.search.ProvenOuterBases proven = eu.solven.matmul.search.ProvenOuterBases.of(schemesRoot);
 			// Append every Leaf-lineage NC catalog scheme valid over the field, up to
@@ -273,9 +276,9 @@ public class BlockSplitSearch {
 			int dimCap = cubicBase
 					? Math.max(config.maxBaseDim(), config.maxCubicBaseDim())
 					: config.maxBaseDim();
-			// A proven base (a file the catalog's lineages already stand on) bypasses the
+			// A proven base (a file the catalog's lineages already stand on) or a curated root bypasses the
 			// dimension cap — never cubicOnly, which is an explicit narrowing.
-			if (Math.max(a.n, Math.max(a.m, a.p)) > dimCap && !isProven(nb)) continue;
+			if (Math.max(a.n, Math.max(a.m, a.p)) > dimCap && !isProven(nb) && !roots.contains(nb)) continue;
 			if (config.cubicOnly() && !cubicBase) continue;
 			eu.solven.matmul.catalog.Lineage.Node canonicalOrigin = nb.originLineage();
 			// Each variant carries the EXACT per-axis permutation that reconstructs it from
@@ -444,6 +447,16 @@ public class BlockSplitSearch {
 				"src/main/resources/catalog/schemes/known/section4/2x4x4-r26-perminov_ZT-a4ed740.json");
 		tryAddOrbit(pool, "HK<2,4,4>=26 (AlphaTensor-Z rep)",
 				"src/main/resources/catalog/schemes/known/section4/2x4x4-r26-alphatensor_Z-8e5986a.json");
+		// ── ⟨3,4,6⟩=54 and ⟨2,5,6⟩=47 — ROOT bases since 2026-12-16 (issues #31–#58). They are
+		//     the outer bases of 147 and 61 of Aviv Orly's recombination rows, and of Zortex's
+		//     ⟨16,18,19⟩=3144; dim 6 kept them out of the default pool (maxBaseDim 5), so the
+		//     closure could not re-derive those records. A root base bypasses the dimension cap
+		//     (buildPool). Ternary reps, hence field-universal. ⟨4,4,10⟩:115 (12 rows) is left out:
+		//     an outer axis of 10 makes the block-cut enumeration explode. ──
+		tryAddOrbit(pool, "<3,4,6>=54 (Perminov-ZT rep)",
+				"src/main/resources/catalog/schemes/known/section6/3x4x6-r54-perminov_ZT-7a45d75.json");
+		tryAddOrbit(pool, "<2,5,6>=47 (Perminov-ZT rep)",
+				"src/main/resources/catalog/schemes/known/section6/2x5x6-r47-perminov_cr181_fv63_cn332_ZT_reduced-413a41d.json");
 		// ── ⟨2,3,*⟩, ⟨3,3,*⟩ ──
 		tryAddOrbit(pool, "AT<2,3,3>=15",
 				"src/main/resources/catalog/schemes/known/section3/alphatensor_Z-2x3x3_m15_a58.json");

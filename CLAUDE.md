@@ -126,6 +126,19 @@ matched known bounds (Smirnov 2013, Strassen recursion, Pan, etc.).
 - Do NOT cite the importing source (e.g. AlphaTensor) for ranks it
   merely recomputed — that misattributes the historical record.
 
+**Composed schemes are never attributed** (user decision, 2026-12-16). A scheme
+derived by composition (Kronecker, concat, recombination, padding, projection)
+records its lineage, i.e. how it is built, but no first
+discoverer, neither ours nor anyone else's: many such ranks are common knowledge,
+DIS09 and FMM-Lille computed far more than they flagged as new, and so did we.
+Nothing published may date or credit composed ranks. A first-publication attempt
+is kept as a **draft** only (`docs.explore.DraftFirstPublicationMap`, output in
+`target/`, wired nowhere): 1 088 of 5 467 formats undetermined, most other verdicts
+artefacts of when each catalog was snapshotted. It may be revived if better
+evidence appears (e.g. past FMM-Lille snapshots). Credit the *approach* instead, in the
+README's "Attribution of composed schemes" list of people who have worked on it.
+The `discovery` rule above is for explicit schemes found by a search.
+
 This applies retroactively: existing `alphatensor-*` and similar bulk
 imports should be audited and re-tagged. Track this in
 `research/DISCOVERIES_PENDING_ANALYSIS.md` until done.

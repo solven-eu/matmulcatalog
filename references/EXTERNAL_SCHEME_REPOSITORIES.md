@@ -48,7 +48,7 @@ want?".
 - **Append-only history** on the default branch: no force-push, no rewritten files (§4).
 
 **Nice to have**
-- An index file, `matmulcatalog-index/1` (CONTRIBUTING.md § "The index file",
+- An index file, `matmulcatalog-index/1` (PUBLISHING_SCHEMES.md § "The index file",
   `io.SchemeRepositoryIndex`, the registry's `index` path). It adds the licence, published
   hashes (checked) and per-scheme provenance. A licence of `none` forces pin-only.
 - A SHA-256 manifest of the decompressed files (Zortex publishes one). We compute our own,

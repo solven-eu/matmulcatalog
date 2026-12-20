@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * The index file a scheme repository publishes to be wired into the catalog
- * ({@code matmulcatalog-index/1}, specified in {@code CONTRIBUTING.md} § "The index file").
+ * ({@code matmulcatalog-index/1}, specified in {@code PUBLISHING_SCHEMES.md} § "The index file").
  * It describes the repository (licence, citation, authors, default layout) and lists every
  * scheme file with its format, rank, coefficient class, the SHA-256 the author publishes
  * for it, and optional provenance (construction, outer scheme, block sizes, inputs).
@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
  *       must match what is downloaded ({@link #checkBytes}), so the importer cannot pin or copy
  *       bytes the author did not publish;</li>
  *   <li>a repository whose index declares no licence ({@code "none"}) is pinned only, never
- *       copied (CONTRIBUTING.md § Licence);</li>
+ *       copied (PUBLISHING_SCHEMES.md § Licence);</li>
  *   <li>licence, citation and per-scheme provenance are stamped on the imported file
  *       ({@link Entry#stamp}) under {@code upstream_*} keys. {@code discovery} is not taken
  *       from {@code claim}: it stays {@code "TBD"} until audited.</li>

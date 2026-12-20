@@ -65,6 +65,14 @@ function referencesMdAnchor(sourceKey) {
   if (sourceKey === "Stapleton 2026")                              return "96-stapleton-2026-addition-reduced";
   if (sourceKey === "Shukla 2026")                                 return "97-shukla-2026-fmm-decompositions";
   if (sourceKey === "Zortex 2026")                                 return "98-zortex-2026-certificates";
+  if (sourceKey === "Orly 2026")                                   return "99-orly-2026-explicit-schemes";
+  if (sourceKey === "kjhq 2026")                                   return "100-kjhq-2026-flip-records";
+  if (sourceKey === "avecvu 2026")                                 return "101-avecvu-2026-integer";
+  if (sourceKey === "minimumnz 2026")                              return "102-minimumnz-2026";
+  if (sourceKey === "Mizar-107 2026")                              return "103-mizar107-2026";
+  if (sourceKey === "viftode4 2026")                               return "104-viftode4-2026";
+  if (sourceKey === "weihaoyang 2026")                             return "105-weihaoyang-2026";
+  if (sourceKey === "Kim 2026")                                    return "106-kim-2026-world1-records";
   if (sourceKey.startsWith("Schwartz") && sourceKey.includes("2025")) return "19-schwartz-zwecher25";
   if (sourceKey.startsWith("Drevet") && sourceKey.includes("2010")) return "20-drevet-schost-poster";
   if (sourceKey.startsWith("Sedoglavic 2017"))                     return "21-sedoglavic17";

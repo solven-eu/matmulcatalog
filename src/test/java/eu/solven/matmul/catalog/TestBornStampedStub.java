@@ -70,10 +70,17 @@ public class TestBornStampedStub {
 		assertThat(lk.fieldNamesFromLineage(
 				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("3x8x8"))))
 				.containsExactly("F3", "Q", "R", "C");
-		// all-integer composition → full chain.
+		// all-integer composition → full chain. The integer leaf is pinned by content: the best
+		// ⟨2,8,8⟩ is a rational scheme since Aviv Orly's 96 (2026-12-16), so a bare "2x8x8" stopped
+		// being an integer leaf, and this guard must test the intersection, not the catalog-best.
 		assertThat(lk.fieldNamesFromLineage(
-				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("2x8x8"))))
+				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("2x8x8@38124e8"))))
 				.containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		// The other direction (2026-12-16): a pinned RATIONAL leaf under an integer catalog-best must
+		// not borrow the best's Z. Sidebottom's ⟨4,11,16⟩=477 is [F3,Q,R,C]; Aviv Orly's 474 is integer.
+		assertThat(lk.fieldNamesFromLineage(
+				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("4x11x16@a864a67"))))
+				.doesNotContain("Z", "F2").contains("Q");
 		// unresolvable leaf → FLOOR to the lookup field's inclusion chain (user
 		// 2026-06-13: "always at least shrink into the requested field") — a Q-build
 		// resolved that leaf to a Q-valid scheme, so the composition is at least

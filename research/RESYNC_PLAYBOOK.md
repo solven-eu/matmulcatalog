@@ -46,6 +46,12 @@ M="mvn -q -ntp exec:java -Dexec.mainClass="
 $M eu.solven.matmul.docs.verify.SyncReferenceCatalogs -Dexec.args="--perminov"
 $M eu.solven.matmul.docs.verify.SyncReferenceCatalogs -Dexec.args="--fmm"
 
+# 1b. new contributors: people announce schemes in Perminov's issues/PRs, and he mirrors some under
+#     schemes/known/<sub>, which nobody imports until mapped (avecvu, aviv-stack and five mirror folders
+#     were found this way, 2026-12-16). Exit 1 = something to register (UpstreamSchemeRepos + REFERENCES +
+#     PerminovKnownAttribution); also runs weekly in scan-upstream-sources.yml (summary only).
+scripts/scan-perminov-contributors.sh
+
 # 2. explicit schemes we lack (each importer: content-keyed idempotence, exact gate, dry-run available)
 $M eu.solven.matmul.docs.migrate.ImportPerminovSchemes            # results/*; warns on new known/<sub>
 $M eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos        # every registry repo
@@ -102,6 +108,13 @@ $M eu.solven.matmul.docs.explore.ProbeSerendipWalkGen -Dexec.args="16 20 28  4 5
 #    stubs whose leaves are bare / legacy-stem refs replay LOWER once ingredients improved — restamp them
 #    (2026-10-18: 510 loose stubs, 114 of them below the catalog-best their shape reported):
 $M eu.solven.matmul.docs.migrate.RestampStubRanks -Dexec.args="--direction=all --execute"
+#    fields too: a stub's fields[] is the intersection of its leaves', and a new catalog-best at a leaf's
+#    shape (or a pinned leaf read as its shape's best, the bug fixed 2026-12-16: 65 stubs claimed Z/F2)
+#    moves it. List the disagreements, then replay the listed shapes (coefficients decide):
+$M eu.solven.matmul.docs.verify.AuditPinnedLeafFields              # prints --shape=… for the next line
+$M eu.solven.matmul.docs.migrate.RestampStubFields -Dexec.args="--shape=<list> --apply"
+#    then note which of our derived schemes reach a rank an outside source published (idempotent):
+$M eu.solven.matmul.docs.migrate.StampReproductions -Dexec.args="--execute"
 
 # 5. regenerate the committed artifacts (CI order)
 $M eu.solven.matmul.docs.generate.GenerateCatalogManifest

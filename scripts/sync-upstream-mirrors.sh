@@ -49,6 +49,10 @@ reachable() { # repo sha → 0 if the commit exists there
 single_copy=0; missing=0
 for repo in $(echo "$pins" | cut -d' ' -f1 | sort -u); do
   mirror="$MIRROR_ORG/${repo#*/}"
+  # Same-name origins need distinct forks (UpstreamPin.MIRROR_OVERRIDES — keep in sync).
+  case "$repo" in
+    aviv-stack/matmul-explicit-schemes) mirror="$MIRROR_ORG/aviv-stack-matmul-explicit-schemes" ;;
+  esac
   echo "=== $repo → $mirror ==="
   if ! gh repo view "$mirror" --json name >/dev/null 2>&1; then
     echo "::warning title=upstream mirror missing::$mirror does not exist — fork $repo into $MIRROR_ORG"

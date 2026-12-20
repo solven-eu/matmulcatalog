@@ -53,7 +53,7 @@ public final class UpstreamSchemeRepos {
 	 *                 scan): the repositories that set it publish hundreds of rational schemes of
 	 *                 rank 2000–12000 whose canonical JSON runs to tens of MB each
 	 * @param index    repo-relative path of the repository's {@code matmulcatalog-index/1} file
-	 *                 ({@link eu.solven.matmul.io.SchemeRepositoryIndex}, CONTRIBUTING.md), or null when
+	 *                 ({@link eu.solven.matmul.io.SchemeRepositoryIndex}, PUBLISHING_SCHEMES.md), or null when
 	 *                 it publishes none. When set, the index adds the files it lists to what
 	 *                 {@code name} matches, its published hashes are checked, its licence decides
 	 *                 copy-vs-pin, and its provenance is stamped per scheme
@@ -256,8 +256,120 @@ public final class UpstreamSchemeRepos {
 					+ "pinned commit, not redistributed",
 			0, true, 0);
 
+	/**
+	 * Aviv Orly's explicit schemes — REFERENCES [99], issue #65 (wiring) after the release
+	 * issues #48–#58 and #64. Read through its {@code matmulcatalog-index/1} file only: the
+	 * index lists every scheme (2 826 files at its announcement in #65, 3 536 on 2026-12-15) with format, rank, class (Z/Q)
+	 * and sha256, in this catalog's own sparse layout. The pattern matches nothing on purpose:
+	 * a file the index does not list is not his claim (earlier releases withdrew rows), so it
+	 * is never read. Licensed CC BY 4.0, so files up to the same explicit cap as Sidebottom's
+	 * (16) are copied; larger ones (most of them) are pinned stubs, drained by the budgeted,
+	 * records-first sync. Construction: uneven block recombination over outer bases our pool
+	 * lacked (⟨3,4,6⟩:54, ⟨2,5,6⟩:47, ⟨4,4,10⟩:115), plus post-assembly saving steps; see the
+	 * 2026-12-11 entry of research/DISCOVERIES_PENDING_ANALYSIS.md.
+	 */
+	public static final UpstreamSchemeRepo AVIV = new UpstreamSchemeRepo("aviv", "avivorly/matmul-explicit-schemes",
+			"main", Pattern.compile("(?!)"), "orly_2026", "Orly 2026", 2026,
+			"Aviv Orly, matmul-explicit-schemes: explicit bilinear matrix multiplication schemes, "
+					+ "github.com/avivorly/matmul-explicit-schemes — licensed CC BY 4.0",
+			0, false, 16).withIndex("matmulcatalog-index.json");
+
+	/**
+	 * kjhq's flip-walk records — REFERENCES [100], issue #57. 25 schemes over Q
+	 * {@code schemes/{shape}_m{rank}_Q.json.gz}, rank rows in He's {@code u_sparse} layout
+	 * ({@code w} transposed as in Perminov's files), each 1 to 10 products below its format's best:
+	 * a flip graph walk in exact rational arithmetic, started from a Sidebottom file
+	 * ({@code gsidebottom/mat_mul} at {@code a39a5b6}). Every format is above 16, so every file is a
+	 * pinned stub. Licensed Apache-2.0.
+	 */
+	public static final UpstreamSchemeRepo KJHQ = new UpstreamSchemeRepo("kjhq", "kjhq/fmm-flip-records", "main",
+			Pattern.compile("^schemes/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json\\.gz$"), "kjhq_2026",
+			"kjhq 2026", 2026,
+			"kjhq, fmm-flip-records: flip graph walks on Sidebottom's schemes, github.com/kjhq/fmm-flip-records — "
+					+ "licensed Apache-2.0",
+			0, true, 16);
+
+	/**
+	 * Aviv Orly's earlier releases r01..r10 — REFERENCES [99], issues #32–#56. Same author and licence
+	 * (CC BY 4.0) as {@link #AVIV}, in the {@code aviv-stack} organisation, without a JSON index (a
+	 * per-release {@code INDEX.tsv}); files {@code r<NN>/orly_2026-<shape>_m<rank>.json} in this catalog's own
+	 * sparse layout. Found 2026-12-16 through Perminov's {@code schemes/known/aviv-stack} mirror (75 files),
+	 * which showed that the {@code avivorly} index (r12 onwards) covers only half of Aviv's work. Same cap
+	 * as {@link #AVIV}: copied up to 16, pinned above.
+	 */
+	public static final UpstreamSchemeRepo AVIV_STACK = new UpstreamSchemeRepo("aviv-stack",
+			"aviv-stack/matmul-explicit-schemes", "main",
+			Pattern.compile("^r\\d+/orly_2026-(\\d+)x(\\d+)x(\\d+)_m(\\d+)\\.json$"), "orly_2026_r01_r10", "Orly 2026", 2026,
+			"Aviv Orly, matmul-explicit-schemes (releases r01-r10), github.com/aviv-stack/matmul-explicit-schemes — "
+					+ "licensed CC BY 4.0",
+			0, false, 16);
+
+	/**
+	 * avecvu (vu-h-le)'s integer schemes — REFERENCES [101], announced in Perminov's issue #29
+	 * (2026-12-09): ℤ⟨4,11,16⟩=477, against 480 for Z and ZT in Perminov's table. Perminov layout, MIT.
+	 * Not a record here (Aviv Orly's integer ⟨4,11,16⟩=474), registered for coverage.
+	 */
+	public static final UpstreamSchemeRepo AVECVU = new UpstreamSchemeRepo("avecvu", "avecvu/matmul-integer-schemes",
+			"main", Pattern.compile("^(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json$"), "avecvu_2026", "avecvu 2026",
+			2026, "vu-h-le (avecvu), matmul-integer-schemes, github.com/avecvu/matmul-integer-schemes — licensed MIT");
+
+	/**
+	 * Addition-reduced ternary programs at known ranks that Perminov took from pull requests and gists
+	 * (his {@code schemes/known/<login>}); no origin repository carries them, so they are read from his
+	 * mirror like {@link #STAPLETON}. REFERENCES [102]–[104].
+	 */
+	public static final UpstreamSchemeRepo MINIMUMNZ = new UpstreamSchemeRepo("minimumnz",
+			"dronperminov/FastMatrixMultiplication", "master",
+			Pattern.compile("^schemes/known/minimumnz/"
+					+ "(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$"),
+			"minimumnz_2026", "minimumnz 2026", 2026,
+			"minimumnz, addition-reduced ternary schemes (Perminov's PR #21), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/minimumnz)", 6);
+	public static final UpstreamSchemeRepo MIZAR107 = new UpstreamSchemeRepo("mizar107",
+			"dronperminov/FastMatrixMultiplication", "master",
+			Pattern.compile("^schemes/known/mizar-107/"
+					+ "(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$"),
+			"mizar107_2026", "Mizar-107 2026", 2026,
+			"Mizar-107, addition-reduced ternary schemes (Perminov's PR #22), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/mizar-107)", 6);
+	public static final UpstreamSchemeRepo VIFTODE4 = new UpstreamSchemeRepo("viftode4",
+			"dronperminov/FastMatrixMultiplication", "master",
+			Pattern.compile("^schemes/known/viftode4/"
+					+ "(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$"),
+			"viftode4_2026", "viftode4 2026", 2026,
+			"viftode4, addition-reduced ternary schedules (Perminov's issues #25-#27, PRs #24, #28), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/viftode4)", 6);
+
+	/**
+	 * Wei-Hao Yang's two addition-reduced ternary schedules (ZT⟨2,5,10⟩:79, ZT⟨3,3,10⟩:69), Perminov's
+	 * issue #23, on branch {@code codex-additions-2510-3310} of his MIT fork; not merged upstream when
+	 * registered (2026-12-16). REFERENCES [105]. When Perminov mirrors them under
+	 * {@code schemes/known/weihaoyang}, read them from there like {@link #STAPLETON}.
+	 */
+	public static final UpstreamSchemeRepo WEIHAOYANG = new UpstreamSchemeRepo("weihaoyang",
+			"weihaoyang/FastMatrixMultiplication", "codex-additions-2510-3310",
+			Pattern.compile("^schemes/known/weihaoyang/"
+					+ "(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+)?(?:_fv\\d+)?(?:_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$"),
+			"weihaoyang_2026", "weihaoyang 2026", 2026,
+			"Wei-Hao Yang (weihaoyang), addition-reduced ternary schedules (Perminov's issue #23), "
+					+ "github.com/weihaoyang/FastMatrixMultiplication — licensed MIT",
+			6);
+
+	/**
+	 * Yubin Kim's records — REFERENCES [106], issue #74. 16 schemes over Q (⟨13,14,14⟩:1537 to
+	 * ⟨25,26,26⟩:7947, rank rows in He's {@code u_sparse} layout, {@code .json.gz}), read through its
+	 * {@code matmulcatalog-index/1} file only: the index lists every scheme with format, rank, class and
+	 * both sha256, so the pattern matches nothing on purpose. Each is cut from a cube of Khoruzhii's
+	 * LITA8 archive ([82]) one size up (oblique hyperplane projection deletion as He [94], then Khatri-Rao
+	 * left-nullspace elimination and pivot exchange). Licensed MIT; same cap as {@link #KJHQ} (16), so
+	 * the two formats within it (⟨13,14,14⟩, ⟨15,16,16⟩) are copied and the 14 others are pinned stubs.
+	 */
+	public static final UpstreamSchemeRepo YBKIM = new UpstreamSchemeRepo("ybkim",
+			"ybkim95/world1-math-records-2026", "main", Pattern.compile("(?!)"), "kim_2026", "Kim 2026", 2026,
+			"Yubin Kim (MIT), World #1 Mathematical Records (December 2026): fast matrix multiplication schemes "
+					+ "cut from Khoruzhii's LITA8 cubes, github.com/ybkim95/world1-math-records-2026 — licensed MIT",
+			0, true, 16).withIndex("matmulcatalog-index.json");
+
 	public static final List<UpstreamSchemeRepo> ALL = List.of(WITTEVEEN, CLOUDROOM, MIZOPL, SIDEBOTTOM, HE_OBLIQUE,
-			CANLI, STAPLETON, SHUKLA, ZORTEX);
+			CANLI, STAPLETON, SHUKLA, ZORTEX, AVIV, KJHQ, AVIV_STACK, AVECVU, MINIMUMNZ, MIZAR107, VIFTODE4,
+			WEIHAOYANG, YBKIM);
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()

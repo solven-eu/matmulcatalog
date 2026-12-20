@@ -89,4 +89,28 @@ public class TestVerifierModularExact {
 		assertThat(Verifier.exactDiscrepancyNonCubic(wrong, 0)).isNotNull();
 		assertThat(modular(wrong)).isNotNull().doesNotContain("(mod " + Integer.MAX_VALUE + ")");
 	}
+
+	/**
+	 * The residue path checks a tensor above {@code MODULAR_SLAB_CELLS} slab by slab (ranges of
+	 * U-indices). Before 2026-12-15 it refused such tensors, so the exact check fell back to the
+	 * BigInteger map, which ran out of 8 GB on kjhq's ⟨22,24,24⟩:6294 (1.6·10⁸ cells): the import
+	 * died and took the whole pin step with it. Forcing one U-index per slab here, every slab
+	 * boundary must keep the verdicts, and an error in the last slab must be reported there.
+	 */
+	@Test
+	public void slabs_of_one_u_index_decide_like_one_dense_array() {
+		NonCubicBilinearAlgorithm exact = alg(scaledNaive());
+		BigInteger d = Verifier.commonDenominator(exact);
+		assertThat(Verifier.modularDiscrepancy(exact, d, 1)).isNull();
+
+		double[][][] f = scaledNaive();
+		for (double[] row : f[2]) row[59] = 0; // the last product, reading A[2][3] (U-index 11)
+		assertThat(Verifier.modularDiscrepancy(alg(f), d, 1)).contains("matmul term (i=2,j=3");
+
+		double[][][] h = scaledNaive();
+		h[0][11][0] = 1; // product 0 also reads U-index 11: a spurious term in the last slab
+		NonCubicBilinearAlgorithm spurious = alg(h);
+		assertThat(Verifier.modularDiscrepancy(spurious, Verifier.commonDenominator(spurious), 1))
+				.contains("spurious term (a=11");
+	}
 }

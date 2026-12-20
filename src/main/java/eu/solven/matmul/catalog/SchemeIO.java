@@ -1605,11 +1605,14 @@ public final class SchemeIO {
 		// Stamp the content hash of the (built) scheme even though we don't store
 		// its matrices — so a stub is still content-addressable and other lineages
 		// can reference it precisely by hash.
+		String found = foundDate(f, lineage);
+		String contributionLine = found == null ? "" : "  \"contribution\": {\"found\": \"" + found + "\"},\n";
 		String base = "{\n"
 				+ "  \"n\": [" + alg.n + ", " + alg.m + ", " + alg.p + "],\n"
 				+ "  \"m\": " + alg.r + ",\n"
 				+ "  \"hash\": \"" + contentHash(alg) + "\",\n"
 				+ fieldsLine
+				+ contributionLine
 				+ "  \"scheme_type\": \"stub\"\n"
 				+ "}";
 		String json = injectLineage(base, lineage);
@@ -1619,6 +1622,25 @@ public final class SchemeIO {
 			pw.print(MatrixJsonFormatter.format(json));
 		}
 		FieldAwareLookup.onSchemeWritten(f);
+	}
+
+	/**
+	 * Our own contribution date for a stub we write (user decision, 2026-12-16): the day our engine
+	 * first wrote it, as {@code contribution.found}, the same section contributors declare in their
+	 * index. A rewrite keeps the date already on the file. A pinned upstream stub (lineage
+	 * {@code Atom(Upstream(...))}) gets none: it is someone else's scheme, dated by its own source.
+	 */
+	static String foundDate(File f, Lineage.Node lineage) {
+		if (lineage instanceof Lineage.Atom a && a.ref().startsWith("Upstream(")) return null;
+		if (f.isFile()) {
+			try {
+				String kept = parseJson(f).path("contribution").path("found").asString("");
+				if (!kept.isEmpty()) return kept;
+			} catch (IOException | RuntimeException e) {
+				// unreadable previous version: date it today
+			}
+		}
+		return java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
 	}
 
 	/**

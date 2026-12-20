@@ -54,6 +54,9 @@ public class TestUnverifiedBoundsIgnored {
 		assertThat(best).isPresent();
 		// The elected strategy must be a real one, not the unverified HK formula.
 		assertThat(best.get().label()).as("must not elect HK1971").isNotEqualTo("HK1971");
-		assertThat(best.get().rank()).as("must not be the unbuildable 233").isGreaterThanOrEqualTo(234L);
+		// Real strategies may beat the HK formula: Aviv Orly's explicit ⟨2,·,·⟩ schemes do (⟨2,10,15⟩=220
+		// is held), and the search reaches 226 from them (2026-12-16). What must never happen is electing
+		// the formula's own unbuildable 233.
+		assertThat(best.get().rank()).as("must not be the unbuildable 233").isNotEqualTo(233L);
 	}
 }

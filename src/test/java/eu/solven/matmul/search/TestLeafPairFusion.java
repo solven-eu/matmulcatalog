@@ -39,16 +39,23 @@ public class TestLeafPairFusion {
 	/** The persisted leaf-paired stubs replay to exactly their claimed ranks
 	 *  through the new RecombinationWithPairN replay path. */
 	@Test
-	public void leaf_paired_stubs_replay_exactly() {
+	public void leaf_paired_stubs_replay_exactly() throws java.io.IOException {
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
 		File s1 = new File("src/main/resources/catalog/schemes/derived/section23/20x23x23-r5906-derived-e86f451.json");
-		File s2 = new File("src/main/resources/catalog/schemes/derived/section22/19x19x22-r4536-derived-e96d27a.json");
+		File s2 = new File("src/main/resources/catalog/schemes/derived/section22/19x19x22-r4532-derived-11e12e6.json");
 		assertThat(s1).exists();
 		assertThat(s2).exists();
+		// Replay must equal the rank each file RECORDS (its content `m`), not the rank in its name: a
+		// stub's leaves follow the catalog, RestampStubRanks re-records `m`, and the filename is only a
+		// label (2026-12-16: Aviv Orly's imports took 19x19x22 from 4536 to 4532).
 		NonCubicBilinearAlgorithm a1 = replayer.replayFromFile(s1);
-		assertThat(a1.r).isEqualTo(5906);
+		assertThat(a1.r).isEqualTo(recordedRank(s1)).isLessThanOrEqualTo(5906);
 		NonCubicBilinearAlgorithm a2 = replayer.replayFromFile(s2);
-		assertThat(a2.r).isEqualTo(4536);
+		assertThat(a2.r).isEqualTo(recordedRank(s2)).isLessThanOrEqualTo(4536);
+	}
+
+	private static int recordedRank(File f) throws java.io.IOException {
+		return eu.solven.matmul.catalog.SchemeIO.parseJson(f).get("m").asInt();
 	}
 }

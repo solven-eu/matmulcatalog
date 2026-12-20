@@ -93,6 +93,16 @@ public final class ImportUpstreamSchemeRepos {
 		}
 	}
 
+	/** The maximum heap, for logs and ledger reasons: "-Xmx 6144 MB". */
+	static String heapDescription() {
+		return "-Xmx " + (Runtime.getRuntime().maxMemory() >> 20) + " MB";
+	}
+
+	/** The ledger reason of a file that ran this JVM out of memory. */
+	static String outOfMemoryReason() {
+		return "out of memory with " + heapDescription() + ": retry with --retry-refused on a bigger heap";
+	}
+
 	public static void main(String[] args) throws Exception {
 		int minDim = intArg(args, "--min-dim", 2);
 		int maxDim = intArg(args, "--max-dim", 32);
@@ -293,6 +303,7 @@ public final class ImportUpstreamSchemeRepos {
 				provenance.put("original_source_path", c.path());
 				provenance.put("source_scheme_url", repo.blobBase() + c.path());
 				if (entry != null) provenance.putAll(entry.stamp(idx, indexUrl));
+				provenance.putAll(seenStamp(repo, null));
 				SchemeIO.addFields(out, provenance, /* apply */ true);
 				if (program != null) {
 					attachProgram(out, alg, program, programMethod(repo), repo.source());
@@ -308,6 +319,14 @@ public final class ImportUpstreamSchemeRepos {
 				// Undecodable content or a hash the index contradicts: refused until the file changes.
 				log.warn("[ERR] {}: {}", c.path(), e.toString());
 				run.refuse(c, "error: " + e);
+				fail++;
+			} catch (OutOfMemoryError e) {
+				// One file too large for this heap must not end the run: the error is not caught
+				// anywhere else, so it used to abort the whole step, every repository included.
+				// Its matrices are garbage now; ledger the file (retry with --retry-refused on a
+				// bigger heap) and go on.
+				log.warn("[OOM] {}: does not fit in {}", c.path(), heapDescription());
+				run.refuse(c, outOfMemoryReason());
 				fail++;
 			} catch (IOException e) {
 				// Network / disk: transient, retried next run, never recorded.
@@ -459,6 +478,40 @@ public final class ImportUpstreamSchemeRepos {
 		}
 	}
 
+	private static final Map<String, Map<String, Object>> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * The weak date of an imported file (user decision, 2026-12-16): the commit date of the revision
+	 * we read it at, under {@code upstream_seen}. The file was public no later than that date, and that
+	 * is all it says. A committer date is self-declared and the revision may be much newer than the
+	 * file, so it is never a discovery date: it is there so a scheme is not dateless, and so its author
+	 * has a reason to declare a better one once the index format carries contribution dates.
+	 * {@code commit == null}: the branch head.
+	 */
+	static Map<String, Object> seenStamp(UpstreamSchemeRepo repo, String commit) {
+		String ref = commit != null ? commit : repo.branch();
+		return SEEN.computeIfAbsent(repo.repo() + "@" + ref, k -> {
+			Map<String, Object> out = new LinkedHashMap<>();
+			try {
+				JsonNode c = MAPPER.readTree(ImportPerminovSchemes
+						.fetch("https://api.github.com/repos/" + repo.repo() + "/commits/" + ref));
+				String sha = c.path("sha").asString("");
+				String date = c.path("commit").path("committer").path("date").asString("");
+				if (sha.matches("[0-9a-f]{40}") && date.length() >= 10) {
+					Map<String, Object> seen = new LinkedHashMap<>();
+					seen.put("no_later_than", date.substring(0, 10));
+					seen.put("commit", sha);
+					seen.put("basis", "committer date of the revision this file was read at: weak (self-declared, "
+							+ "and the file may be older); the source declared no contribution date");
+					out.put("upstream_seen", seen);
+				}
+			} catch (IOException | InterruptedException | RuntimeException e) {
+				log.warn("no commit date for {}@{}: {}", repo.repo(), ref, e.toString());
+			}
+			return out;
+		});
+	}
+
 	/** The commit the repository's branch points at now. */
 	static String headCommit(UpstreamSchemeRepo repo) throws IOException, InterruptedException {
 		String sha = MAPPER.readTree(ImportPerminovSchemes.fetch(
@@ -549,6 +602,7 @@ public final class ImportUpstreamSchemeRepos {
 						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
 						+ " other bytes. " + repo.citation() + ".");
 				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
+				meta.putAll(seenStamp(repo, commit));
 				SchemeIO.addFields(out, meta, /* apply */ true);
 				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, cls);
 				wrote++;
@@ -558,6 +612,14 @@ public final class ImportUpstreamSchemeRepos {
 				// Undecodable content or a hash the index contradicts: refused until the file changes.
 				log.warn("[ERR] {}: {}", c.path(), e.toString());
 				run.refuse(c, "error: " + e);
+				fail++;
+			} catch (OutOfMemoryError e) {
+				// One file too large for this heap must not end the run: the error is not caught
+				// anywhere else, so it used to abort the whole step, every repository included.
+				// Its matrices are garbage now; ledger the file (retry with --retry-refused on a
+				// bigger heap) and go on.
+				log.warn("[OOM] {}: does not fit in {}", c.path(), heapDescription());
+				run.refuse(c, outOfMemoryReason());
 				fail++;
 			} catch (IOException e) {
 				// Network / disk: transient, retried next run, never recorded.

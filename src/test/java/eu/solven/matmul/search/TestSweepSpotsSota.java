@@ -624,8 +624,10 @@ public class TestSweepSpotsSota {
 		assertThat(best.get().rank())
 				.as("⟨5,32,32⟩ via ⟨2,4,7⟩ must reach 3308 or better (3320 = the ⟨2,4,4⟩ route alone; 3446 = ⟨2,4,4⟩ lost)")
 				.isLessThanOrEqualTo(3308L);
-		assertThat(best.get().recombination())
-				.as("the 3320 route is a recombination, not concat/kronecker").isNotNull();
+		// The winner's KIND is no longer asserted (2026-12-20): since Aviv Orly's schemes a concat over
+		// the new leaves reaches 3294, and concat bounds seed the recombination B&B's pruning, so the
+		// 3308 recombination is pruned as uncompetitive. The recombination mechanism is guarded below,
+		// on the ⟨2,4,4⟩ entries alone.
 		// The mechanism itself, on the ⟨2,4,4⟩ entries alone: since 2026-10-21 the pool also
 		// admits the bases the catalog's lineages already stand on (cap + proven-useful list,
 		// ProvenOuterBases), and the proven ⟨2,4,7⟩=45 base displaced ⟨2,4,4⟩ as the full-pool

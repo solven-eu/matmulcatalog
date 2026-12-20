@@ -117,8 +117,12 @@ public class TestProvenOuterBases {
 		List<BlockSplitSearch.NamedBase> provenEntries = pool.stream().filter(BlockSplitSearch::isProven).toList();
 		assertThat(provenEntries).isNotEmpty();
 		assertThat(provenEntries).allMatch(nb -> nb.label().contains("3x4x7-r63-dumas_pernet_sedoglavic_2025"));
-		// The cap still binds everything else: no other dim-7 base, no ⟨3,4,7⟩ twin.
+		// The cap still binds everything else: no other dim-7 base, no ⟨3,4,7⟩ twin. The hand-curated
+		// roots bypass it too, by design (⟨3,4,6⟩:54 and ⟨2,5,6⟩:47 since 2026-12-16).
+		java.util.Set<String> roots = new java.util.HashSet<>();
+		BlockSplitSearch.rootPool().forEach(nb -> roots.add(nb.label()));
 		assertThat(pool.stream().filter(nb -> !BlockSplitSearch.isProven(nb))
+				.filter(nb -> roots.stream().noneMatch(r -> nb.label().startsWith(r + " ::")))
 				.noneMatch(nb -> Math.max(nb.base().n, Math.max(nb.base().m, nb.base().p)) > 5
 						&& !(nb.base().n == nb.base().m && nb.base().m == nb.base().p))).isTrue();
 		// An explicit narrowing is respected: cubicOnly drops the rectangular proven base.
