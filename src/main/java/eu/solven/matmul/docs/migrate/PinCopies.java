@@ -305,8 +305,22 @@ public final class PinCopies {
 		}
 
 		static String headOf(String repo, String branch) throws IOException {
-			String out = new String(git(null, null, "ls-remote", url(repo), "refs/heads/" + branch),
-					StandardCharsets.UTF_8).trim();
+			byte[] raw = null;
+			for (int attempt = 0; raw == null; attempt++) {
+				try {
+					raw = git(null, null, "ls-remote", url(repo), "refs/heads/" + branch);
+				} catch (IOException e) {
+					if (attempt >= 4) throw e;
+					log.warn("git ls-remote failed (attempt {}/5), retrying: {}", attempt + 1, e.getMessage());
+					try {
+						Thread.sleep(5_000L << attempt);
+					} catch (InterruptedException ie) {
+						Thread.currentThread().interrupt();
+						throw new IOException("interrupted", ie);
+					}
+				}
+			}
+			String out = new String(raw, StandardCharsets.UTF_8).trim();
 			String sha = out.isEmpty() ? "" : out.split("\\s+")[0];
 			if (!sha.matches("[0-9a-f]{40}")) throw new IOException("cannot resolve " + repo + "@" + branch + ": " + out);
 			return sha;
@@ -324,7 +338,7 @@ public final class PinCopies {
 			GitAtCommit g = new GitAtCommit(repo, commit, dir);
 			if (!g.has(commit)) {
 				log.info("{}: fetching commit {} (depth 1, no blobs)", repo, commit);
-				git(dir, null, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit);
+				fetchWithRetry(dir, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit);
 			}
 			for (String line : new String(git(dir, null, "ls-tree", "-r", "-z", commit), StandardCharsets.UTF_8)
 					.split("\0")) {
@@ -363,9 +377,30 @@ public final class PinCopies {
 				List<String> cmd = new ArrayList<>(List.of("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q",
 						"--no-tags", "--no-write-fetch-head", "--filter=blob:none", "origin"));
 				cmd.addAll(chunk);
-				git(dir, null, cmd.toArray(String[]::new));
+				fetchWithRetry(dir, cmd.toArray(String[]::new));
 				log.info("{}: fetched blobs {}/{}", repo, Math.min(missing.size(), i + 200), missing.size());
 			}
+		}
+
+		/** A network fetch, retried with a back-off: a dropped connection must not read as "unresolved". */
+		static void fetchWithRetry(Path dir, String... args) throws IOException {
+			IOException last = null;
+			for (int attempt = 0; attempt < 5; attempt++) {
+				try {
+					git(dir, null, args);
+					return;
+				} catch (IOException e) {
+					last = e;
+					log.warn("git fetch failed (attempt {}/5), retrying: {}", attempt + 1, e.getMessage());
+					try {
+						Thread.sleep(5_000L << attempt);
+					} catch (InterruptedException ie) {
+						Thread.currentThread().interrupt();
+						throw new IOException("interrupted", ie);
+					}
+				}
+			}
+			throw last;
 		}
 
 		/** The raw bytes of {@code path} at the pinned commit. */
