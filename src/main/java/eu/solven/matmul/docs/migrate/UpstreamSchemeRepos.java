@@ -78,6 +78,12 @@ public final class UpstreamSchemeRepos {
 					explicitMaxDim, path);
 		}
 
+		/** This entry with another explicit-import cap (tests of the planner's cap logic; the registry is 0). */
+		public UpstreamSchemeRepo withExplicitMaxDim(int cap) {
+			return new UpstreamSchemeRepo(key, repo, branch, name, note, source, year, citation, slpGroup, rankRows,
+					cap, index);
+		}
+
 		/** A Perminov-layout repository, imported explicitly at every dimension. */
 		public UpstreamSchemeRepo(String key, String repo, String branch, Pattern name, String note, String source,
 				int year, String citation, int slpGroup) {

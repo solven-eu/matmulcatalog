@@ -66,8 +66,11 @@ public class TestUpstreamRepositoryRegistry {
 		for (Entry e : REG.repositories()) {
 			assertThat(e.readVia() == ReadVia.INDEX).as(e.key() + ": index <=> readVia index")
 					.isEqualTo(e.index() != null);
-			assertThat(e.readVia() == ReadVia.PIN_ONLY).as(e.key() + ": pin-only <=> explicitMaxDim 0")
-					.isEqualTo(Integer.valueOf(0).equals(e.explicitMaxDim()));
+			// Never copy (policy since 2026-12-22): every scheme from every repository is a pinned stub;
+			// the bytes stay upstream, replayed from the cache / origin / solven-eu mirror at a commit.
+			assertThat(e.explicitMaxDim()).as(e.key() + ": explicitMaxDim must be 0 (we never copy coefficients)")
+					.isEqualTo(0);
+			assertThat(e.mirror()).as(e.key() + ": a pinned source needs a solven-eu mirror").startsWith("solven-eu/");
 			assertThat(e.readVia() == ReadVia.PERMINOV_MIRROR).as(e.key() + ": perminov-mirror <=> Perminov's repo")
 					.isEqualTo(e.repo().equals("dronperminov/FastMatrixMultiplication"));
 			assertThat(e.licence()).as(e.key()).matches("none|[A-Za-z0-9.+-]+");

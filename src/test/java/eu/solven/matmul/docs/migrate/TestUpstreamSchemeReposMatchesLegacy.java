@@ -187,7 +187,9 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 			assertThat(got.citation()).as(k + ".citation").isEqualTo(want.citation());
 			assertThat(got.slpGroup()).as(k + ".slpGroup").isEqualTo(want.slpGroup());
 			assertThat(got.rankRows()).as(k + ".rankRows").isEqualTo(want.rankRows());
-			assertThat(got.explicitMaxDim()).as(k + ".explicitMaxDim").isEqualTo(want.explicitMaxDim());
+			// explicitMaxDim deliberately changed: 0 everywhere since 2026-12-22 (never copy), guarded by
+			// TestUpstreamRepositoryRegistry. Every other field must match the Java registry it replaced.
+			assertThat(got.explicitMaxDim()).as(k + ".explicitMaxDim").isZero();
 			assertThat(got.index()).as(k + ".index").isEqualTo(want.index());
 		}
 	}
