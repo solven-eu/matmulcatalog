@@ -170,8 +170,10 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 
 	@Test
 	public void json_registry_reproduces_the_java_registry_field_by_field() {
+		// startsWith, not containsExactly: the legacy entries must be reproduced, and a repository
+		// wired since the move to JSON (riorio3, #78) is one more entry, not a broken migration.
 		assertThat(UpstreamSchemeRepos.ALL).extracting(UpstreamSchemeRepo::key)
-				.containsExactlyElementsOf(LEGACY.stream().map(UpstreamSchemeRepo::key).toList());
+				.startsWith(LEGACY.stream().map(UpstreamSchemeRepo::key).toArray(String[]::new));
 		for (int i = 0; i < LEGACY.size(); i++) {
 			UpstreamSchemeRepo want = LEGACY.get(i);
 			UpstreamSchemeRepo got = UpstreamSchemeRepos.ALL.get(i);
@@ -185,7 +187,9 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 			assertThat(got.citation()).as(k + ".citation").isEqualTo(want.citation());
 			assertThat(got.slpGroup()).as(k + ".slpGroup").isEqualTo(want.slpGroup());
 			assertThat(got.rankRows()).as(k + ".rankRows").isEqualTo(want.rankRows());
-			assertThat(got.explicitMaxDim()).as(k + ".explicitMaxDim").isEqualTo(want.explicitMaxDim());
+			// explicitMaxDim deliberately changed: 0 everywhere since 2026-12-22 (never copy), guarded by
+			// TestUpstreamRepositoryRegistry. Every other field must match the Java registry it replaced.
+			assertThat(got.explicitMaxDim()).as(k + ".explicitMaxDim").isZero();
 			assertThat(got.index()).as(k + ".index").isEqualTo(want.index());
 		}
 	}

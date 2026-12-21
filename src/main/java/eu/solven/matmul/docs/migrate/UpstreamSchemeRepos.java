@@ -78,6 +78,12 @@ public final class UpstreamSchemeRepos {
 					explicitMaxDim, path);
 		}
 
+		/** This entry with another explicit-import cap (tests of the planner's cap logic; the registry is 0). */
+		public UpstreamSchemeRepo withExplicitMaxDim(int cap) {
+			return new UpstreamSchemeRepo(key, repo, branch, name, note, source, year, citation, slpGroup, rankRows,
+					cap, index);
+		}
+
 		/** A Perminov-layout repository, imported explicitly at every dimension. */
 		public UpstreamSchemeRepo(String key, String repo, String branch, Pattern name, String note, String source,
 				int year, String citation, int slpGroup) {
@@ -188,6 +194,8 @@ public final class UpstreamSchemeRepos {
 	public static final UpstreamSchemeRepo WEIHAOYANG = byKey("weihaoyang");
 	/** Yubin Kim's records, read through their index — REFERENCES [106]. */
 	public static final UpstreamSchemeRepo YBKIM = byKey("ybkim");
+	/** Rio Zelaya's records, read through their index (all pinned: every side is 18 to 32) — REFERENCES [107], #78. */
+	public static final UpstreamSchemeRepo RIORIO3 = byKey("riorio3");
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()
