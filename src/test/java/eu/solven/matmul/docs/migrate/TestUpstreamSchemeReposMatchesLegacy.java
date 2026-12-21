@@ -56,13 +56,15 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 					"Haotian He, Oblique hyperplane projection deletion for fast matrix multiplication, "
 						+ "github.com/heht24-cyber/fmm-oblique-records (release v1.0) — licensed MIT",
 					0, true, 16),
-			// CANLI
+			// CANLI — as PR #77 (2026-12) re-pointed it at the origin's Maple tensors (pinned).
 			new UpstreamSchemeRepo("canli",
-					"dronperminov/FastMatrixMultiplication", "master",
-					Pattern.compile("^schemes/known/arhancanli/(\\d+)x(\\d+)x(\\d+)_m(\\d+)\\.json$"), "canli_2026",
-					"Canli 2026", 2026,
-					"Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — read from Andrew "
-						+ "Perminov's mirror (FastMatrixMultiplication schemes/known/arhancanli)"),
+					"arhancanli/quantavane-fmm-records", "main",
+					Pattern.compile("^schemes/[^/]+/(\\d+)x(\\d+)x(\\d+)_(\\d+)(?:_[A-Za-z0-9]+)?_tensor\\.mpl\\.bz2$"),
+					"canli_2026", "Canli 2026", 2026,
+					"Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — Maple tensors, "
+							+ "pinned (README: CC BY 4.0 for the schemes; LICENSE file: CC BY 4.0 for graphs/, records.json "
+							+ "and README only)",
+					0, false, 0),
 			// STAPLETON
 			new UpstreamSchemeRepo("stapleton",
 					"dronperminov/FastMatrixMultiplication", "master",

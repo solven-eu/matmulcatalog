@@ -29,6 +29,7 @@
 		<pepper.version>5.6</pepper.version>
 		<guava.version>33.4.0-jre</guava.version>
 		<commons-math3.version>3.6.1</commons-math3.version>
+		<commons-compress.version>1.28.0</commons-compress.version>
 		<!-- Override SB-managed Lombok to a version with Java 25 support. -->
 		<lombok.version>1.18.42</lombok.version>
 
@@ -66,6 +67,14 @@
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-math3</artifactId>
 			<version>${commons-math3.version}</version>
+		</dependency>
+
+		<!-- bunzip2 for Maple tensor files published as .mpl.bz2 (FMM-Lille's layout, used by
+		     third-party repositories pinned by UpstreamPin, e.g. Canli's Quantavane records). -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-compress</artifactId>
+			<version>${commons-compress.version}</version>
 		</dependency>
 
 		<!-- Jackson 3.x for all JSON read/write (SchemeIO, MatrixJsonFormatter,

@@ -139,9 +139,9 @@ public final class PerminovKnownAttribution {
 			// which holds a thousand more; REFERENCES [93].
 			return Optional.of(new Attribution("Sidebottom 2026", Disposition.SKIP_FRESH_IMPORT));
 		case "arhancanli":
-			// Arhan Canli's Quantavane records (github.com/arhancanli/quantavane-fmm-records). The
-			// origin publishes Maple tensors, so the two records ARE pulled from this mirror - by
-			// UpstreamSchemeRepos.CANLI, not by ImportPerminovSchemes; REFERENCES [95].
+			// Arhan Canli's Quantavane records (github.com/arhancanli/quantavane-fmm-records). Pinned
+			// from the origin's Maple tensors (UpstreamSchemeRepos.CANLI, pin-only since 2026-12: all
+			// seven schemes, this mirror carries only the two records as JSON); REFERENCES [95].
 			return Optional.of(new Attribution("Canli 2026", Disposition.SKIP_FRESH_IMPORT));
 		case "stapleton":
 			// Joshua Stapleton's 81 addition-reduced ternary programs (Perminov's commit of

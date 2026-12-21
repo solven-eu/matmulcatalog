@@ -9,7 +9,9 @@ import eu.solven.matmul.io.UpstreamRepositoryRegistry;
 
 /**
  * The registry of third-party GitHub repositories that publish explicit schemes as
- * Perminov-style JSON ({@code n}, {@code m}, {@code u}, {@code v}, {@code w}) and that
+ * Perminov-style JSON ({@code n}, {@code m}, {@code u}, {@code v}, {@code w}), rank-row JSON or
+ * FMM-Lille Maple tensors ({@code *_tensor.mpl.bz2}, read from the bytes by
+ * {@link eu.solven.matmul.io.UpstreamPin#decode}) and that
  * the sync job pulls on a schedule ({@link ImportUpstreamSchemeRepos}). FMM-Lille and
  * Perminov have their own channels ({@code SyncReferenceCatalogs},
  * {@code ImportPerminovSchemes}, {@code ImportFmmTensorArtifacts}); the KGP LITA
@@ -170,7 +172,7 @@ public final class UpstreamSchemeRepos {
 	public static final UpstreamSchemeRepo SIDEBOTTOM = byKey("sidebottom");
 	/** Haotian He's oblique-projection records, rank rows, capped at 16 — REFERENCES [94]. */
 	public static final UpstreamSchemeRepo HE_OBLIQUE = byKey("he-oblique");
-	/** Arhan Canli's Quantavane records, read from Perminov's mirror — REFERENCES [95]. */
+	/** Arhan Canli's Quantavane records: FMM-Lille Maple tensors read from the origin, pinned — REFERENCES [95]. */
 	public static final UpstreamSchemeRepo CANLI = byKey("canli");
 	/** Joshua Stapleton's addition-reduced programs, read from Perminov's mirror — REFERENCES [96]. */
 	public static final UpstreamSchemeRepo STAPLETON = byKey("stapleton");

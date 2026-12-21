@@ -45,7 +45,10 @@ want?".
   - Perminov's dense layout (`n`, `m`, `u`, `v`, `w`);
   - our sparse layout (`u_sparse` / `v_sparse` / `w_sparse`, README "Scheme JSON");
   - the rank-row layout (`io.RankRowSchemeJson`: one row per product). The orientation of
-    `w` (row- or column-major) is **detected from the identity**, so either works.
+    `w` (row- or column-major) is **detected from the identity**, so either works;
+  - FMM-Lille's Maple tensor layout (`*_tensor.mpl`, `.mpl.bz2` or `.mpl.gz`:
+    `Tensor:=TriadSet([Triad([U, V, Wᵀ]), …])`, the third matrix p×n), read by
+    `io.MapleTensorParser` through `UpstreamPin.decode` (Canli's Quantavane records, 2026-12).
 - **Exact coefficients:** integers, or rationals as `"a/b"` strings. Doubles are accepted:
   we recover fractions exactly when the double determines them uniquely
   (`SymbolicVerifier.fractionOfExactDouble`). Strings remove the question.
@@ -157,6 +160,7 @@ give us room:
 |---|---|---|
 | CC BY 4.0, Apache-2.0, MIT (Witteveen, Aviv Orly, kjhq, mizopl, He, Sidebottom) | Yes, with attribution (`source`, `discovery_note`, REFERENCES) | Yes |
 | Reuse "with attribution" stated in a README, no licence file (Shukla) | Yes, citing the README statement | Yes |
+| A licence file that does not name the scheme files, contradicted by the README (Canli: README and CITATION.cff say CC BY 4.0, LICENSE names only graphs/, records.json, README.md) | **No**, until the author makes the files agree | **Yes:** `explicitMaxDim = 0` |
 | **No licence at all** (Zortex) | **No:** default copyright, even when the author asked us to import | **Yes:** `explicitMaxDim = 0` |
 
 **Why a stub works without a licence.** A stub copies no coefficient: it carries metadata
@@ -185,7 +189,8 @@ A pinned stub carries everything the browser needs to rebuild them itself:
 1. Fetch `https://raw.githubusercontent.com/<repo>/<commit>/<path>`. GitHub serves it with
    `Access-Control-Allow-Origin: *`. If that fails, fetch the same path from
    `solven-eu/<name>`.
-2. Gunzip with `DecompressionStream('gzip')`.
+2. Gunzip with `DecompressionStream('gzip')`. A `.bz2` file (Canli's Maple tensors) has no
+   native browser decoder: it needs a small JS bunzip2, or the SPA shows metadata only.
 3. Check `crypto.subtle.digest('SHA-256', bytes)` against the pin's `sha256`. On a mismatch,
    show nothing.
 4. Decode the layout (dense, sparse or rank rows) and render it, or offer the download.
