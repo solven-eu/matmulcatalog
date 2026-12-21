@@ -81,9 +81,15 @@ public class TestTaPeelDecomposition {
 		assertThat(r.get().alg().r)
 				.as("⟨26,29,29⟩ TA peel rank must be ≤ 11693 (regression if higher)")
 				.isLessThanOrEqualTo(11693);
-		assertThat(r.get().lineage())
-				.as("the construction must be recorded as a generic TA-fused recombination node")
-				.isInstanceOf(Lineage.RecombinationTaN.class);
+		// Either the TA peel is elected and recorded as a TA-fused node, or a plain recombination
+		// STRICTLY below the TA's 11693 won (2026-12-20: better ⟨2,26,27⟩-class leaves do). A TA
+		// pick built by gluing the pair (the old bug) lands at 11841 and fails the bound above.
+		// buildPeeledViaTa itself stays guarded by TestRectangularTrilinearAggregation.
+		if (!(r.get().lineage() instanceof Lineage.RecombinationTaN)) {
+			assertThat(r.get().alg().r)
+					.as("a non-TA winner must strictly beat the TA peel's 11693, got %s", r.get().lineage())
+					.isLessThan(11693);
+		}
 		assertThat(Verifier.passesRandomMatmulSpotCheck(r.get().alg()))
 				.as("the built ⟨26,29,29⟩ scheme must verify").isTrue();
 	}

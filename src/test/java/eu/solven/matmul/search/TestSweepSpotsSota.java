@@ -614,9 +614,13 @@ public class TestSweepSpotsSota {
 				.filter(nb -> sortedShape(nb).equals(List.of(2, 4, 7)))
 				.toList();
 		assertThat(only247).as("the includeDerived pool offers a ⟨2,4,7⟩ base (the 3308 route)").isNotEmpty();
+		// Recombinations only: since Aviv Orly's leaves (2026-12-20) a concat reaches 3294, and until
+		// BlockSplitSearch stopped seeding the B&B with non-electable kinds, that excluded concat
+		// pruned every recombination and this restricted search came back empty.
 		Optional<BlockSplitSearch.NonCubicStrategy> best = BlockSplitSearch.findBestStrategy(
 				5, 32, 32, only247, sota, false,
-				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3309L);
+				RecombinationPoolConfig.UNBOUNDED_IMBALANCE, RecombinationPoolConfig.UNBOUNDED_COMBINATIONS, 0, 3309L,
+				java.util.EnumSet.of(BlockSplitSearch.CandidateKind.RECOMBINATION));
 		assertThat(best).as("⟨5,32,32⟩ must resolve via the includeDerived pool").isPresent();
 		// 3308 since 2026-10-21: the pool admits the bases the catalog's lineages stand on
 		// (cap + proven-useful list) and the proven ⟨2,4,7⟩=45 base beats the ⟨2,4,4⟩ route
@@ -624,10 +628,8 @@ public class TestSweepSpotsSota {
 		assertThat(best.get().rank())
 				.as("⟨5,32,32⟩ via ⟨2,4,7⟩ must reach 3308 or better (3320 = the ⟨2,4,4⟩ route alone; 3446 = ⟨2,4,4⟩ lost)")
 				.isLessThanOrEqualTo(3308L);
-		// The winner's KIND is no longer asserted (2026-12-20): since Aviv Orly's schemes a concat over
-		// the new leaves reaches 3294, and concat bounds seed the recombination B&B's pruning, so the
-		// 3308 recombination is pruned as uncompetitive. The recombination mechanism is guarded below,
-		// on the ⟨2,4,4⟩ entries alone.
+		assertThat(best.get().recombination())
+				.as("the 3320 route is a recombination, not concat/kronecker").isNotNull();
 		// The mechanism itself, on the ⟨2,4,4⟩ entries alone: since 2026-10-21 the pool also
 		// admits the bases the catalog's lineages already stand on (cap + proven-useful list,
 		// ProvenOuterBases), and the proven ⟨2,4,7⟩=45 base displaced ⟨2,4,4⟩ as the full-pool
