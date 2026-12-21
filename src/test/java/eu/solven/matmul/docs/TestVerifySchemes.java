@@ -211,6 +211,7 @@ public class TestVerifySchemes {
 	@Test
 	void coefficients_check_reads_a_pin_stub_from_the_cache(@TempDir Path dir) throws Exception {
 		Path cache = Files.createDirectories(dir.resolve("cache"));
+		String previousCache = System.getProperty("matmul.upstream.cache");
 		System.setProperty("matmul.upstream.cache", cache.toString());
 		try {
 			NonCubicBilinearAlgorithm s = SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver
@@ -233,7 +234,8 @@ public class TestVerifySchemes {
 					EnumSet.of(VerifySchemes.Check.COEFFICIENTS), lookup);
 			assertThat(failures).anySatisfy(f -> assertThat(f).contains("pinned upstream bytes").contains("Z"));
 		} finally {
-			System.clearProperty("matmul.upstream.cache");
+			if (previousCache == null) System.clearProperty("matmul.upstream.cache");
+			else System.setProperty("matmul.upstream.cache", previousCache);
 		}
 	}
 }
