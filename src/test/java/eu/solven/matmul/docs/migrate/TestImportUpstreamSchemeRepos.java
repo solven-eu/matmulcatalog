@@ -58,8 +58,8 @@ public class TestImportUpstreamSchemeRepos {
 	public void programs_are_planned_over_held_matrices_until_their_source_is_attached() {
 		Set<String> have = new HashSet<>();
 		// We hold ⟨3,3,7⟩=49 ternary (Perminov) and ⟨9,12,14⟩=954 ternary (say, via the mirror).
-		KnownSchemeKeys.add(have, 3, 3, 7, 49, KnownSchemeKeys.ZT);
-		KnownSchemeKeys.add(have, 9, 12, 14, 954, KnownSchemeKeys.ZT);
+		KnownSchemeKeys.add(have, 3, 3, 7, 49, KnownSchemeKeys.ZT, UpstreamSchemeRepos.MIZOPL.source());
+		KnownSchemeKeys.add(have, 9, 12, 14, 954, KnownSchemeKeys.ZT, UpstreamSchemeRepos.MIZOPL.source());
 
 		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.MIZOPL, MIZOPL_LISTING, have, Map.of(),
 				2, 32);
