@@ -14,15 +14,19 @@ do when it changes or disappears, and how licences shape what we copy.
 |---|---|---|
 | What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q,commit=<40 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`) |
 | Where the matrices live | Here | In the origin repository at one commit, and in our fork |
-| Chosen when | The format fits the repository's `explicitMaxDim` **and** the licence allows redistribution | The scheme is large (tens of MB as canonical JSON), **or** the licence does not allow copying |
+| Chosen when | **No longer, for external schemes** (since 2026-12-22). Explicit files hold our own constructions and the transcribed classics only. Copies imported before that date are being converted to pins | Every scheme from an external repository, whatever its size or licence |
 | Gate | Exact proof, random spot check, mod-p reduction, disk round-trip | **The same gate**, run on the pinned bytes before the stub is written |
 
 A stub is a full catalog citizen: it has `n`, `m`, `fields`, `zt`, `source`, `additions`
 when known, and a content `hash`. Replay (`LineageReplayer`) turns it back into matrices on
 demand. The rank tables, the upstream scan and the closure treat it like any other scheme.
-The registry entry decides which of the two it gets: `UpstreamSchemeRepo.explicitMaxDim`
-(`null` in the JSON, `Integer.MAX_VALUE` in Java = always explicit, `16` = explicit up to 16
-and pinned above, `0` = always pinned).
+**We never copy external coefficients** (policy since 2026-12-22): every entry of
+`references/catalogs/upstream-repositories.json` has `explicitMaxDim = 0` (always pinned), and
+`TestUpstreamRepositoryRegistry` refuses any other value. A pin stub reads like an explicit file:
+`SchemeIO.read` and the catalog lookup decode it from the cache, the origin or our mirror
+(`io.UpstreamPinStubs`; `-Dmatmul.lookup.pins=fetch|cached|off`), so converting a copy never
+removes a scheme from a search. Before 2026-12-22 the cap let small formats be copied (`16` =
+explicit up to 16 and pinned above).
 
 ## 2. What we expect from an external repository
 
