@@ -142,6 +142,23 @@ public class TestVerifySchemes {
 	}
 
 	/**
+	 * 2026-12-21: the lineage floor read a PINNED leaf ({@code shape@hash}) as its shape's
+	 * catalog-best — {@code LEAF_SHAPE_REF} matched the hash and dropped it. Once Aviv Orly's
+	 * rational ⟨2,7,9⟩:96 became best, every stub pinned on Hopcroft–Kerr's integer ⟨2,7,9⟩:99
+	 * read as "Q floor" (38 of the 47 refusals on PR #79's first run were this, not real).
+	 */
+	@Test
+	void a_pinned_leaf_floors_at_its_own_file_not_at_the_shape_best() {
+		Lineage.Node pinnedOnInteger = new Lineage.Project(new Lineage.Atom("2x7x9@07c7ab4"),
+				new int[] { 0, 1 }, new int[] { 0, 1, 2, 3, 4, 5, 6 }, new int[] { 0, 1, 2, 3, 4, 5, 6, 7 });
+		org.junit.jupiter.api.Assumptions.assumeTrue(
+				lookup.inferFieldFromLineage(new Lineage.Atom("2x7x9")).field().isPresent(), "no ⟨2,7,9⟩ in catalog");
+		assertThat(lookup.inferFieldFromLineage(pinnedOnInteger).field())
+				.as("pinned on the integer hk71 ⟨2,7,9⟩:99 → Z floor, whatever ⟨2,7,9⟩'s best is today")
+				.contains(eu.solven.matmul.algebra.Field.Z);
+	}
+
+	/**
 	 * 2026-12-20: ⟨2,7,8⟩:91 carries INTEGER matrices and a lineage cut from a bare {@code 2x7x9},
 	 * which now resolves to a Q-only scheme imported later. Its Z claim is proven by its own
 	 * coefficients, so the lineage check must not refuse it (it failed PRs #75/#76 while
