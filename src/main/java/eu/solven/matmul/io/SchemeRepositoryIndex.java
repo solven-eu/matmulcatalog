@@ -47,10 +47,35 @@ public record SchemeRepositoryIndex(String spec, String name, List<String> autho
 	static final Set<String> CLASSES = Set.of("ZT", "Z", "Q");
 	static final Set<String> CLAIMS = Set.of("new", "rediscovery", "unknown");
 
+	/** A date as an author may know it: {@code YYYY}, {@code YYYY-MM} or {@code YYYY-MM-DD}. */
+	static final java.util.regex.Pattern PARTIAL_DATE = java.util.regex.Pattern
+			.compile("^(\\d{4})(?:-(\\d{2})(?:-(\\d{2}))?)?$");
+
+	/**
+	 * The author's own account of when a scheme was found (spec decided 2026-12-16, additive to
+	 * {@code matmulcatalog-index/1}). Both dates name the day this rank was first reached for this
+	 * format; re-encoding or reducing additions keeps them. {@code published} (first public appearance,
+	 * checkable through {@code evidence}) is the recommended one; {@code found} (private, uncheckable) is
+	 * optional; at least one is required. {@code by} (defaults to the index's authors) and
+	 * {@code evidence} (a commit, release or paper link) are optional. It is a
+	 * self-declaration, recorded as such: the catalog stamps it, it does not compare or rank dates.
+	 */
+	public record Contribution(String found, String published, List<String> by, String evidence) {
+
+		Map<String, Object> stamp() {
+			Map<String, Object> out = new LinkedHashMap<>();
+			if (found != null) out.put("found", found);
+			if (published != null) out.put("published", published);
+			if (by != null && !by.isEmpty()) out.put("by", by);
+			if (evidence != null) out.put("evidence", evidence);
+			return out;
+		}
+	}
+
 	/** One scheme file of the repository. */
 	public record Entry(String path, int n, int m, int p, int rank, String cls, String sha256, String jsonSha256,
 			String layout, String cOrder, String construction, String outerScheme, JsonNode blocksPerAxis,
-			List<String> builtFrom, String claim, String note) {
+			List<String> builtFrom, String claim, List<String> rediscovers, String note, Contribution contribution) {
 
 		/**
 		 * The {@code upstream_*} metadata to stamp on the imported file: the author's own
@@ -67,8 +92,59 @@ public record SchemeRepositoryIndex(String spec, String name, List<String> autho
 			if (blocksPerAxis != null && !blocksPerAxis.isNull()) out.put("upstream_blocks_per_axis", blocksPerAxis);
 			if (builtFrom != null && !builtFrom.isEmpty()) out.put("upstream_built_from", builtFrom);
 			if (claim != null) out.put("upstream_claim", claim);
+			if (rediscovers != null && !rediscovers.isEmpty()) out.put("upstream_rediscovers", rediscovers);
 			if (note != null) out.put("upstream_note", note);
+			if (contribution != null) out.put("upstream_contribution", contribution.stamp());
 			return out;
+		}
+	}
+
+	/** Parses an optional {@code contribution} object, adding any problem to {@code problems}. */
+	static Contribution contribution(List<String> problems, String where, JsonNode c) {
+		if (c == null || c.isNull()) return null;
+		if (!c.isObject()) {
+			problems.add(where + " must be an object");
+			return null;
+		}
+		String found = c.path("found").isString() ? c.path("found").asString() : null;
+		String published = c.path("published").isString() ? c.path("published").asString() : null;
+		if (found == null && published == null) {
+			problems.add(where + " needs 'published' or 'found' (YYYY, YYYY-MM or YYYY-MM-DD)");
+			return null;
+		}
+		java.time.LocalDate foundStart = found == null ? null : partialDate(problems, where + ".found", found);
+		java.time.LocalDate publishedStart = published == null ? null
+				: partialDate(problems, where + ".published", published);
+		if (foundStart != null && publishedStart != null && found.length() == 10 && published.length() == 10
+				&& publishedStart.isBefore(foundStart)) {
+			problems.add(where + ": published " + published + " is before found " + found);
+		}
+		List<String> by = new ArrayList<>();
+		JsonNode b = c.get("by");
+		if (b != null && b.isArray()) b.forEach(x -> by.add(x.asString()));
+		String evidence = c.path("evidence").isString() ? c.path("evidence").asString() : null;
+		return new Contribution(found, published, by, evidence);
+	}
+
+	/** The first day a partial date can mean, or null (with a problem) if it is malformed or in the future. */
+	static java.time.LocalDate partialDate(List<String> problems, String where, String v) {
+		java.util.regex.Matcher m = PARTIAL_DATE.matcher(v);
+		if (!m.matches()) {
+			problems.add(where + ": '" + v + "' is not YYYY, YYYY-MM or YYYY-MM-DD");
+			return null;
+		}
+		try {
+			java.time.LocalDate d = java.time.LocalDate.of(Integer.parseInt(m.group(1)),
+					m.group(2) == null ? 1 : Integer.parseInt(m.group(2)),
+					m.group(3) == null ? 1 : Integer.parseInt(m.group(3)));
+			if (d.isAfter(java.time.LocalDate.now())) {
+				problems.add(where + ": " + v + " is in the future");
+				return null;
+			}
+			return d;
+		} catch (java.time.DateTimeException e) {
+			problems.add(where + ": '" + v + "' is not a valid date");
+			return null;
 		}
 	}
 
@@ -149,13 +225,20 @@ public record SchemeRepositoryIndex(String spec, String name, List<String> autho
 				List<String> builtFrom = new ArrayList<>();
 				JsonNode bf = s.get("built_from");
 				if (bf != null && bf.isArray()) bf.forEach(x -> builtFrom.add(x.asString()));
+				List<String> rediscovers = new ArrayList<>();
+				JsonNode rd = s.get("rediscovers");
+				if (rd != null && rd.isArray()) rd.forEach(x -> rediscovers.add(x.asString()));
+				if (!rediscovers.isEmpty() && !"rediscovery".equals(claim)) {
+					problems.add(where + ".rediscovers needs \"claim\": \"rediscovery\"");
+				}
+				Contribution contribution = contribution(problems, where + ".contribution", s.get("contribution"));
 				if (path != null && schemes.containsKey(path)) problems.add(where + ": duplicate path " + path);
 				if (path == null || f == null || !f.isArray() || f.size() != 3 || rank <= 0 || cls == null) continue;
 				schemes.put(path,
 						new Entry(path, f.get(0).asInt(), f.get(1).asInt(), f.get(2).asInt(), rank, cls, sha, jsonSha,
 								eLayout != null ? eLayout : layout, eOrder != null ? eOrder : cOrder,
 								text(s, "construction"), text(s, "outer_scheme"), s.get("blocks_per_axis"), builtFrom,
-								claim, text(s, "note")));
+								claim, rediscovers, text(s, "note"), contribution));
 			}
 		}
 		if (!problems.isEmpty()) throw new IOException("index: " + String.join("; ", problems));
