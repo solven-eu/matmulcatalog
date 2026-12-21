@@ -203,4 +203,37 @@ public class TestVerifySchemes {
 		assertThat(VerifySchemes.checkOne(committed, inflated, SchemeIO.fieldTags(inflated),
 				EnumSet.of(VerifySchemes.Check.SLP), lookup)).hasSize(1).first().asString().contains("unbacked claim");
 	}
+	/**
+	 * 2026-12-21: the third-party copies became pin stubs (docs.migrate.PinCopies). The coefficients
+	 * check read raw tokens only, so ~3k converted schemes silently left its scope. It now decodes a pin
+	 * stub from the local cache: a stub declaring Z over pinned bytes holding 1/2 must be flagged.
+	 */
+	@Test
+	void coefficients_check_reads_a_pin_stub_from_the_cache(@TempDir Path dir) throws Exception {
+		Path cache = Files.createDirectories(dir.resolve("cache"));
+		System.setProperty("matmul.upstream.cache", cache.toString());
+		try {
+			NonCubicBilinearAlgorithm s = SchemeIO.read(eu.solven.matmul.catalog.SchemeResolver
+					.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+			double[][] u = s.denseU(), v = s.denseV(), w = s.denseW();
+			for (double[] row : u) row[0] *= 2;
+			for (double[] row : w) row[0] /= 2;
+			NonCubicBilinearAlgorithm half = new NonCubicBilinearAlgorithm(2, 2, 2, u, v, w);
+			Path up = dir.resolve("up.json");
+			SchemeIO.write(half, up.toFile());
+			byte[] raw = Files.readAllBytes(up);
+			String sha = eu.solven.matmul.io.UpstreamPin.sha256(raw);
+			Files.write(cache.resolve(sha), raw);
+			eu.solven.matmul.io.UpstreamPin pin = new eu.solven.matmul.io.UpstreamPin("someone/repo", "Q",
+					"0123456789abcdef0123456789abcdef01234567", "2x2x2_m7.json", sha);
+			Path stub = dir.resolve("2x2x2-r7-pinned-0000000.json");
+			SchemeIO.writeStub(half, stub.toFile(), new Lineage.Atom(pin.ref()), List.of("F2", "F3", "Z", "Q", "R", "C"));
+			JsonNode root = SchemeIO.parseJson(stub.toFile());
+			List<String> failures = VerifySchemes.checkOne(stub, root, SchemeIO.fieldTags(root),
+					EnumSet.of(VerifySchemes.Check.COEFFICIENTS), lookup);
+			assertThat(failures).anySatisfy(f -> assertThat(f).contains("pinned upstream bytes").contains("Z"));
+		} finally {
+			System.clearProperty("matmul.upstream.cache");
+		}
+	}
 }
