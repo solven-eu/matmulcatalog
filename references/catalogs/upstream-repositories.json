@@ -1,0 +1,761 @@
+{
+  "schema": "matmulcatalog-upstream-repositories/1",
+  "description": "The single source of truth for the third-party scheme repositories this catalog pulls on a schedule (ImportUpstreamSchemeRepos), their solven-eu mirror forks and their attribution. Loaded by eu.solven.matmul.docs.migrate.UpstreamSchemeRepos; read with jq by scripts/sync-upstream-mirrors.sh and scripts/scan-perminov-contributors.sh; rendered to references/WIRED_REPOSITORIES.md by GenerateWiredRepositories; checked against GitHub weekly by VerifyUpstreamRepositories. explicitMaxDim null = no cap. readVia: direct | perminov-mirror | index | pin-only. licence: SPDX id of the repository we read, or none.",
+  "mirrorOrg": "solven-eu",
+  "repositories": [
+    {
+      "key": "witteveen",
+      "constant": "WITTEVEEN",
+      "repo": "MerlijnW70/fmm-schemes",
+      "branch": "main",
+      "pathPattern": "^schemes/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_([A-Za-z0-9]+)\\.json$",
+      "note": "witteveen_2026",
+      "source": "Witteveen 2026",
+      "year": 2026,
+      "citation": "Merlijn S. Witteveen, New fast matrix multiplication schemes, doi:10.5281/zenodo.22943995, github.com/MerlijnW70/fmm-schemes — licensed CC BY 4.0",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "MerlijnW70_fmm_schemes",
+      "mirror": "solven-eu/fmm-schemes",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 90,
+        "anchor": "90-witteveen-2026"
+      },
+      "licence": "CC-BY-4.0",
+      "licenceNote": "LICENSE file is a CC BY 4.0 notice for the scheme files; GitHub's detector reports NOASSERTION",
+      "authors": [
+        {
+          "name": "Merlijn S. Witteveen",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/MerlijnW70"
+            },
+            {
+              "label": "Zenodo dataset",
+              "url": "https://doi.org/10.5281/zenodo.22943995"
+            }
+          ]
+        }
+      ],
+      "notes": "Perminov mirrors part of it under known/MerlijnW70_fmm_schemes (and five files under his results/ZT, see PerminovKnownAttribution.THIRD_PARTY_IN_RESULTS); we read the origin, the mirror lags a release behind."
+    },
+    {
+      "key": "cloudroom",
+      "constant": "CLOUDROOM",
+      "repo": "matyasstoch/cloudroom-math",
+      "branch": "main",
+      "pathPattern": "^schemes/(\\d+)x(\\d+)x(\\d+)_rank(\\d+)\\.json$",
+      "note": "cloudroom_2026",
+      "source": "Cloudroom Math 2026",
+      "year": 2026,
+      "citation": "Cloudroom Math Campaign, Cloudroom Math: new matrix multiplication algorithms found by AI agents, github.com/matyasstoch/cloudroom-math — licensed Apache-2.0",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "cloudroom-math",
+      "mirror": "solven-eu/cloudroom-math",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 91,
+        "anchor": "91-cloudroom-math-2026"
+      },
+      "licence": "Apache-2.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Cloudroom Math Campaign (Matyas Stoch)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/matyasstoch"
+            }
+          ]
+        }
+      ],
+      "notes": "Contributed as issue #12. Perminov mirrors it under known/cloudroom-math."
+    },
+    {
+      "key": "mizopl",
+      "constant": "MIZOPL",
+      "repo": "mizopl/we-star",
+      "branch": "main",
+      "pathPattern": "^solutions/fast-matrix-multiplication/(?:zt_rank_schemes|slp_addition_reduced)/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "mizopl_2026",
+      "source": "mizopl 2026",
+      "year": 2026,
+      "citation": "mizopl (we*star), Fast matrix multiplication: ZT/Z rank schemes and addition-reduced SLPs, github.com/mizopl/we-star (solutions/fast-matrix-multiplication) — licensed MIT",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "mizopl",
+      "mirror": "solven-eu/we-star",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 92,
+        "anchor": "92-mizopl-we-star-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "mizopl (we*star)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/mizopl"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #20. Rank schemes and addition-reduced SLPs; Perminov mirrors four rank schemes (not the programs) under known/mizopl."
+    },
+    {
+      "key": "sidebottom",
+      "constant": "SIDEBOTTOM",
+      "repo": "gsidebottom/mat_mul",
+      "branch": "main",
+      "pathPattern": "^(?:schemes|large|products)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$",
+      "note": "sidebottom_2026",
+      "source": "Sidebottom 2026",
+      "year": 2026,
+      "citation": "Greg Sidebottom, mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt format, with Lean 4 proofs, github.com/gsidebottom/mat_mul — licensed Apache-2.0",
+      "explicitMaxDim": 16,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "gsidebottom",
+      "mirror": "solven-eu/mat_mul",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 93,
+        "anchor": "93-sidebottom-2026-mat-mul"
+      },
+      "licence": "Apache-2.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Greg Sidebottom",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/gsidebottom"
+            }
+          ]
+        }
+      ],
+      "notes": "Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom."
+    },
+    {
+      "key": "he-oblique",
+      "constant": "HE_OBLIQUE",
+      "repo": "heht24-cyber/fmm-oblique-records",
+      "branch": "main",
+      "pathPattern": "^schemes_(?:classic_le16|large)/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_[A-Za-z0-9]+\\.json\\.gz$",
+      "note": "he_2026",
+      "source": "He 2026",
+      "year": 2026,
+      "citation": "Haotian He, Oblique hyperplane projection deletion for fast matrix multiplication, github.com/heht24-cyber/fmm-oblique-records (release v1.0) — licensed MIT",
+      "explicitMaxDim": 16,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "fmm-oblique-records",
+      "mirror": "solven-eu/fmm-oblique-records",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 94,
+        "anchor": "94-he-2026-oblique-projection"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Haotian He",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/heht24-cyber"
+            }
+          ]
+        }
+      ],
+      "notes": "Announced as Perminov's issue #18. The filename tag (dyadic/Q) names denominators, not a coefficient class: every file is read as Q."
+    },
+    {
+      "key": "canli",
+      "constant": "CANLI",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/arhancanli/(\\d+)x(\\d+)x(\\d+)_m(\\d+)\\.json$",
+      "note": "canli_2026",
+      "source": "Canli 2026",
+      "year": 2026,
+      "citation": "Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — read from Andrew Perminov's mirror (FastMatrixMultiplication schemes/known/arhancanli)",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "perminov-mirror",
+      "origin": "arhancanli/quantavane-fmm-records",
+      "perminovMirror": "arhancanli",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 95,
+        "anchor": "95-canli-2026-quantavane"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of the repository we read (Perminov's). The origin's LICENSE declares CC BY 4.0 for its data (GitHub's detector reports NOASSERTION)",
+      "authors": [
+        {
+          "name": "Arhan Canli (Quantavane)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/arhancanli"
+            }
+          ]
+        }
+      ],
+      "notes": "The origin publishes Maple tensors (.mpl.bz2), so the two records are read from Perminov's JSON mirror. The origin's intermediate schemes (641, 642, 643, 709) are higher-rank schemes not mirrored and not imported."
+    },
+    {
+      "key": "stapleton",
+      "constant": "STAPLETON",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/stapleton/additions_reduced_ZT/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "stapleton_2026",
+      "source": "Stapleton 2026",
+      "year": 2026,
+      "citation": "Joshua Stapleton, addition-reduced ternary schemes, read from Andrew Perminov's FastMatrixMultiplication (schemes/known/stapleton/additions_reduced_ZT)",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "perminov-mirror",
+      "origin": null,
+      "perminovMirror": "stapleton",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 96,
+        "anchor": "96-stapleton-2026-addition-reduced"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository; no origin repository carries these programs",
+      "authors": [
+        {
+          "name": "Joshua Stapleton",
+          "links": []
+        }
+      ],
+      "notes": "81 addition-reduced ternary programs, Perminov's commit of 2026-11-12."
+    },
+    {
+      "key": "shukla",
+      "constant": "SHUKLA",
+      "repo": "chandanshukla1989/fmm_decompositions",
+      "branch": "main",
+      "pathPattern": "^tensorDecomposition/(\\d+)x(\\d+)x(\\d+)_rank(\\d+)\\.json$",
+      "note": "shukla_2026",
+      "source": "Shukla 2026",
+      "year": 2026,
+      "citation": "Chandan Shukla, Verified bilinear decompositions for three small matrix formats, github.com/chandanshukla1989/fmm_decompositions — coefficient data offered for free reuse with attribution (README)",
+      "explicitMaxDim": null,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": null,
+      "mirror": "solven-eu/fmm_decompositions",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 97,
+        "anchor": "97-shukla-2026-fmm-decompositions"
+      },
+      "licence": "none",
+      "licenceNote": "no licence file; the README offers the coefficient data for free reuse with attribution",
+      "authors": [
+        {
+          "name": "Chandan Shukla",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/chandanshukla1989"
+            }
+          ]
+        }
+      ],
+      "notes": "FMM-Lille's Shukla:2026aa. The 14x19x18 file is the 14x18x19 scheme in another orientation."
+    },
+    {
+      "key": "zortex",
+      "constant": "ZORTEX",
+      "repo": "ZortexHQ/fast-matrix-multiplication-certificates",
+      "branch": "main",
+      "pathPattern": "^schemes_all_438/RECORD_(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json\\.gz$",
+      "note": "zortex_2026",
+      "source": "Zortex 2026",
+      "year": 2026,
+      "citation": "ZortexHQ (KwunHei Tsang), Matrix multiplication with certificates, github.com/ZortexHQ/fast-matrix-multiplication-certificates — no licence file; referenced by pinned commit, not redistributed",
+      "explicitMaxDim": 0,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "pin-only",
+      "origin": null,
+      "perminovMirror": null,
+      "mirror": "solven-eu/fast-matrix-multiplication-certificates",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 98,
+        "anchor": "98-zortex-2026-certificates"
+      },
+      "licence": "MIT",
+      "licenceNote": "registered without a licence file (hence explicitMaxDim 0, pin-only); an MIT LICENSE was added upstream on 2026-12-12 (commit e4024a9644). The cap is kept at 0 until that is reviewed",
+      "authors": [
+        {
+          "name": "ZortexHQ (KwunHei Tsang)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/ZortexHQ"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #31. Uneven block substitution of known schemes, without a published replayable history."
+    },
+    {
+      "key": "aviv",
+      "constant": "AVIV",
+      "repo": "avivorly/matmul-explicit-schemes",
+      "branch": "main",
+      "pathPattern": "(?!)",
+      "note": "orly_2026",
+      "source": "Orly 2026",
+      "year": 2026,
+      "citation": "Aviv Orly, matmul-explicit-schemes: explicit bilinear matrix multiplication schemes, github.com/avivorly/matmul-explicit-schemes — licensed CC BY 4.0",
+      "explicitMaxDim": 16,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": "matmulcatalog-index.json",
+      "readVia": "index",
+      "origin": null,
+      "perminovMirror": "avivorly",
+      "mirror": "solven-eu/matmul-explicit-schemes",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 99,
+        "anchor": "99-orly-2026-explicit-schemes"
+      },
+      "licence": "CC-BY-4.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Aviv Orly",
+          "links": [
+            {
+              "label": "Google Scholar",
+              "url": "https://scholar.google.com/citations?user=yOUFwGAAAAAJ",
+              "note": "link provided by the author"
+            },
+            {
+              "label": "GitHub",
+              "url": "https://github.com/avivorly"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #65 (wiring), releases #48-#58 and #64. Read through its matmulcatalog-index/1 file only (the pattern matches nothing on purpose). GitHub lists this repository as a fork of aviv-stack/matmul-explicit-schemes."
+    },
+    {
+      "key": "kjhq",
+      "constant": "KJHQ",
+      "repo": "kjhq/fmm-flip-records",
+      "branch": "main",
+      "pathPattern": "^schemes/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json\\.gz$",
+      "note": "kjhq_2026",
+      "source": "kjhq 2026",
+      "year": 2026,
+      "citation": "kjhq, fmm-flip-records: flip graph walks on Sidebottom's schemes, github.com/kjhq/fmm-flip-records — licensed Apache-2.0",
+      "explicitMaxDim": 16,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": null,
+      "mirror": "solven-eu/fmm-flip-records",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 100,
+        "anchor": "100-kjhq-2026-flip-records"
+      },
+      "licence": "Apache-2.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "kjhq",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/kjhq"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #57. Flip graph walks started from Sidebottom files; every format is above 16, so every file is a pinned stub."
+    },
+    {
+      "key": "aviv-stack",
+      "constant": "AVIV_STACK",
+      "repo": "aviv-stack/matmul-explicit-schemes",
+      "branch": "main",
+      "pathPattern": "^r\\d+/orly_2026-(\\d+)x(\\d+)x(\\d+)_m(\\d+)\\.json$",
+      "note": "orly_2026_r01_r10",
+      "source": "Orly 2026",
+      "year": 2026,
+      "citation": "Aviv Orly, matmul-explicit-schemes (releases r01-r10), github.com/aviv-stack/matmul-explicit-schemes — licensed CC BY 4.0",
+      "explicitMaxDim": 16,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "aviv-stack",
+      "mirror": "solven-eu/aviv-stack-matmul-explicit-schemes",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 99,
+        "anchor": "99-orly-2026-explicit-schemes"
+      },
+      "licence": "CC-BY-4.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Aviv Orly",
+          "links": [
+            {
+              "label": "Google Scholar",
+              "url": "https://scholar.google.com/citations?user=yOUFwGAAAAAJ",
+              "note": "link provided by the author"
+            },
+            {
+              "label": "GitHub",
+              "url": "https://github.com/aviv-stack"
+            }
+          ]
+        }
+      ],
+      "notes": "Releases r01-r10 (issues #32-#56), without a JSON index. Its mirror name is overridden because avivorly/matmul-explicit-schemes has the same repository name."
+    },
+    {
+      "key": "avecvu",
+      "constant": "AVECVU",
+      "repo": "avecvu/matmul-integer-schemes",
+      "branch": "main",
+      "pathPattern": "^(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(ZT|Z|Q)\\.json$",
+      "note": "avecvu_2026",
+      "source": "avecvu 2026",
+      "year": 2026,
+      "citation": "vu-h-le (avecvu), matmul-integer-schemes, github.com/avecvu/matmul-integer-schemes — licensed MIT",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": null,
+      "mirror": "solven-eu/matmul-integer-schemes",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 101,
+        "anchor": "101-avecvu-2026-integer"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "vu-h-le (avecvu)",
+          "links": [
+            {
+              "label": "GitHub organisation",
+              "url": "https://github.com/avecvu"
+            },
+            {
+              "label": "GitHub",
+              "url": "https://github.com/vu-h-le"
+            }
+          ]
+        }
+      ],
+      "notes": "Announced in Perminov's issue #29. Publishes a higher-rank scheme we also hold a better one of (Z<4,11,16>=477 against Orly's 474): registered for coverage."
+    },
+    {
+      "key": "minimumnz",
+      "constant": "MINIMUMNZ",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/minimumnz/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "minimumnz_2026",
+      "source": "minimumnz 2026",
+      "year": 2026,
+      "citation": "minimumnz, addition-reduced ternary schemes (Perminov's PR #21), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/minimumnz)",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "perminov-mirror",
+      "origin": null,
+      "perminovMirror": "minimumnz",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 102,
+        "anchor": "102-minimumnz-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository (his PR #21)",
+      "authors": [
+        {
+          "name": "minimumnz",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/minimumnz"
+            }
+          ]
+        }
+      ],
+      "notes": "Addition-reduced ternary programs at known ranks."
+    },
+    {
+      "key": "mizar107",
+      "constant": "MIZAR107",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/mizar-107/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "mizar107_2026",
+      "source": "Mizar-107 2026",
+      "year": 2026,
+      "citation": "Mizar-107, addition-reduced ternary schemes (Perminov's PR #22), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/mizar-107)",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "perminov-mirror",
+      "origin": null,
+      "perminovMirror": "mizar-107",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 103,
+        "anchor": "103-mizar107-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository (his PR #22)",
+      "authors": [
+        {
+          "name": "Mizar-107",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/Mizar-107"
+            }
+          ]
+        }
+      ],
+      "notes": "Addition-reduced ternary programs at known ranks."
+    },
+    {
+      "key": "viftode4",
+      "constant": "VIFTODE4",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/viftode4/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "viftode4_2026",
+      "source": "viftode4 2026",
+      "year": 2026,
+      "citation": "viftode4, addition-reduced ternary schedules (Perminov's issues #25-#27, PRs #24, #28), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/viftode4)",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "perminov-mirror",
+      "origin": null,
+      "perminovMirror": "viftode4",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 104,
+        "anchor": "104-viftode4-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository (his issues #25-#27, PRs #24, #28)",
+      "authors": [
+        {
+          "name": "Vlad George Iftode (viftode4)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/viftode4"
+            }
+          ]
+        }
+      ],
+      "notes": "Addition-reduced ternary schedules at known ranks."
+    },
+    {
+      "key": "weihaoyang",
+      "constant": "WEIHAOYANG",
+      "repo": "weihaoyang/FastMatrixMultiplication",
+      "branch": "codex-additions-2510-3310",
+      "pathPattern": "^schemes/known/weihaoyang/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+)?(?:_fv\\d+)?(?:_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "weihaoyang_2026",
+      "source": "weihaoyang 2026",
+      "year": 2026,
+      "citation": "Wei-Hao Yang (weihaoyang), addition-reduced ternary schedules (Perminov's issue #23), github.com/weihaoyang/FastMatrixMultiplication — licensed MIT",
+      "explicitMaxDim": null,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "weihaoyang",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": "dronperminov/FastMatrixMultiplication",
+      "reference": {
+        "number": 105,
+        "anchor": "105-weihaoyang-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Wei-Hao Yang",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/weihaoyang"
+            }
+          ]
+        }
+      ],
+      "notes": "A GitHub fork of dronperminov/FastMatrixMultiplication (same fork network, so it shares Perminov's mirror); read from a feature branch not merged upstream when registered (2026-12-16)."
+    },
+    {
+      "key": "ybkim",
+      "constant": "YBKIM",
+      "repo": "ybkim95/world1-math-records-2026",
+      "branch": "main",
+      "pathPattern": "(?!)",
+      "note": "kim_2026",
+      "source": "Kim 2026",
+      "year": 2026,
+      "citation": "Yubin Kim (MIT), World #1 Mathematical Records (December 2026): fast matrix multiplication schemes cut from Khoruzhii's LITA8 cubes, github.com/ybkim95/world1-math-records-2026 — licensed MIT",
+      "explicitMaxDim": 16,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": "matmulcatalog-index.json",
+      "readVia": "index",
+      "origin": null,
+      "perminovMirror": null,
+      "mirror": "solven-eu/world1-math-records-2026",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 106,
+        "anchor": "106-kim-2026-world1-records"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Yubin Kim",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/ybkim95"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #74. Read through its matmulcatalog-index/1 file only. Cut from Khoruzhii's LITA8 cubes ([82])."
+    }
+  ],
+  "nonRepoPerminovSubtrees": [
+    {
+      "subtree": "meta_flip_graph",
+      "source": "Kauers & Wood 2025",
+      "reason": "paper dataset (arXiv:2510.19787), read via ImportPerminovSchemes"
+    },
+    {
+      "subtree": "alpha_tensor",
+      "source": "AlphaTensor 2022",
+      "reason": "paper dataset, imported by its own channel"
+    },
+    {
+      "subtree": "alpha_evolve",
+      "source": "AlphaEvolve 2025",
+      "reason": "paper dataset, imported by its own channel"
+    },
+    {
+      "subtree": "a_60_addition",
+      "source": "Stapleton 2025 (a=60)",
+      "reason": "paper dataset"
+    },
+    {
+      "subtree": "jakobmoosbauer_flips",
+      "source": "Kauers-Moosbauer 2023",
+      "reason": "paper dataset"
+    },
+    {
+      "subtree": "jakobmoosbauer_symmetric_flips",
+      "source": "Moosbauer-Poole 2025",
+      "reason": "paper dataset"
+    },
+    {
+      "subtree": "fmm_add_reduction",
+      "source": "FMM add-reduction (werekorren)",
+      "reason": "FMM-Lille-side dataset"
+    },
+    {
+      "subtree": "classic",
+      "source": null,
+      "reason": "literature schemes, attributed per file to their author"
+    },
+    {
+      "subtree": "tensor",
+      "source": "FMM-Lille",
+      "reason": "FMM-Lille dump, pulled by our own FMM channel"
+    },
+    {
+      "subtree": "matmulcatalog",
+      "source": "MatMulCatalog (this repo)",
+      "reason": "this catalog, re-hosted by Perminov"
+    },
+    {
+      "subtree": "lita",
+      "source": "Khoruzhii 2026",
+      "reason": "KGP LITA archives, pulled by ImportKhoruzhiiLita (release archives, not a scheme-file repository)"
+    }
+  ]
+}

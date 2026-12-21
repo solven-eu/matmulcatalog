@@ -41,9 +41,10 @@ the published tables.
      your scheme files);
    - the coefficient class of your files;
    - how to cite you.
-5. We add an entry to
-   [`UpstreamSchemeRepos`](src/main/java/eu/solven/matmul/docs/migrate/UpstreamSchemeRepos.java),
-   a REFERENCES entry and a fork under `solven-eu`, and run the first import. From then on
+5. We add an entry to the registry
+   [`references/catalogs/upstream-repositories.json`](references/catalogs/upstream-repositories.json),
+   a REFERENCES entry and a fork under `solven-eu`, and run the first import. Every repository
+   wired so far is listed in [references/WIRED_REPOSITORIES.md](references/WIRED_REPOSITORIES.md). From then on
    the sync picks up every new file on its own, and the weekly upstream scan reports
    the formats where your repository beats the catalog.
 

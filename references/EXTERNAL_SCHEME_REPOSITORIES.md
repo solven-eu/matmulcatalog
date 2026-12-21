@@ -21,13 +21,14 @@ A stub is a full catalog citizen: it has `n`, `m`, `fields`, `zt`, `source`, `ad
 when known, and a content `hash`. Replay (`LineageReplayer`) turns it back into matrices on
 demand. The rank tables, the upstream scan and the closure treat it like any other scheme.
 The registry entry decides which of the two it gets: `UpstreamSchemeRepo.explicitMaxDim`
-(`Integer.MAX_VALUE` = always explicit, `16` = explicit up to 16 and pinned above,
-`0` = always pinned).
+(`null` in the JSON, `Integer.MAX_VALUE` in Java = always explicit, `16` = explicit up to 16
+and pinned above, `0` = always pinned).
 
 ## 2. What we expect from an external repository
 
 This is what makes a repository cheap to wire in: one registry entry in
-`UpstreamSchemeRepos`, no new parser. Send it to contributors who ask "what format do you
+`references/catalogs/upstream-repositories.json` (the repositories wired so far:
+[WIRED_REPOSITORIES.md](WIRED_REPOSITORIES.md)), no new parser. Send it to contributors who ask "what format do you
 want?".
 
 **Must have**
@@ -137,8 +138,8 @@ its step. Two more copies remain:
 - **Local caches**: any machine that replayed the stub holds the verified bytes, keyed by
   sha256.
 
-**Adding a repository that will hold pins:** a registry entry with `explicitMaxDim`, a
-`solven-eu` fork, a REFERENCES entry and an SPA source mapping (`docs/catalog.js`). CI needs
+**Adding a repository that will hold pins:** a registry entry with `explicitMaxDim` and its
+`mirror`, a `solven-eu` fork, a REFERENCES entry and an SPA source mapping (`docs/catalog.js`). CI needs
 the `MIRROR_TOKEN` secret (contents:write on the forks) to tag. Without it the step only
 checks, so a one-off `scripts/sync-upstream-mirrors.sh` with a personal `gh` login is
 needed after a manual import.
@@ -193,7 +194,12 @@ its parts, for pinned rows.
 
 ## 7. Where things live
 
-- Registry: `eu.solven.matmul.docs.migrate.UpstreamSchemeRepos`.
+- Registry: `references/catalogs/upstream-repositories.json` (single source of truth: importer
+  fields, mirror fork, licence as we read it, authors, REFERENCES number), loaded by
+  `eu.solven.matmul.io.UpstreamRepositoryRegistry` and `docs.migrate.UpstreamSchemeRepos`, read with
+  `jq` by `scripts/sync-upstream-mirrors.sh`, rendered to [WIRED_REPOSITORIES.md](WIRED_REPOSITORIES.md)
+  by `docs.generate.GenerateWiredRepositories`, checked against GitHub weekly by
+  `docs.verify.VerifyUpstreamRepositories` (origin, fork network, licence, branch).
 - Import: `ImportUpstreamSchemeRepos` (explicit), `--pin-large` (stubs).
 - The pin: `eu.solven.matmul.io.UpstreamPin` (parse, fetch, verify, cache, decode).
 - Mirrors: `scripts/sync-upstream-mirrors.sh`, run by `.github/workflows/sync-reference-catalogs.yml`.

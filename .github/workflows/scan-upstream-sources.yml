@@ -81,6 +81,27 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check the upstream repository registry against GitHub
+        # references/catalogs/upstream-repositories.json is the single source for the wired
+        # repositories: origin reachable, scanned branch present, licence as registered, solven-eu
+        # mirror present and in the origin's fork network, mirrors unique. Non-blocking: a finding is
+        # for a human to act on (fork a mirror, review a licence change), never a reason to skip the scan.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.VerifyUpstreamRepositories \
+            > target/upstream-registry-check.txt || status=$?
+          grep '^::' target/upstream-registry-check.txt || true   # annotations
+          {
+            echo '## Upstream repository registry vs GitHub'
+            echo '```'
+            grep -v '^::' target/upstream-registry-check.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
       - name: Upload report + gap list artifact
         uses: actions/upload-artifact@v5
         with:
