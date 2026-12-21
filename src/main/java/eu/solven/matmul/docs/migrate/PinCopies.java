@@ -71,8 +71,8 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <p>Left as copies, and reported: formats {@link UpstreamPin#decode} cannot read ({@code .mpl},
  * {@code .m}, {@code .exp}, npz), copies in the reduced SLP form ({@code u_fresh}: a stub would hide the
- * stored program from the readers of that form), copies from a copyleft repository
- * ({@code jakobmoosbauer/flips}, GPL-3.0: decision pending), unregistered repositories.</p>
+ * stored program from the readers of that form), unregistered repositories. A licence is never a reason
+ * to keep a copy: copyleft ({@code jakobmoosbauer/flips}, GPL-3.0) is pinned like the rest.</p>
  *
  * <pre>
  *   --execute              write (default: dry run, nothing in the catalog changes)
@@ -123,8 +123,6 @@ public final class PinCopies {
 		UNREADABLE_FORMAT,
 		/** The copy is in the reduced SLP form ({@code u_fresh}): kept. */
 		SLP_FORM,
-		/** A copyleft repository: decision pending with the user. */
-		LICENCE_HOLD,
 		/** A git origin absent from the registry. */
 		UNREGISTERED,
 		/** The copy's stored {@code hash} is not its content hash: a stub could not keep both. */
@@ -243,9 +241,10 @@ public final class PinCopies {
 
 	/** The status a copy has before any download, or null when it is to be resolved upstream. */
 	static Status preStatus(Copy c) {
-		if (c.licence() != null && c.licence().toUpperCase(Locale.ROOT).startsWith("GPL")) return Status.LICENCE_HOLD;
-		if (c.origin().startsWith("unregistered:")) return Status.UNREGISTERED;
+		// Licence is no reason to keep a copy (user decision, 2026-12-21: copyleft included; the
+		// solven-eu forks are the backup). Format first: it is what a reader would fix.
 		if (c.recordedPath() != null && !readableFormat(c.recordedPath())) return Status.UNREADABLE_FORMAT;
+		if (c.origin().startsWith("unregistered:")) return Status.UNREGISTERED;
 		if (c.reduced()) return Status.SLP_FORM;
 		return null;
 	}
@@ -585,7 +584,6 @@ public final class PinCopies {
 
 	static String preDetail(Copy c, Status s) {
 		return switch (s) {
-		case LICENCE_HOLD -> c.licence() + " (copyleft): kept as a copy until the licence decision";
 		case UNREGISTERED -> c.repo() + " is not in references/catalogs/upstream-repositories.json";
 		case UNREADABLE_FORMAT -> "UpstreamPin.decode reads " + READABLE + " only: " + c.recordedPath();
 		case SLP_FORM -> "reduced SLP form (u_fresh/v_fresh/w_fresh): kept";

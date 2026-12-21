@@ -186,7 +186,7 @@ class TestPinCopies {
 		gpl.put("original_source_path", "solutions/222-7-mod0.exp");
 		gpl.put("source_scheme_url", "https://github.com/jakobmoosbauer/flips/blob/main/solutions/222-7-mod0.exp");
 		assertThat(PinCopies.preStatus(PinCopies.classify(f, gpl, reg).orElseThrow()))
-				.isEqualTo(PinCopies.Status.LICENCE_HOLD);
+				.as("a GPL origin is not held back: its .exp format is").isEqualTo(PinCopies.Status.UNREADABLE_FORMAT);
 
 		ObjectNode stapleton = o.deepCopy();
 		stapleton.put("source", "Stapleton 2026");
