@@ -14,7 +14,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `mizopl` | [mizopl/we-star](https://github.com/mizopl/we-star) `main` | direct | MIT | 0 | Perminov + SLP | mizopl 2026 | [\[92\]](../REFERENCES.md#92-mizopl-we-star-2026) | [solven-eu/we-star](https://github.com/solven-eu/we-star) |
 | `sidebottom` | [gsidebottom/mat_mul](https://github.com/gsidebottom/mat_mul) `main` | direct | Apache-2.0 | 0 | rank rows | Sidebottom 2026 | [\[93\]](../REFERENCES.md#93-sidebottom-2026-mat-mul) | [solven-eu/mat_mul](https://github.com/solven-eu/mat_mul) |
 | `he-oblique` | [heht24-cyber/fmm-oblique-records](https://github.com/heht24-cyber/fmm-oblique-records) `main` | direct | MIT | 0 | rank rows | He 2026 | [\[94\]](../REFERENCES.md#94-he-2026-oblique-projection) | [solven-eu/fmm-oblique-records](https://github.com/solven-eu/fmm-oblique-records) |
-| `canli` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records) | perminov-mirror | MIT | 0 | Perminov | Canli 2026 | [\[95\]](../REFERENCES.md#95-canli-2026-quantavane) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
+| `canli` | [arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records) `main`<br>origin [arhancanli/quantavane-fmm-records](https://github.com/arhancanli/quantavane-fmm-records) | direct | none | 0 | Perminov | Canli 2026 | [\[95\]](../REFERENCES.md#95-canli-2026-quantavane) | [solven-eu/quantavane-fmm-records](https://github.com/solven-eu/quantavane-fmm-records) |
 | `stapleton` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master` | perminov-mirror | MIT | 0 | Perminov + SLP | Stapleton 2026 | [\[96\]](../REFERENCES.md#96-stapleton-2026-addition-reduced) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 | `shukla` | [chandanshukla1989/fmm_decompositions](https://github.com/chandanshukla1989/fmm_decompositions) `main` | direct | none | 0 | rank rows | Shukla 2026 | [\[97\]](../REFERENCES.md#97-shukla-2026-fmm-decompositions) | [solven-eu/fmm_decompositions](https://github.com/solven-eu/fmm_decompositions) |
 | `zortex` | [ZortexHQ/fast-matrix-multiplication-certificates](https://github.com/ZortexHQ/fast-matrix-multiplication-certificates) `main` | direct | MIT | 0 | rank rows | Zortex 2026 | [\[98\]](../REFERENCES.md#98-zortex-2026-certificates) | [solven-eu/fast-matrix-multiplication-certificates](https://github.com/solven-eu/fast-matrix-multiplication-certificates) |
@@ -75,11 +75,11 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 ### `canli` — Canli 2026
 
 - **Authors**: Arhan Canli (Quantavane) ([GitHub](https://github.com/arhancanli))
-- **Citation**: Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — read from Andrew Perminov's mirror (FastMatrixMultiplication schemes/known/arhancanli)
-- **Path pattern**: `^schemes/known/arhancanli/(\d+)x(\d+)x(\d+)_m(\d+)\.json$`
+- **Citation**: Arhan Canli, Quantavane FMM records, github.com/arhancanli/quantavane-fmm-records — Maple tensors, pinned (README: CC BY 4.0 for the schemes; LICENSE file: CC BY 4.0 for graphs/, records.json and README only)
+- **Path pattern**: `^schemes/[^/]+/(\d+)x(\d+)x(\d+)_(\d+)(?:_[A-Za-z0-9]+)?_tensor\.mpl\.bz2$`
 - **Perminov mirror**: `schemes/known/arhancanli`
-- **Licence note**: MIT is the licence of the repository we read (Perminov's). The origin's LICENSE declares CC BY 4.0 for its data (GitHub's detector reports NOASSERTION)
-- **Notes**: The origin publishes Maple tensors (.mpl.bz2), so the two records are read from Perminov's JSON mirror. The origin's intermediate schemes (641, 642, 643, 709) are higher-rank schemes not mirrored and not imported.
+- **Licence note**: The README puts the schemes under CC BY 4.0, but the LICENSE file it points to names only graphs/, records.json and the README (GitHub reports NOASSERTION). Pinned, never copied
+- **Notes**: Read from the origin, which publishes only FMM-Lille Maple tensors (.mpl.bz2, io.MapleTensorParser): the records 9x10x11=640 (two distinct schemes, the second as _second_) and 9x11x11=708, and the intermediate steps 641, 642, 643 and 709. Until 2026-12 this entry read the two records from Perminov's JSON mirror (schemes/known/arhancanli), which stays mapped in PerminovKnownAttribution (SKIP_FRESH_IMPORT).
 
 ### `stapleton` — Stapleton 2026
 
