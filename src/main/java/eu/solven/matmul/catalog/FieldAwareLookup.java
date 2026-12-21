@@ -461,22 +461,33 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * explicit scheme on its content hash ({@link #findByHash}, stored or oriented form).
 	 */
 	private List<String> pinnedFields(int n, int m, int p, String hash) {
-		if (hash.isEmpty()) return null;
-		for (Path path : findFiles(n, m, p)) {
+		return pinnedFile(n, m, p, hash).map(path -> {
 			try {
-				tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
-				if (root.path("hash").asString("").startsWith(hash)) return SchemeIO.fieldTags(root);
-			} catch (Exception ex) {
-				// unreadable: not this one
-			}
-		}
-		return findByHash(n, m, p, hash).map(hit -> {
-			try {
-				return SchemeIO.fieldTags(SchemeIO.parseJson(hit.path().toFile()));
+				return SchemeIO.fieldTags(SchemeIO.parseJson(path.toFile()));
 			} catch (Exception ex) {
 				return null;
 			}
 		}).orElse(null);
+	}
+
+	/**
+	 * The file a {@code shape@hash} pin names: a scheme whose recorded {@code hash} starts with
+	 * {@code hash} (stubs, and explicit files that stamp it), else an explicit scheme matched on
+	 * its content hash ({@link #findByHash}, stored or oriented form). Empty when none matches.
+	 * Shared by {@link #atomFields} and {@link #classifyLeaf}: the two once disagreed, the latter
+	 * reading a pinned leaf as its shape's catalog-best (2026-12-21).
+	 */
+	private Optional<Path> pinnedFile(int n, int m, int p, String hash) {
+		if (hash.isEmpty()) return Optional.empty();
+		for (Path path : findFiles(n, m, p)) {
+			try {
+				tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
+				if (root.path("hash").asString("").startsWith(hash)) return Optional.of(path);
+			} catch (Exception ex) {
+				// unreadable: not this one
+			}
+		}
+		return findByHash(n, m, p, hash).map(FieldAwareLookup.WithSource::path);
 	}
 
 	/** A trivial leaf (some dim = 1) is a naive outer/inner product — always
@@ -710,7 +721,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			int n = Integer.parseInt(m.group(1));
 			int mm = Integer.parseInt(m.group(2));
 			int p = Integer.parseInt(m.group(3));
-			Optional<Path> path = findFile(n, mm, p);
+			// A pinned leaf (shape@hash) is THAT file, not the shape's catalog-best: reading it as
+			// the best gave Z stubs pinned on integer parents a "Q floor" once a rational scheme
+			// became best at the parent's shape (⟨2,7,8⟩:91 on 2x7x9@07c7ab4, 2026-12-21).
+			int at = ref.indexOf('@');
+			Optional<Path> path = at > 0 && !ref.contains("-direct") && !ref.contains("-naive")
+					? pinnedFile(n, mm, p, ref.substring(at + 1))
+					: findFile(n, mm, p);
+			if (at > 0 && path.isEmpty()) path = findFile(n, mm, p); // dangling pin: legacy fallback
 			if (path.isPresent()) {
 				return classifyFileWithLineage(path.get(), unknown, visited);
 			}
@@ -972,8 +990,15 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// skipped (the catalog still contains the scheme as a derivable
 			// artifact; on-demand materialisation lands in a follow-up).
 			tools.jackson.databind.JsonNode root = SchemeIO.parseJson(f);
-			if (SchemeIO.isStub(root)) return null;
-			alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			if (SchemeIO.isStub(root)) {
+				// A pinned upstream scheme IS explicit content, only stored elsewhere: decode it, so
+				// turning a copy into a pin never silently drops it from find()/findWithSource (the
+				// sub-block resolver of every search). Other stubs stay skipped (lineage replays).
+				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
+				if (alg == null) return null;
+			} else {
+				alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			}
 		} catch (Exception e) {
 			return null;  // sentinel — broken file
 		}

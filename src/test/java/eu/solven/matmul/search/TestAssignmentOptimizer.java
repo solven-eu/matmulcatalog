@@ -53,6 +53,6 @@ public class TestAssignmentOptimizer {
 		NonCubicBilinearAlgorithm S = strassen();
 		SotaResolver sota = sota();
 		assertThat(AssignmentOptimizer.optimize(S, sota, 8, 8, 8).rank()).isEqualTo(336);
-		assertThat(AssignmentOptimizer.optimize(S, sota, 13, 13, 13).rank()).isEqualTo(1432);
+		assertThat(AssignmentOptimizer.optimize(S, sota, 13, 13, 13).rank()).isLessThanOrEqualTo(1432);  // SOTA-or-better
 	}
 }

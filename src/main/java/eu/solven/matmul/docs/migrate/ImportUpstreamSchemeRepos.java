@@ -44,9 +44,17 @@ import tools.jackson.databind.node.ObjectNode;
  * Pull new schemes from every repository in {@link UpstreamSchemeRepos} (or one of
  * them with {@code --repo=key}).
  *
- * <p>Per upstream scheme file: skipped without downloading when the catalog already
- * holds that {@code (shape, rank, class)} ({@link KnownSchemeKeys}, content-driven, any
- * source); otherwise downloaded and put through the contributed-scheme gate
+ * <p>Per upstream scheme file: skipped without downloading when <b>the same source</b> already
+ * holds that {@code (shape, rank, class)} ({@link KnownSchemeKeys#coversFrom}, content-driven).
+ * The rule is per source since 2026-12-21: before, any source's scheme at the key hid the file, so
+ * a distinct scheme by another author at the same key was never read (Quantavane's
+ * {@code 9x10x11_640_second}), and a second author's copy of a scheme we held was credited to
+ * whoever came first. A file at a key another source holds is downloaded and compared by content
+ * hash with the files at that key ({@link KnownSchemeKeys#sameContent}): identical matrices are not
+ * duplicated (logged {@code [same-content]} and ledgered, so the file is not fetched again until it
+ * changes); different matrices are a new scheme and go on. Higher-rank schemes stay importable:
+ * nothing compares with the catalog-best. A file to import is downloaded and put through the
+ * contributed-scheme gate
  * ({@link ImportContributedSchemes#gate}: exact symbolic proof, random spot-check,
  * fields from coefficients incl. the mod-2 / mod-3 reductions) and writer (canonical
  * re-encoding, Phase-2 metrics, disk round-trip). A file that fails the gate is
@@ -122,7 +130,10 @@ public final class ImportUpstreamSchemeRepos {
 		log.info("refusal ledger: {} entries{}; budget: {}", ledger.size(), retryRefused ? " (ignored: --retry-refused)" : "",
 				budgetMinutes > 0 ? budgetMinutes + " min" : "none");
 
-		Set<String> have = KnownSchemeKeys.scan(KNOWN);
+		KnownSchemeKeys.Held held = KnownSchemeKeys.scanHeld(KNOWN);
+		Set<String> have = held.keys();
+		Map<Path, String> hashes = new java.util.concurrent.ConcurrentHashMap<>();
+		boolean dryRunContent = List.of(args).contains("--dry-run-content");
 		Map<String, Set<String>> slpHave = KnownSchemeKeys.scanSlpSources(KNOWN);
 		log.info("already carry {} (shape, rank, class) keys under known/, {} with a sourced SLP", have.size(),
 				slpHave.size());
@@ -169,18 +180,20 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = run.dropRefused(planLarge(parser, cap, paths, have, maxDim));
+				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, maxDim));
 				if (lookup == null && !large.isEmpty()) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
 				large = prioritise(large, lookup);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
 						commit);
 				if (dryRun) {
 					FieldAwareLookup l = lookup;
-					large.forEach(c -> log.info("[dry-run] {} would pin {}@{} (rank − catalog-best: {})", repo.key(),
-							c.path(), commit, c.rank() - l.findRank(c.n(), c.m(), c.p())));
+					large.forEach(c -> log.info("[dry-run] {} would pin {}@{} (rank − catalog-best: {}{})", repo.key(),
+							c.path(), commit, c.rank() - l.findRank(c.n(), c.m(), c.p()),
+							heldByOtherSource(have, c) ? ", key held by another source" : ""));
+					dryRunSummary(repo, "pin", large, have, held, hashes, dryRunContent ? rawAtRef(repo, commit) : null);
 					continue;
 				}
-				int[] counts = pinAll(repo, commit, large, have, lookup, limit, idx, indexUrl, run);
+				int[] counts = pinAll(repo, commit, large, held, hashes, lookup, limit, idx, indexUrl, run);
 				totalWrote += counts[0];
 				totalFail += counts[1];
 				continue;
@@ -190,11 +203,13 @@ public final class ImportUpstreamSchemeRepos {
 			if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
 			todo = prioritise(todo, lookup);
 			if (dryRun) {
-				todo.forEach(c -> log.info("[dry-run] {} would import {} ({}{})", repo.key(), c.path(), c.cls(),
-						c.reduced() ? ", SLP" : ""));
+				todo.forEach(c -> log.info("[dry-run] {} would import {} ({}{}{})", repo.key(), c.path(), c.cls(),
+						c.reduced() ? ", SLP" : "", !c.reduced() && heldByOtherSource(have, c)
+								? ", key held by another source" : ""));
+				dryRunSummary(repo, "import", todo, have, held, hashes, dryRunContent ? repo.rawBase() : null);
 				continue;
 			}
-			int[] counts = importAll(repo, todo, have, slpHave, lookup, limit, idx, indexUrl, run);
+			int[] counts = importAll(repo, todo, held, hashes, slpHave, lookup, limit, idx, indexUrl, run);
 			totalWrote += counts[0];
 			totalFail += counts[1];
 		}
@@ -207,19 +222,20 @@ public final class ImportUpstreamSchemeRepos {
 	}
 
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
-	static int[] importAll(UpstreamSchemeRepo repo, List<Candidate> todo, Set<String> have,
-			Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx,
-			String indexUrl, Run run) throws IOException, InterruptedException {
-		int wrote = 0, attached = 0, kept = 0, fail = 0, already = 0;
+	static int[] importAll(UpstreamSchemeRepo repo, List<Candidate> todo, KnownSchemeKeys.Held held,
+			Map<Path, String> hashes, Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit,
+			SchemeRepositoryIndex idx, String indexUrl, Run run) throws IOException, InterruptedException {
+		Set<String> have = held.keys();
+		int wrote = 0, attached = 0, kept = 0, fail = 0, already = 0, sameContent = 0;
 		long t0 = System.nanoTime();
 		for (Candidate c : todo) {
 			if (run.outOfTime()) {
 				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
 				break;
 			}
-			if (!c.reduced() && KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
+			if (!c.reduced() && KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), repo.source())) {
 				// Held since the plan was drawn: an earlier file of this run was the same (sorted
-				// shape, rank, class) - Shukla publishes <14,18,19> and <14,19,18>, one scheme twice.
+				// shape, rank, class, source) - Shukla publishes <14,18,19> and <14,19,18>, one scheme twice.
 				already++;
 				continue;
 			}
@@ -234,9 +250,18 @@ public final class ImportUpstreamSchemeRepos {
 				// (Sidebottom: schemes/ is dense, large/ and products/ are rank rows) - the file's
 				// own structure decides, and the exact gate below refuses a misread either way.
 				JsonNode parsed = repo.rankRows() ? SchemeIO.parseJson(tmp.toFile()) : null;
-				ImportContributedSchemes.Gate g = parsed != null && RankRowSchemeJson.matches(parsed)
-						? ImportContributedSchemes.gate(RankRowSchemeJson.read(parsed), lookup)
-						: ImportContributedSchemes.gate(tmp.toFile(), lookup);
+				NonCubicBilinearAlgorithm decoded = parsed != null && RankRowSchemeJson.matches(parsed)
+						? RankRowSchemeJson.read(parsed)
+						: SchemeIO.readBilinear(tmp.toFile());
+				if (!c.reduced()) {
+					Path twin = sameContentAsAnotherSource(repo, c, decoded, held, hashes);
+					if (twin != null) {
+						run.refuse(c, sameContentReason(twin));
+						sameContent++;
+						continue;
+					}
+				}
+				ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(decoded, lookup);
 				NonCubicBilinearAlgorithm alg = g.alg();
 				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "").equals(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), ""))) {
 					log.warn("[SKIP] {} content ⟨{},{},{}⟩ r{} != filename", c.path(), alg.n, alg.m, alg.p, alg.r);
@@ -310,7 +335,7 @@ public final class ImportUpstreamSchemeRepos {
 					slpHave.computeIfAbsent(KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, actual),
 							k -> new java.util.HashSet<>()).add(repo.source());
 				}
-				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, actual);
+				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, actual, repo.source());
 				wrote++;
 				log.info("[progress] {} {}/{} imported — {} r={} {}{} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, actual, program == null ? "" : " +" + program.additions() + " adds",
@@ -338,8 +363,8 @@ public final class ImportUpstreamSchemeRepos {
 			if (limit > 0 && wrote + attached >= limit) break;
 		}
 		log.info("{}: {} imported, {} programs attached, {} programs not better than what we hold, "
-				+ "{} already held by content, {} failed ({}ms)", repo.key(), wrote, attached, kept, already, fail,
-				(System.nanoTime() - t0) / 1_000_000L);
+				+ "{} already held by content, {} identical to another source's file, {} failed ({}ms)", repo.key(),
+				wrote, attached, kept, already, sameContent, fail, (System.nanoTime() - t0) / 1_000_000L);
 		return new int[] { wrote + attached, fail };
 	}
 
@@ -351,7 +376,9 @@ public final class ImportUpstreamSchemeRepos {
 
 	/**
 	 * Which upstream files to pull: those the repo's pattern names, within the
-	 * dimension window, whose {@code (shape, rank, class)} is not already held — or, for
+	 * dimension window, whose {@code (shape, rank, class)} is not already held <b>by this source</b>
+	 * ({@link KnownSchemeKeys#coversFrom}; another source's scheme at the key is downloaded and
+	 * compared by content, see the class doc) — or, for
 	 * an addition-reduced file, whose program from this repository is not already attached
 	 * to a held scheme at that key. Pure — the tests drive it with a literal listing.
 	 */
@@ -372,7 +399,7 @@ public final class ImportUpstreamSchemeRepos {
 			if (c.reduced()) {
 				Set<String> sources = slpHave.get(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), c.cls()));
 				if (sources != null && sources.contains(source)) continue;
-			} else if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
+			} else if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), source)) {
 				continue;
 			}
 			out.add(c);
@@ -433,11 +460,11 @@ public final class ImportUpstreamSchemeRepos {
 
 	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
 			int maxDim) {
-		return planLarge(repo::parse, repo.explicitMaxDim(), upstreamPaths, have, maxDim);
+		return planLarge(repo::parse, repo.explicitMaxDim(), repo.source(), upstreamPaths, have, maxDim);
 	}
 
 	/** {@link #planLarge} with an explicit path parser (pattern and/or index) and explicit-import cap. */
-	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap,
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
@@ -445,7 +472,7 @@ public final class ImportUpstreamSchemeRepos {
 			if (c == null || c.reduced()) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
 			if (maxd <= cap || maxd > maxDim) continue;
-			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) continue;
+			if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), source)) continue;
 			out.add(c);
 		}
 		return out;
@@ -525,10 +552,11 @@ public final class ImportUpstreamSchemeRepos {
 	 * lineage is the pinned {@link UpstreamPin} atom — the matrices stay upstream (and in the
 	 * {@code solven-eu} mirror fork). Returns {@code {written, failed}}.
 	 */
-	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, Set<String> have,
-			FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl, Run run)
-			throws IOException, InterruptedException {
-		int wrote = 0, fail = 0, already = 0;
+	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, KnownSchemeKeys.Held held,
+			Map<Path, String> hashes, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl,
+			Run run) throws IOException, InterruptedException {
+		Set<String> have = held.keys();
+		int wrote = 0, fail = 0, already = 0, sameContent = 0;
 		long t0 = System.nanoTime();
 		String rawAtCommit = "https://raw.githubusercontent.com/" + repo.repo() + "/" + commit + "/";
 		for (Candidate c : todo) {
@@ -536,7 +564,7 @@ public final class ImportUpstreamSchemeRepos {
 				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
 				break;
 			}
-			if (KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls())) {
+			if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), repo.source())) {
 				already++;
 				continue;
 			}
@@ -553,6 +581,12 @@ public final class ImportUpstreamSchemeRepos {
 					log.warn("[SKIP] {} content ⟨{},{},{}⟩ r{} != filename", c.path(), alg.n, alg.m, alg.p, alg.r);
 					run.refuse(c, "content is ⟨" + alg.n + "," + alg.m + "," + alg.p + "⟩ r" + alg.r + ", not what the filename says");
 					fail++;
+					continue;
+				}
+				Path twin = sameContentAsAnotherSource(repo, c, alg, held, hashes);
+				if (twin != null) {
+					run.refuse(c, sameContentReason(twin));
+					sameContent++;
 					continue;
 				}
 				ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(alg, lookup);
@@ -604,7 +638,7 @@ public final class ImportUpstreamSchemeRepos {
 				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
 				meta.putAll(seenStamp(repo, commit));
 				SchemeIO.addFields(out, meta, /* apply */ true);
-				KnownSchemeKeys.add(have, alg.n, alg.m, alg.p, alg.r, cls);
+				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, cls, repo.source());
 				wrote++;
 				log.info("[progress] {} {}/{} pinned — {} r={} {} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, cls, g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
@@ -628,9 +662,77 @@ public final class ImportUpstreamSchemeRepos {
 			}
 			if (limit > 0 && wrote >= limit) break;
 		}
-		log.info("{}: {} pinned, {} already held, {} failed ({}ms)", repo.key(), wrote, already, fail,
-				(System.nanoTime() - t0) / 1_000_000L);
+		log.info("{}: {} pinned, {} already held, {} identical to another source's file, {} failed ({}ms)",
+				repo.key(), wrote, already, sameContent, fail, (System.nanoTime() - t0) / 1_000_000L);
 		return new int[] { wrote, fail };
+	}
+
+	/** Does any source hold the candidate's {@code (shape, rank, class)}? (Asked after the per-source rule.) */
+	static boolean heldByOtherSource(Set<String> have, Candidate c) {
+		return KnownSchemeKeys.covers(have, c.n(), c.m(), c.p(), c.rank(), c.cls());
+	}
+
+	/**
+	 * The held file (another source's) with exactly these matrices, or null. Logged as
+	 * {@code [same-content]}. The extra source is not recorded on the holder yet; the proposal is an
+	 * {@code also_published_by} list ({@code source}, {@code source_scheme_url}) on the held file, so the
+	 * second author is credited without a duplicate scheme. Until then the ledger entry keeps the file
+	 * from being fetched again while its blob is unchanged.
+	 */
+	static Path sameContentAsAnotherSource(UpstreamSchemeRepo repo, Candidate c, NonCubicBilinearAlgorithm alg,
+			KnownSchemeKeys.Held held, Map<Path, String> hashes) {
+		if (!heldByOtherSource(held.keys(), c)) return null;
+		Path twin = KnownSchemeKeys.sameContent(held, alg, hashes);
+		if (twin != null) {
+			log.info("[same-content] {} {} has the matrices of {}: not duplicated (also published by {})",
+					repo.key(), c.path(), twin.getFileName(), repo.source());
+		}
+		return twin;
+	}
+
+	static String sameContentReason(Path twin) {
+		return "same content as " + twin.getFileName() + " (another source's file): not duplicated";
+	}
+
+	static String rawAtRef(UpstreamSchemeRepo repo, String commit) {
+		return "https://raw.githubusercontent.com/" + repo.repo() + "/" + (commit != null ? commit : repo.branch())
+				+ "/";
+	}
+
+	/**
+	 * The dry-run digest of one repository: how many candidates, how many of them only the per-source
+	 * rule admits (the key is held, by another source), and, with {@code rawBase} (i.e.
+	 * {@code --dry-run-content}), how many of those carry exactly a held file's matrices (downloaded and
+	 * decoded, never gated nor written).
+	 */
+	static void dryRunSummary(UpstreamSchemeRepo repo, String verb, List<Candidate> cands, Set<String> have,
+			KnownSchemeKeys.Held held, Map<Path, String> hashes, String rawBase) {
+		List<Candidate> other = cands.stream().filter(c -> !c.reduced() && heldByOtherSource(have, c)).toList();
+		int identical = 0, unreadable = 0;
+		if (rawBase != null) {
+			long t0 = System.nanoTime();
+			int done = 0;
+			for (Candidate c : other) {
+				try {
+					byte[] raw = download(rawBase + c.path(), false);
+					NonCubicBilinearAlgorithm alg = UpstreamPin.decode(raw, c.path());
+					if (KnownSchemeKeys.sameContent(held, alg, hashes) != null) identical++;
+				} catch (IOException | RuntimeException | OutOfMemoryError e) {
+					unreadable++;
+					log.warn("[dry-run] {} {}: {}", repo.key(), c.path(), e.toString());
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+				if (++done % 20 == 0) {
+					log.info("[progress] {} content check {}/{} ({} identical) {}ms elapsed", repo.key(), done,
+							other.size(), identical, (System.nanoTime() - t0) / 1_000_000L);
+				}
+			}
+		}
+		log.info("[dry-run-summary] {} {}: {} candidates, {} at a key held only by another source{}", repo.key(), verb,
+				cands.size(), other.size(), rawBase == null ? "" : ", of which " + identical
+						+ " content-identical to a held file (" + unreadable + " unreadable)");
 	}
 
 	/**

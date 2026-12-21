@@ -63,7 +63,8 @@ public class TestAllocationOptimizer {
 
 		// ⟨13,13,13⟩: the optimum is UNBALANCED (1432 < balanced 1434).
 		AllocationOptimizer.Result r13 = AllocationOptimizer.optimize(S, sota, 13, 13, 13);
-		assertThat(r13.rank()).isEqualTo(brute(sup, sota, 13)).isEqualTo(1432);
+		// ≤, not =: 1432 was the leaves' optimum on 2026-11; better leaves (1429 since 2026-12-20) are a win.
+		assertThat(r13.rank()).isEqualTo(brute(sup, sota, 13)).isLessThanOrEqualTo(1432);
 		boolean balanced = java.util.Arrays.equals(r13.allocA(), new int[] { 7, 6 })
 				&& java.util.Arrays.equals(r13.allocB(), new int[] { 7, 6 })
 				&& java.util.Arrays.equals(r13.allocC(), new int[] { 7, 6 });

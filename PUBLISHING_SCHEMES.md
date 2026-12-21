@@ -41,18 +41,19 @@ the published tables.
      your scheme files);
    - the coefficient class of your files;
    - how to cite you.
-5. We add an entry to
-   [`UpstreamSchemeRepos`](src/main/java/eu/solven/matmul/docs/migrate/UpstreamSchemeRepos.java),
-   a REFERENCES entry and a fork under `solven-eu`, and run the first import. From then on
+5. We add an entry to the registry
+   [`references/catalogs/upstream-repositories.json`](references/catalogs/upstream-repositories.json),
+   a REFERENCES entry and a fork under `solven-eu`, and run the first import. Every repository
+   wired so far is listed in [references/WIRED_REPOSITORIES.md](references/WIRED_REPOSITORIES.md). From then on
    the sync picks up every new file on its own, and the weekly upstream scan reports
    the formats where your repository beats the catalog.
 
 What happens to your files afterwards (pinning, forks, force-pushes, licences) is in
 [references/EXTERNAL_SCHEME_REPOSITORIES.md](references/EXTERNAL_SCHEME_REPOSITORIES.md).
 In short:
-- small schemes may be copied into the catalog **if your licence allows it**;
-- large ones, and any scheme from a repository without a licence, are **referenced by
-  commit and SHA-256**, never copied.
+- every scheme is **referenced by commit and SHA-256**, never copied (since 2026-12-22),
+  whatever its size or licence;
+- the matrices are read from your repository at that commit, or from our fork of it.
 
 ### Repository rules
 
@@ -245,7 +246,6 @@ registry entry names it):
   Its format, rank and class come from the index.
 - A published `sha256` / `json_sha256` must match the downloaded bytes; otherwise the
   file is refused.
-- `"licence": "none"` makes the whole repository pin-only: nothing is copied.
 - `licence`, `citation` and each scheme's provenance are stamped on the catalog file under
   `upstream_*` keys.
 - `claim` is recorded but does not set `discovery`: that stays `"TBD"` until a person
@@ -255,12 +255,10 @@ registry entry names it):
 
 ### Licence
 
-Without a licence, nobody may legally copy your files, including us. We then hold your
-schemes only as **references** (repository, commit, path, SHA-256), and the matrices are
-fetched from your repository when someone needs them. That works, but:
-- a copy is more robust;
-- a licence lets the catalog keep serving your schemes from our mirror if your
-  repository ever disappears.
+We hold every scheme as a **reference** (repository, commit, path, SHA-256), and the
+matrices are fetched from your repository when someone needs them. A licence still matters:
+without one, nobody may legally redistribute your files, so we cannot serve them from our
+fork if your repository ever disappears.
 
 CC BY 4.0, Apache-2.0 and MIT all keep your name on every copy. We credit you in each
 scheme's `source`, in [REFERENCES.md](REFERENCES.md) and on the catalog page.

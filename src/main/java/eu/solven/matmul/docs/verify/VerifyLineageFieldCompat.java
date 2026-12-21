@@ -78,12 +78,40 @@ public final class VerifyLineageFieldCompat {
 			}
 		}
 		if (narrowest == null) return Optional.empty();  // declares no char-0 field at all
-		if (char0Rank(narrowest) < floor) {
+		if (char0Rank(narrowest) < floor && !contentProves(root, narrowest)) {
 			String lstr = root.has("lineage_compact") ? root.get("lineage_compact").asString()
 					: root.has("lineage_str") ? root.get("lineage_str").asString() : "lineage";
 			return Optional.of(new Violation(file, narrowest.name(), inferred.get().name(), lstr));
 		}
 		return Optional.empty();
+	}
+
+	/**
+	 * A matrix-bearing scheme whose own coefficients establish {@code declared} is not an
+	 * over-claim, whatever its lineage resolves to today: a bare-shape leaf follows the
+	 * catalog-best, so a lineage written over an integer parent reads as "Q floor" once a
+	 * rational scheme becomes that shape's best (2026-12-20: ⟨2,7,8⟩:91, cut from an integer
+	 * ⟨2,7,9⟩ before a Q-only ⟨2,7,9⟩ was imported). The matrices are ground truth, as in
+	 * {@code RestampLineageOverclaims}. Only reached when a violation is otherwise found, so
+	 * the parse cost is paid on the rare suspect file.
+	 */
+	private static boolean contentProves(JsonNode root, Field declared) {
+		if (declared != Field.Z || SchemeIO.isStub(root)) return false;
+		if (!root.has("u") && !root.has("u_sparse")) return false;
+		try {
+			var alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			// Integer coefficients; that they compute matmul is the coefficients check's job.
+			for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
+				for (double[] row : mat) {
+					for (double v : row) {
+						if (v != Math.rint(v)) return false;
+					}
+				}
+			}
+			return true;
+		} catch (RuntimeException | java.io.IOException e) {
+			return false;
+		}
 	}
 
 	/**

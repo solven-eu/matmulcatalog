@@ -58,10 +58,13 @@ public class TestImportUpstreamSchemeRepos {
 	public void programs_are_planned_over_held_matrices_until_their_source_is_attached() {
 		Set<String> have = new HashSet<>();
 		// We hold ⟨3,3,7⟩=49 ternary (Perminov) and ⟨9,12,14⟩=954 ternary (say, via the mirror).
-		KnownSchemeKeys.add(have, 3, 3, 7, 49, KnownSchemeKeys.ZT);
-		KnownSchemeKeys.add(have, 9, 12, 14, 954, KnownSchemeKeys.ZT);
+		KnownSchemeKeys.add(have, 3, 3, 7, 49, KnownSchemeKeys.ZT, UpstreamSchemeRepos.MIZOPL.source());
+		KnownSchemeKeys.add(have, 9, 12, 14, 954, KnownSchemeKeys.ZT, UpstreamSchemeRepos.MIZOPL.source());
 
-		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.MIZOPL, MIZOPL_LISTING, have, Map.of(),
+		// The planner's cap logic, at the uncapped explicit import mizopl had until 2026-12-22 (the
+		// registry is pin-only since: explicitMaxDim 0 everywhere).
+		UpstreamSchemeRepos.UpstreamSchemeRepo mizopl = UpstreamSchemeRepos.MIZOPL.withExplicitMaxDim(Integer.MAX_VALUE);
+		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(mizopl, MIZOPL_LISTING, have, Map.of(),
 				2, 32);
 		assertThat(todo).extracting(Candidate::path).containsExactlyInAnyOrder(
 				DIR + "zt_rank_schemes/12x13x16_m1541_Z.json", // rank scheme not held
@@ -73,7 +76,7 @@ public class TestImportUpstreamSchemeRepos {
 		Map<String, Set<String>> slpHave = Map.of(
 				KnownSchemeKeys.key(3, 3, 7, 49, KnownSchemeKeys.ZT), Set.of(UpstreamSchemeRepos.MIZOPL.source()),
 				KnownSchemeKeys.key(3, 5, 6, 68, KnownSchemeKeys.ZT), Set.of("Perminov 2023"));
-		todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.MIZOPL, MIZOPL_LISTING, have, slpHave, 2, 32);
+		todo = ImportUpstreamSchemeRepos.plan(mizopl, MIZOPL_LISTING, have, slpHave, 2, 32);
 		assertThat(todo).extracting(Candidate::path).containsExactlyInAnyOrder(
 				DIR + "zt_rank_schemes/12x13x16_m1541_Z.json",
 				DIR + "slp_addition_reduced/3x5x6_m68_cr245_cn494_ZT_reduced.json");
@@ -111,9 +114,12 @@ public class TestImportUpstreamSchemeRepos {
 				"large/14x16x17_2278_rational/14x16x17_m2278_Q.json.gz",
 				"large/14x16x17_2278_rational/path_1.json",
 				"products/10x10x21_1299_integer/10x10x21_m1299.json.gz");
-		UpstreamSchemeRepos.UpstreamSchemeRepo repo = UpstreamSchemeRepos.SIDEBOTTOM;
+		// The planner's cap logic at a cap of 16 (Sidebottom's and He's until 2026-12-22; the registry is
+		// pin-only since). With the registry's cap of 0, nothing is planned for explicit import.
+		assertThat(ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.SIDEBOTTOM, sidebottom, new HashSet<>(), Map.of(), 2, 32))
+				.as("never copy: the registry's cap 0 plans no explicit import").isEmpty();
+		UpstreamSchemeRepos.UpstreamSchemeRepo repo = UpstreamSchemeRepos.SIDEBOTTOM.withExplicitMaxDim(16);
 		assertThat(repo.rankRows()).isTrue();
-		assertThat(repo.explicitMaxDim()).isEqualTo(16);
 		assertThat(repo.parse("schemes/13x14x16_1805_ternary/13x14x16_m1805_ZT.json.gz").orElseThrow().cls())
 				.isEqualTo(KnownSchemeKeys.ZT);
 		assertThat(repo.parse("products/10x10x21_1299_integer/10x10x21_m1299.json.gz").orElseThrow().cls())
@@ -131,7 +137,7 @@ public class TestImportUpstreamSchemeRepos {
 				.containsEntry(eu.solven.matmul.Shape.of(14, 16, 17).canonical(), 2278)
 				.containsEntry(eu.solven.matmul.Shape.of(10, 10, 21).canonical(), 1299).hasSize(5);
 
-		UpstreamSchemeRepos.UpstreamSchemeRepo he = UpstreamSchemeRepos.HE_OBLIQUE;
+		UpstreamSchemeRepos.UpstreamSchemeRepo he = UpstreamSchemeRepos.HE_OBLIQUE.withExplicitMaxDim(16);
 		Candidate dyadic = he.parse("schemes_classic_le16/9x11x11_m702_dyadic.json.gz").orElseThrow();
 		assertThat(dyadic.rank()).isEqualTo(702);
 		assertThat(dyadic.cls()).as("'dyadic' names the denominators, it is not an integer class")
@@ -148,7 +154,7 @@ public class TestImportUpstreamSchemeRepos {
 				"large/15x16x16_2193_rational/15x16x16_m2193_Q.json.gz",
 				"large/14x16x17_2278_rational/14x16x17_m2278_Q.json.gz");
 		java.nio.file.Path file = tmp.resolve("ranks.json");
-		UpstreamRepoRanks.merge(file, Map.of(UpstreamSchemeRepos.SIDEBOTTOM, listing));
+		UpstreamRepoRanks.merge(file, Map.of(UpstreamSchemeRepos.SIDEBOTTOM.withExplicitMaxDim(16), listing));
 		// a later run that lists another repository only must keep this one
 		UpstreamRepoRanks.merge(file, Map.of(UpstreamSchemeRepos.HE_OBLIQUE,
 				List.of("schemes_classic_le16/15x16x16_m2173_Q.json.gz")));

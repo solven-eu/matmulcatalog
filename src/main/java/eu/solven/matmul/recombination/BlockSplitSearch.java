@@ -969,18 +969,18 @@ public class BlockSplitSearch {
 				KroneckerSplitSearch.findBest(n, m, p, sota);
 		// Seed with the incumbent hint so the recombination B&B never explores branches
 		// that can't beat what the catalog already has (improve mode). A cheap bound is
-		// folded EXACTLY only when its kind is electable (tie goes to the cheap kind, as
-		// ever); a NON-electable kind seeds at rank+1 — pruning a recombination that ties
-		// a kron/concat we are not allowed to return would silently lose the only valid
-		// answer of a --strategies=recomb run (guard: TestStrategyKinds).
+		// folded only when its kind is ELECTABLE (tie goes to the cheap kind, as ever). A
+		// non-electable kind does not seed at all: we may not return it, so pruning against
+		// it loses the only valid answers of a restricted run — not just ties (the old rank+1
+		// seed), but every recombination once the excluded kind is strictly better. That
+		// silently emptied --strategies=recomb on ⟨26,29,29⟩ and ⟨5,32,32⟩ once new leaves made
+		// a concat win (2026-12-20). Guards: TestStrategyKinds, TestTaPeelDecomposition.
 		long cheapUpperBound = upperBoundHint;
-		if (concat.isPresent()) {
-			long b = concat.get().totalRank() + (kinds.contains(CandidateKind.CONCAT) ? 0 : 1);
-			cheapUpperBound = Math.min(cheapUpperBound, b);
+		if (concat.isPresent() && kinds.contains(CandidateKind.CONCAT)) {
+			cheapUpperBound = Math.min(cheapUpperBound, concat.get().totalRank());
 		}
-		if (kron.isPresent()) {
-			long b = kron.get().totalRank() + (kinds.contains(CandidateKind.KRONECKER) ? 0 : 1);
-			cheapUpperBound = Math.min(cheapUpperBound, b);
+		if (kron.isPresent() && kinds.contains(CandidateKind.KRONECKER)) {
+			cheapUpperBound = Math.min(cheapUpperBound, kron.get().totalRank());
 		}
 
 		// Recombination. For the no-peel, unbalanced case use AllocationOptimizer

@@ -111,7 +111,7 @@ public class TestSchemeRepositoryIndex {
 				REPO.source(), tree, have, Map.of(), 2, 32);
 		assertThat(explicit).extracting(Candidate::path).containsExactly("out/strassen.json");
 		List<Candidate> large = ImportUpstreamSchemeRepos.planLarge(p -> REPO.parse(p, idx), REPO.explicitMaxDim(idx),
-				tree, have, 32);
+				REPO.source(), tree, have, 32);
 		assertThat(large).extracting(Candidate::path).containsExactly("schemes/20x20x20_m6000_Q.json.gz");
 	}
 
@@ -126,7 +126,7 @@ public class TestSchemeRepositoryIndex {
 		List<String> tree = List.of("out/strassen.json", "schemes/20x20x20_m6000_Q.json.gz");
 		assertThat(ImportUpstreamSchemeRepos.plan(p -> REPO.parse(p, none), REPO.explicitMaxDim(none), REPO.source(),
 				tree, new HashSet<>(), Map.of(), 2, 32)).isEmpty();
-		assertThat(ImportUpstreamSchemeRepos.planLarge(p -> REPO.parse(p, none), REPO.explicitMaxDim(none), tree,
-				new HashSet<>(), 32)).hasSize(2);
+		assertThat(ImportUpstreamSchemeRepos.planLarge(p -> REPO.parse(p, none), REPO.explicitMaxDim(none),
+				REPO.source(), tree, new HashSet<>(), 32)).hasSize(2);
 	}
 }

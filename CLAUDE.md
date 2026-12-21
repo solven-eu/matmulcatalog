@@ -75,9 +75,14 @@ full sequence, the sources table and the "it silently broke before"
 guards are in `research/RESYNC_PLAYBOOK.md`; run it rather than
 re-deriving the steps.
 
-**Large schemes stay upstream, pinned (2026-11).** A scheme above its
-repository's `explicitMaxDim` (Sidebottom's and He's ⟨17..32⟩ files: GBs as
-canonical JSON) is never committed here. `ImportUpstreamSchemeRepos --pin-large`
+**External schemes stay upstream, pinned — we never copy (2026-12-22).** Every
+registry entry has `explicitMaxDim = 0` (`TestUpstreamRepositoryRegistry` refuses
+anything else), so no third-party coefficients are committed, whatever the size or
+licence; copies imported before then are being converted. A pin stub reads like an
+explicit file: `SchemeIO.read` and the lookup decode it (`io.UpstreamPinStubs`,
+`-Dmatmul.lookup.pins=fetch|cached|off`), so a pin never drops out of a search.
+(Until 2026-12-22 only schemes above the cap were pinned, e.g. Sidebottom's and He's
+⟨17..32⟩ files.) `ImportUpstreamSchemeRepos --pin-large`
 gates it exactly like an explicit import, then writes a stub whose lineage is
 `Upstream(repo=…,class=ZT|Z|Q,commit=<40 hex>,path=…,sha256=<64 hex>)`
 (`eu.solven.matmul.io.UpstreamPin`). Never pin a branch name. Replay reads the
@@ -87,10 +92,8 @@ other bytes. The forks are mirrors, not scan sources: keep scanning the origin.
 `scripts/sync-upstream-mirrors.sh` (3-hourly) only tags: every pinned commit gets
 `pin-<sha12>` on the fork (branches are never synced) so it stays reachable; it requests Software Heritage
 archival on a new pin, and fails loudly if a pin is reachable nowhere. A new
-large-scheme source = a registry entry with `explicitMaxDim` + a `solven-eu`
-fork of it.
-A repository **without a licence** is pinned only (`explicitMaxDim = 0`): we
-never copy its coefficients. Design, force-push/deletion handling, licence policy:
+source = an entry in `references/catalogs/upstream-repositories.json` + a
+`solven-eu` fork of it. Design, force-push/deletion handling, licence policy:
 `references/EXTERNAL_SCHEME_REPOSITORIES.md`.
 
 **The schemes are a separate repository (2026-12).** Every scheme file, stub, bud base,
