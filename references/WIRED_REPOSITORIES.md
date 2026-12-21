@@ -27,6 +27,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `viftode4` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master` | perminov-mirror | MIT | none | Perminov + SLP | viftode4 2026 | [\[104\]](../REFERENCES.md#104-viftode4-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 | `weihaoyang` | [weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication) `codex-additions-2510-3310` | direct | MIT | none | Perminov + SLP | weihaoyang 2026 | [\[105\]](../REFERENCES.md#105-weihaoyang-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) (shared: fork of dronperminov/FastMatrixMultiplication) |
 | `ybkim` | [ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) `main` | index | MIT | 16 | rank rows | Kim 2026 | [\[106\]](../REFERENCES.md#106-kim-2026-world1-records) | [solven-eu/world1-math-records-2026](https://github.com/solven-eu/world1-math-records-2026) |
+| `riorio3` | [riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) `main` | index | CC-BY-4.0 | 16 | rank rows | Zelaya 2026 | [\[107\]](../REFERENCES.md#107-zelaya-2026-fmm-records) | [solven-eu/fmm-records-2026](https://github.com/solven-eu/fmm-records-2026) |
 
 ## Entries
 
@@ -176,6 +177,14 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 - **Citation**: Yubin Kim (MIT), World #1 Mathematical Records (December 2026): fast matrix multiplication schemes cut from Khoruzhii's LITA8 cubes, github.com/ybkim95/world1-math-records-2026 — licensed MIT
 - **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
 - **Notes**: Issue #74. Read through its matmulcatalog-index/1 file only. Cut from Khoruzhii's LITA8 cubes ([82]).
+
+### `riorio3` — Zelaya 2026
+
+- **Authors**: Rio Zelaya ([GitHub](https://github.com/riorio3))
+- **Citation**: Rio Zelaya, Explicit Fast Matrix Multiplication Rank Records (2026): multi-bud serendipitous products of Perminov's bases, github.com/riorio3/fmm-records-2026 — licensed CC-BY-4.0
+- **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
+- **Licence note**: GitHub reports NOASSERTION; the LICENSE file and the index say CC-BY-4.0.
+- **Notes**: Issue #78. Read through its matmulcatalog-index/1 file only. 38 schemes (20 Z, 18 Q), all with a side of 18 to 32, so all pinned. Multi-bud serendipitous products of Perminov's bases (built_from in the index).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 
