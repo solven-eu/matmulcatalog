@@ -128,6 +128,12 @@ public final class SchemeIO {
 	 *  including the best NC integer bases like perminov ⟨2,4,4⟩=26 / ⟨4,4,4⟩=49 — threw
 	 *  "row 0 has 1 cols, expected …" when loaded via the common {@code read} path. */
 	public static NonCubicBilinearAlgorithm read(JsonNode root) throws IOException {
+		// A pin stub's matrices live upstream at a pinned commit: decode them (UpstreamPinStubs), so a
+		// copy turned into a pin stays readable by every pool/base loader that calls read().
+		if (isStub(root)) {
+			Optional<NonCubicBilinearAlgorithm> pinned = eu.solven.matmul.io.UpstreamPinStubs.decode(root);
+			if (pinned.isPresent()) return pinned.get();
+		}
 		if (isReduced(root)) return readReduced(root);
 		return root.has("u_sparse") ? fromJsonSparse(root) : fromJson(root);
 	}
