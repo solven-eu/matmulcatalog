@@ -617,6 +617,18 @@ public final class LineageReplayer {
 	}
 
 	private NonCubicBilinearAlgorithm resolveShape(int n, int mm, int p) {
+		return resolveShapeWithSource(n, mm, p).alg();
+	}
+
+	/** A moving leaf's resolution today: the scheme, oriented to the asked shape, and the file it came from. */
+	public record ShapeResolution(NonCubicBilinearAlgorithm alg, Path source) {}
+
+	/**
+	 * What a {@code SHAPE_BEST} / {@code LEGACY_SHAPE_BEST} leaf at ⟨n,m,p⟩ resolves to today, and from
+	 * which file — the single implementation behind {@link #resolveShape}, so a caller that freezes the
+	 * leaf into a pin ({@code FreezeLineageLeaves}) pins exactly what the replay uses.
+	 */
+	public ShapeResolution resolveShapeWithSource(int n, int mm, int p) {
 		Optional<FieldAwareLookup.WithSource> hit = lookup.findWithSource(n, mm, p);
 		// NON-COMMUTATIVE entries only: findFile ranks commutative schemes too, and at
 		// ⟨2,2,n⟩ it handed Rosowski's commutative 3n+1 file to resolveStubFile — unreplayable
@@ -633,7 +645,7 @@ public final class LineageReplayer {
 				&& (hit.isEmpty() || !bestPath.get().equals(hit.get().path()));
 		if (betterStubExists) {
 			try {
-				return resolveStubFile(bestPath.get(), n, mm, p);
+				return new ShapeResolution(resolveStubFile(bestPath.get(), n, mm, p), bestPath.get());
 			} catch (RuntimeException e) {
 				// Visible on purpose (WARN, not DEBUG): this fallback silently replays a WORSE
 				// scheme than the catalog-best — a replay cycle through same-content twins
@@ -645,14 +657,14 @@ public final class LineageReplayer {
 				// fall through to the materialised hit below
 			}
 		}
-		if (hit.isPresent()) return hit.get().alg();
+		if (hit.isPresent()) return new ShapeResolution(hit.get().alg(), hit.get().path());
 		// No materialised entry at all — the only candidate(s) are stub(s). Replay
 		// the best (parseCached returns null on stubs, so findWithSource was empty).
 		if (bestPath.isEmpty()) {
 			throw new IllegalStateException("LineageReplayer: no catalog entry for ⟨"
 					+ n + "," + mm + "," + p + "⟩");
 		}
-		return resolveStubFile(bestPath.get(), n, mm, p);
+		return new ShapeResolution(resolveStubFile(bestPath.get(), n, mm, p), bestPath.get());
 	}
 
 	/**

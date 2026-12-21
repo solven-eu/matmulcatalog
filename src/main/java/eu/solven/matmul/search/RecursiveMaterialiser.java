@@ -1626,40 +1626,14 @@ public final class RecursiveMaterialiser {
 	 */
 	private Lineage.Node projectionParentNode(Path src, NonCubicBilinearAlgorithm orientedParent,
 			int N, int M, int P) {
-		String hash;
-		tools.jackson.databind.JsonNode root;
-		try {
-			root = SchemeIO.parseJson(src.toFile());
-			hash = SchemeIO.readHash(root);
-		} catch (Exception e) {
-			throw new IllegalStateException("projection parent " + src + " unreadable — refusing a"
-					+ " bare parent ref for ⟨" + N + "," + M + "," + P + "⟩", e);
+		// The exact parent is load-bearing for projection DCE: pin it by the file's native
+		// shape@hash plus the exact-perm Transpose (shared with FreezeLineageLeaves).
+		if (orientedParent.n != N || orientedParent.m != M || orientedParent.p != P) {
+			throw new IllegalStateException("projection parent " + src.getFileName() + " is ⟨" + orientedParent.n + ","
+					+ orientedParent.m + "," + orientedParent.p + "⟩, expected ⟨" + N + "," + M + "," + P + "⟩");
 		}
-		if (hash == null || hash.isBlank()) hash = hashFromFilename(src);
-		if (hash == null || hash.isBlank()) {
-			throw new IllegalStateException("projection parent " + src.getFileName() + " has no content"
-					+ " hash — refusing a bare parent ref (exact parent is load-bearing for projection DCE).");
-		}
-		tools.jackson.databind.JsonNode shp = root.get("n");
-		if (shp == null || !shp.isArray() || shp.size() != 3) {
-			throw new IllegalStateException("projection parent " + src.getFileName() + " has no n[] shape.");
-		}
-		int nn = shp.get(0).asInt(), nm = shp.get(1).asInt(), np = shp.get(2).asInt();
-		Lineage.Node atom = new Lineage.Atom(nn + "x" + nm + "x" + np + "@" + hash);
-		if (nn == N && nm == M && np == P) return atom; // already in the projected frame; no Transpose
-		// Orientation needed: pin the EXACT axis-perm reproducing the search's oriented parent.
 		if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
-		NonCubicBilinearAlgorithm nativeAlg = replayer.replayFromFile(src.toFile());
-		String wanted = SchemeIO.contentHash(orientedParent);
-		for (eu.solven.matmul.SymmetryTransforms.S3Variant v
-				: eu.solven.matmul.SymmetryTransforms.s3OrbitWithPerms(nativeAlg)) {
-			NonCubicBilinearAlgorithm a = v.alg();
-			if (a.n == N && a.m == M && a.p == P && SchemeIO.contentHash(a).equals(wanted)) {
-				return new Lineage.Transpose(atom, v.perm());
-			}
-		}
-		throw new IllegalStateException("projection parent ⟨" + N + "," + M + "," + P + "⟩: no S3 perm of "
-				+ src.getFileName() + " reproduces the search's oriented parent — refusing an ambiguous ref.");
+		return ExactLeafRef.of(src, orientedParent, replayer);
 	}
 
 	/** Content hash from a scheme filename's {@code -<hash7>.json} suffix — the canonical

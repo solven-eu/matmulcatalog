@@ -1,0 +1,89 @@
+package eu.solven.matmul.docs.migrate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.catalog.FieldAwareLookup;
+import eu.solven.matmul.catalog.Lineage;
+import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.search.LineageReplayer;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * {@link FreezeLineageLeaves} rewrites a stub's moving leaves (bare shapes, which follow the
+ * catalog-best) into exact pins without changing what the stub replays to. The silent bug it guards
+ * against: a stub pinned on another stub inherits that stub's moving leaves, so its matrices (and
+ * rank) changed under a fixed lineage — ⟨16,25,27⟩ 6048 → 6062 on 2026-12-20.
+ */
+public class TestFreezeLineageLeaves {
+	private static FieldAwareLookup lookup;
+	private static LineageReplayer replayer;
+
+	@BeforeAll
+	static void setup() {
+		lookup = new FieldAwareLookup("Q");
+		replayer = LineageReplayer.withDefaultPool(lookup);
+	}
+
+	/** Strassen squared over bare leaves, the second one in an orientation no file need be stored in. */
+	private static Lineage.Node movingLineage() {
+		return new Lineage.KronProduct(new Lineage.Atom("2x2x2"), new Lineage.Atom("3x2x2"));
+	}
+
+	private static Path writeStub(Path dir, Lineage.Node lineage, int recordedRank) throws Exception {
+		NonCubicBilinearAlgorithm alg = replayer.replay(lineage);
+		Path stub = dir.resolve(alg.n + "x" + alg.m + "x" + alg.p + "-r" + alg.r + "-derived-0000000.json");
+		SchemeIO.writeStub(alg, stub.toFile(), lineage, List.of("Z", "Q", "R", "C"));
+		if (recordedRank != alg.r) {
+			Files.writeString(stub, Files.readString(stub).replace("\"m\": " + alg.r + ",", "\"m\": " + recordedRank + ","));
+		}
+		return stub;
+	}
+
+	@Test
+	public void bare_leaves_become_exact_pins_and_the_replay_is_unchanged(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		Path stub = writeStub(dir, lineage, replayer.replay(lineage).r);
+		String before = SchemeIO.contentHash(replayer.replay(lineage));
+
+		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, false).outcome())
+				.isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		String untouched = Files.readString(stub);
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		assertThat(r.leaves()).isEqualTo(2);
+		assertThat(Files.readString(stub)).isNotEqualTo(untouched);
+
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		List<String> refs = new ArrayList<>();
+		FreezeLineageLeaves.collectAtomRefs(root.get("lineage"), refs);
+		assertThat(refs).hasSize(2).allSatisfy(ref -> assertThat(replayer.classifyLeaf(ref).cls())
+				.as(ref).isIn(LineageReplayer.LeafClass.PINNED, LineageReplayer.LeafClass.PINNED_STUB));
+		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
+				.as("bit-exact replay after the freeze").isEqualTo(before);
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("Z", "Q", "R", "C");
+
+		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome()).as("idempotent")
+				.isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);
+	}
+
+	@Test
+	public void a_stub_recorded_off_its_replay_is_not_frozen(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		Path stub = writeStub(dir, lineage, replayer.replay(lineage).r - 1);
+		String untouched = Files.readString(stub);
+		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome())
+				.as("freezing would lock in an unverified state: restamp first")
+				.isEqualTo(FreezeLineageLeaves.Outcome.RANK_DRIFT);
+		assertThat(Files.readString(stub)).isEqualTo(untouched);
+	}
+}
