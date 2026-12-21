@@ -142,6 +142,23 @@ public class TestVerifySchemes {
 	}
 
 	/**
+	 * 2026-12-20: ⟨2,7,8⟩:91 carries INTEGER matrices and a lineage cut from a bare {@code 2x7x9},
+	 * which now resolves to a Q-only scheme imported later. Its Z claim is proven by its own
+	 * coefficients, so the lineage check must not refuse it (it failed PRs #75/#76 while
+	 * {@code RestampLineageOverclaims}, which trusts content, left it unchanged).
+	 */
+	@Test
+	void integer_matrices_prove_Z_whatever_the_bare_leaf_resolves_to_today() throws Exception {
+		Path f = eu.solven.matmul.catalog.SchemeResolver
+				.byHint("src/main/resources/catalog/schemes/derived/section8/2x7x8-r91-derived-2dcfcdd.json").toPath();
+		org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(f), "fixture renamed");
+		JsonNode root = SchemeIO.parseJson(f.toFile());
+		assertThat(SchemeIO.fieldTags(root)).contains("Z");
+		assertThat(VerifyLineageFieldCompat.check(f, root, lookup))
+				.as("integer coefficients prove Z; the lineage's current floor does not refute them").isEmpty();
+	}
+
+	/**
 	 * The {@code slp} check (issue #20): a stored object-layout program must replay to the
 	 * file's own matrices and cost what it claims. Fixture: the greedy 15-addition program
 	 * stamped on AlphaTensor's F₂ ⟨2,2,2⟩=7; one corrupted operand or one inflated count
