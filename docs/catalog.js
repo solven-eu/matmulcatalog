@@ -73,6 +73,7 @@ function referencesMdAnchor(sourceKey) {
   if (sourceKey === "viftode4 2026")                               return "104-viftode4-2026";
   if (sourceKey === "weihaoyang 2026")                             return "105-weihaoyang-2026";
   if (sourceKey === "Kim 2026")                                    return "106-kim-2026-world1-records";
+  if (sourceKey === "Zelaya 2026")                                 return "107-zelaya-2026-fmm-records";
   if (sourceKey.startsWith("Schwartz") && sourceKey.includes("2025")) return "19-schwartz-zwecher25";
   if (sourceKey.startsWith("Drevet") && sourceKey.includes("2010")) return "20-drevet-schost-poster";
   if (sourceKey.startsWith("Sedoglavic 2017"))                     return "21-sedoglavic17";

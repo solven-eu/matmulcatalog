@@ -7,7 +7,8 @@
 #   1. Perminov's schemes/known/<sub> folders      vs PerminovKnownAttribution.MAPPED_SUBTREES
 #      (an unmapped folder is NOT imported at all: the importer only warns);
 #   2. GitHub repositories linked from his issues and pull requests
-#                                                  vs UpstreamSchemeRepos (registered repositories);
+#                                                  vs references/catalogs/upstream-repositories.json
+#                                                     (registered repositories and origins);
 #   3. the authors of those issues and pull requests, for a human to read.
 #
 # Read-only. Needs `gh` (authenticated). Exit code 1 when something is unknown, so the sync can surface it.
@@ -17,7 +18,9 @@ set -euo pipefail
 
 UPSTREAM=dronperminov/FastMatrixMultiplication
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REGISTRY="$ROOT/src/main/java/eu/solven/matmul/docs/migrate/UpstreamSchemeRepos.java"
+REGISTRY="$ROOT/references/catalogs/upstream-repositories.json"
+# Every repository the registry scans or credits as an origin, one per line.
+REGISTERED=$(jq -r '.repositories[] | .repo, (.origin // empty)' "$REGISTRY" | sort -u)
 MAPPING="$ROOT/src/main/java/eu/solven/matmul/catalog/PerminovKnownAttribution.java"
 unknown=0
 # Linked repositories reviewed and known to hold no scheme files (code, tools): not sources.
@@ -32,7 +35,7 @@ for sub in $(gh api "repos/$UPSTREAM/contents/schemes/known" --jq '.[] | select(
 	fi
 done
 
-echo "== 2. repositories linked from issues and pull requests, not registered in UpstreamSchemeRepos"
+echo "== 2. repositories linked from issues and pull requests, not registered in upstream-repositories.json"
 numbers=$(gh api "repos/$UPSTREAM/issues?state=all&per_page=100" --paginate --jq '.[].number')
 for n in $numbers; do
 	gh api "repos/$UPSTREAM/issues/$n" --jq '(.body // "")' \
@@ -43,7 +46,7 @@ while read -r issue url; do
 	# A gist id is 32 hex characters: a gist, not a repository.
 	if [[ ${repo#*/} =~ ^[0-9a-f]{32}$ ]]; then
 		echo "  gist      $url ($issue)"
-	elif [[ $NOT_SOURCES == *" $repo "* ]] || grep -q "\"$repo\"" "$REGISTRY"; then
+	elif [[ $NOT_SOURCES == *" $repo "* ]] || grep -qixF "$repo" <<<"$REGISTERED"; then
 		: # registered
 	else
 		echo "  UNKNOWN   $url ($issue)"

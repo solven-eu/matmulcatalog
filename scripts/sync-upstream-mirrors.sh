@@ -25,7 +25,11 @@
 set -uo pipefail
 
 ROOT="${1:-src/main/resources/catalog/schemes}"
-MIRROR_ORG="solven-eu"
+# The registry of upstream repositories (single source of truth, also read by UpstreamPin.mirrorOf):
+# the mirror fork of a registered origin is its "mirror" field; an unregistered origin falls back to
+# $MIRROR_ORG/<name>.
+REGISTRY="$(cd "$(dirname "$0")/.." && pwd)/references/catalogs/upstream-repositories.json"
+MIRROR_ORG=$(jq -r .mirrorOrg "$REGISTRY")
 WRITE=1
 if [ -n "${MIRROR_TOKEN:-}" ]; then
   export GH_TOKEN="$MIRROR_TOKEN"
@@ -48,11 +52,11 @@ reachable() { # repo sha → 0 if the commit exists there
 
 single_copy=0; missing=0
 for repo in $(echo "$pins" | cut -d' ' -f1 | sort -u); do
-  mirror="$MIRROR_ORG/${repo#*/}"
-  # Same-name origins need distinct forks (UpstreamPin.MIRROR_OVERRIDES — keep in sync).
-  case "$repo" in
-    aviv-stack/matmul-explicit-schemes) mirror="$MIRROR_ORG/aviv-stack-matmul-explicit-schemes" ;;
-  esac
+  mirror=$(jq -r --arg r "$repo" '[.repositories[] | select(.repo == $r) | .mirror][0] // empty' "$REGISTRY")
+  if [ -z "$mirror" ]; then
+    echo "::warning title=upstream repo not registered::$repo is pinned but absent from $REGISTRY"
+    mirror="$MIRROR_ORG/${repo#*/}"
+  fi
   echo "=== $repo → $mirror ==="
   if ! gh repo view "$mirror" --json name >/dev/null 2>&1; then
     echo "::warning title=upstream mirror missing::$mirror does not exist — fork $repo into $MIRROR_ORG"

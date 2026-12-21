@@ -18,6 +18,10 @@ import eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos.Candidate;
  */
 public class TestImportWitteveenSchemes {
 
+	/** The planner's logic at the uncapped explicit import Witteveen had until 2026-12-22 (registry: cap 0). */
+	private static final UpstreamSchemeRepos.UpstreamSchemeRepo UNCAPPED_WITTEVEEN =
+			UpstreamSchemeRepos.WITTEVEEN.withExplicitMaxDim(Integer.MAX_VALUE);
+
 	private static final List<String> WITTEVEEN_LISTING = List.of(
 			"README.md",
 			"SHA256SUMS",
@@ -31,10 +35,10 @@ public class TestImportWitteveenSchemes {
 	@Test
 	public void plan_lists_only_schemes_not_held_at_their_class() {
 		Set<String> have = new HashSet<>();
-		KnownSchemeKeys.add(have, 11, 13, 15, 1364, "ZT"); // held (ternary)
-		KnownSchemeKeys.add(have, 2, 13, 15, 304, "Z"); // held, but only as a non-ternary integer scheme
+		KnownSchemeKeys.add(have, 11, 13, 15, 1364, "ZT", UpstreamSchemeRepos.WITTEVEEN.source()); // held (ternary)
+		KnownSchemeKeys.add(have, 2, 13, 15, 304, "Z", UpstreamSchemeRepos.WITTEVEEN.source()); // held, but only as a non-ternary integer scheme
 
-		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.WITTEVEEN, WITTEVEEN_LISTING, have, 2, 32);
+		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UNCAPPED_WITTEVEEN, WITTEVEEN_LISTING, have, 2, 32);
 
 		assertThat(todo).extracting(Candidate::path)
 				.containsExactly("schemes/7x11x15_m772_ZT.json", "schemes/2x13x15_m304_ZT.json");
@@ -44,12 +48,12 @@ public class TestImportWitteveenSchemes {
 	@Test
 	public void plan_is_empty_once_everything_is_held_and_respects_the_dimension_window() {
 		Set<String> have = new HashSet<>();
-		KnownSchemeKeys.add(have, 15, 11, 13, 1364, "ZT"); // held at another orientation
-		KnownSchemeKeys.add(have, 7, 11, 15, 772, "ZT");
-		KnownSchemeKeys.add(have, 2, 13, 15, 304, "ZT");
-		assertThat(ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.WITTEVEEN, WITTEVEEN_LISTING, have, 2, 32)).isEmpty();
+		KnownSchemeKeys.add(have, 15, 11, 13, 1364, "ZT", UpstreamSchemeRepos.WITTEVEEN.source()); // held at another orientation
+		KnownSchemeKeys.add(have, 7, 11, 15, 772, "ZT", UpstreamSchemeRepos.WITTEVEEN.source());
+		KnownSchemeKeys.add(have, 2, 13, 15, 304, "ZT", UpstreamSchemeRepos.WITTEVEEN.source());
+		assertThat(ImportUpstreamSchemeRepos.plan(UNCAPPED_WITTEVEEN, WITTEVEEN_LISTING, have, 2, 32)).isEmpty();
 
-		assertThat(ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.WITTEVEEN, WITTEVEEN_LISTING, new HashSet<>(), 2, 14))
+		assertThat(ImportUpstreamSchemeRepos.plan(UNCAPPED_WITTEVEEN, WITTEVEEN_LISTING, new HashSet<>(), 2, 14))
 				.as("every listed scheme has a dimension of 15 → outside --max-dim=14").isEmpty();
 	}
 
@@ -65,9 +69,9 @@ public class TestImportWitteveenSchemes {
 				"schemes/9x11x11_rank710.json", "schemes/4x4x4_rank48_seeds.tar.xz", "schemes/ties/6x6x6_rank153.json",
 				"third_party/perminov/9x11x11_m711_Q.json");
 		Set<String> have = new HashSet<>();
-		KnownSchemeKeys.add(have, 9, 11, 11, 710, "Q"); // held as a rational scheme — enough
+		KnownSchemeKeys.add(have, 9, 11, 11, 710, "Q", UpstreamSchemeRepos.CLOUDROOM.source()); // held as a rational scheme — enough
 
-		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.CLOUDROOM, listing, have, 2, 32);
+		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.CLOUDROOM.withExplicitMaxDim(Integer.MAX_VALUE), listing, have, 2, 32);
 
 		assertThat(todo).extracting(Candidate::path).containsExactly("schemes/4x6x15_rank261.json");
 		assertThat(todo.get(0).cls()).isEqualTo("Q");

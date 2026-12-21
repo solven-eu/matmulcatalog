@@ -250,6 +250,7 @@ add the **Local PDF** line linking the file path.
 | [104](#104-viftode4-2026) | viftode4-2026 | 2026 | additions (24 ternary schedules at known ranks) | viftode4, addition-reduced ternary schedules, Perminov's issues #25–#27 and PRs #24, #28, mirrored in `schemes/known/viftode4` |
 | [105](#105-weihaoyang-2026) | weihaoyang-2026 | 2026 | additions (ZT⟨2,5,10⟩:79, ZT⟨3,3,10⟩:69) | Wei-Hao Yang, addition-reduced ternary schedules, Perminov's issue #23, [github.com/weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication/tree/codex-additions-2510-3310/schemes/known/weihaoyang) (MIT) |
 | [106](#106-kim-2026-world1-records) | kim-2026-world1-records | 2026 | algorithm (**16 Q schemes**, ℚ⟨13,14,14⟩=1537 … ℚ⟨25,26,26⟩=7947) | Yubin Kim, *World #1 Mathematical Records (December 2026)*, [github.com/ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) (MIT) |
+| [107](#107-zelaya-2026-fmm-records) | zelaya-2026-fmm-records | 2026 | algorithm (**38 schemes**, 20 Z + 18 Q, ⟨4,12,28⟩=890 … ⟨8,14,32⟩=2175) | Rio Zelaya, *Explicit Fast Matrix Multiplication Rank Records (2026)*, [github.com/riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) (CC-BY-4.0) |
 
 ---
 
@@ -1932,6 +1933,36 @@ issue #74). Against this catalog over Q at import time, 14 are below the catalog
 are listed but not yet pinned here ([93]: e.g. ⟨22,23,24⟩=6321); against those the gains are the
 author's (−92 for ⟨22,23,24⟩). Two are not records: ℚ⟨22,24,24⟩=6309 and ℚ⟨24,26,26⟩=7869 are above
 kjhq's 6294 and 7844 [100].
+
+## [107] <a name="107-zelaya-2026-fmm-records"></a>zelaya-2026-fmm-records
+
+```bibtex
+@misc{zelaya2026fmmrecords,
+  author       = {Zelaya, Rio},
+  title        = {Explicit Fast Matrix Multiplication Rank Records (2026)},
+  howpublished = {\url{https://github.com/riorio3/fmm-records-2026}},
+  year         = {2026},
+  note         = {CC-BY-4.0. Submitted to this catalog as issue \#78, index at commit 798933e}
+}
+```
+
+38 explicit non-commutative schemes, 20 over Z (integer coefficients) and 18 over Q (exact rationals),
+rectangular formats with one side of 18 to 32 and a small side of 3 to 10 (ℤ⟨4,12,28⟩=890 …
+ℤ⟨8,14,32⟩=2175). **Construction**: each is a multi-bud serendipitous product (the operator of the
+Perminov serendipitous family, [18]) of a small base of Perminov's `schemes/results/` with buds removed
+and a second factor, computed in exact rational arithmetic by the author; the index's `built_from` pins
+the base files at a Perminov commit, and its `note` gives the recipe (e.g. ⟨7,14,32⟩ = ⟨2,4,7⟩:46 with
+23 buds ⊗_S ⟨7,8,1⟩:56). The index marks every rank `claim: "new"` against the author's six-registry
+closure; `discovery: "TBD"` here: these are search results, so they follow the usual discovery rule.
+
+Channel: `UpstreamSchemeRepos.RIORIO3` → `ImportUpstreamSchemeRepos --pin-large`, read through the
+repository's `matmulcatalog-index/1` file only (sparse rank rows, column-major C, `.json.gz`). Every
+format has a side above the explicit cap (16), so all 38 are pinned stubs; mirrored on `solven-eu`'s
+fork `solven-eu/fmm-records-2026`.
+All 38 pass the exact gate (exact symbolic identity + spot-check) on import (2026-12-21) and all 38 are
+below the catalog-best over Q at that date, by 1 (⟨4,14,27⟩, ⟨4,20,21⟩, ⟨10,13,27⟩) to 53 (⟨7,14,32⟩).
+The index's `built_from` is not always complete: ⟨4,12,28⟩ omits its ⟨2,3,4⟩:20 base, and ⟨3,18,28⟩
+lists none (its `note` names ⟨3,3,4⟩:31).
 
 ## [30] solven-strassen
 

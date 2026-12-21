@@ -51,19 +51,111 @@ final class KnownSchemeKeys {
 		return d[0] + "x" + d[1] + "x" + d[2] + "-r" + rank + "-" + cls;
 	}
 
-	/** Do we hold a scheme at {@code (shape, rank)} whose class is {@code cls} or finer? */
+	/** Do we hold a scheme at {@code (shape, rank)} whose class is {@code cls} or finer, from any source? */
 	static boolean covers(Set<String> keys, int n, int m, int p, int rank, String cls) {
 		return keys.contains(key(n, m, p, rank, cls));
 	}
 
+	/**
+	 * Does {@code source} itself hold a scheme at {@code (shape, rank)} whose class is {@code cls} or
+	 * finer? The per-source duplicate rule of {@link ImportUpstreamSchemeRepos} (2026-12-21): another
+	 * author's scheme at the same key is a different scheme, not a duplicate.
+	 */
+	static boolean coversFrom(Set<String> keys, int n, int m, int p, int rank, String cls, String source) {
+		return source != null && keys.contains(sourced(key(n, m, p, rank, cls), source));
+	}
+
+	/** {@code key@source}: the per-source form of a key (never equal to a bare key). */
+	static String sourced(String key, String source) {
+		return key + "@" + source;
+	}
+
 	/** Record a scheme of class {@code cls}: it also stands for every coarser class. */
 	static void add(Set<String> keys, int n, int m, int p, int rank, String cls) {
-		keys.add(key(n, m, p, rank, Q));
-		if (Z.equals(cls) || ZT.equals(cls)) {
-			keys.add(key(n, m, p, rank, Z));
+		add(keys, n, m, p, rank, cls, null);
+	}
+
+	/** {@link #add} and, when {@code source} is known, the per-source keys of {@link #coversFrom}. */
+	static void add(Set<String> keys, int n, int m, int p, int rank, String cls, String source) {
+		List<String> ladder = ZT.equals(cls) ? List.of(Q, Z, ZT) : Z.equals(cls) ? List.of(Q, Z) : List.of(Q);
+		for (String c : ladder) {
+			String k = key(n, m, p, rank, c);
+			keys.add(k);
+			if (source != null) keys.add(sourced(k, source));
 		}
-		if (ZT.equals(cls)) {
-			keys.add(key(n, m, p, rank, ZT));
+	}
+
+	/** {@code "{n}x{m}x{p}-r{rank}"} in the given orientation: where {@link Held#files} files a scheme. */
+	static String orientedKey(int n, int m, int p, int rank) {
+		return n + "x" + m + "x" + p + "-r" + rank;
+	}
+
+	/**
+	 * What {@code known/} holds: the keys ({@link #covers} / {@link #coversFrom}) and, per oriented
+	 * {@code (shape, rank)}, the files — so a downloaded scheme can be compared by content with the
+	 * few files at its key ({@link #sameContent}), never with the whole catalog.
+	 */
+	record Held(Set<String> keys, java.util.Map<String, List<Path>> files) {
+		static Held empty() {
+			return new Held(ConcurrentHashMap.newKeySet(), new ConcurrentHashMap<>());
+		}
+
+		void add(Path file, int n, int m, int p, int rank, String cls, String source) {
+			KnownSchemeKeys.add(keys, n, m, p, rank, cls, source);
+			if (file != null) {
+				files.computeIfAbsent(orientedKey(n, m, p, rank), k -> java.util.Collections.synchronizedList(
+						new java.util.ArrayList<>())).add(file);
+			}
+		}
+	}
+
+	/** {@link #scan} with the per-file index of {@link Held}. */
+	static Held scanHeld(Path known) throws IOException {
+		Held held = Held.empty();
+		if (!Files.isDirectory(known)) {
+			return held;
+		}
+		List<Path> files;
+		try (Stream<Path> w = Files.walk(known)) {
+			files = w.filter(f -> f.getFileName().toString().endsWith(".json")).toList();
+		}
+		files.parallelStream().forEach(f -> {
+			try {
+				addFile(held, f);
+			} catch (Exception e) {
+				log.debug("KnownSchemeKeys: skipping {}: {}", f.getFileName(), e.toString());
+			}
+		});
+		return held;
+	}
+
+	/**
+	 * The held file whose matrices are exactly {@code alg}'s (same content hash, same orientation), or
+	 * null. A stub is compared through its stamped {@code hash}; an explicit file is read.
+	 * {@code hashes} caches the hash of every file read (one catalog file is hashed once per run).
+	 */
+	static Path sameContent(Held held, eu.solven.matmul.NonCubicBilinearAlgorithm alg,
+			java.util.Map<Path, String> hashes) {
+		List<Path> at = held.files().get(orientedKey(alg.n, alg.m, alg.p, alg.r));
+		if (at == null) return null;
+		String want = SchemeIO.contentHash(alg);
+		for (Path f : List.copyOf(at)) {
+			String h = hashes.computeIfAbsent(f, KnownSchemeKeys::hashOf);
+			if (want.equals(h)) return f;
+		}
+		return null;
+	}
+
+	private static String hashOf(Path f) {
+		try {
+			JsonNode root = SchemeIO.parseJson(f.toFile());
+			String stamped = SchemeIO.readHash(root);
+			if (stamped != null) return stamped;
+			if (SchemeIO.isStub(root) || root.path("complex").asBoolean(false)) return "";
+			return SchemeIO.contentHash(SchemeIO.readBilinear(f.toFile()));
+		} catch (Exception e) {
+			log.debug("KnownSchemeKeys.sameContent: cannot hash {}: {}", f.getFileName(), e.toString());
+			return "";
 		}
 	}
 
@@ -85,9 +177,10 @@ final class KnownSchemeKeys {
 		try (Stream<Path> w = Files.walk(known)) {
 			files = w.filter(f -> f.getFileName().toString().endsWith(".json")).toList();
 		}
+		Held held = new Held(keys, new ConcurrentHashMap<>());
 		files.parallelStream().forEach(f -> {
 			try {
-				addFile(keys, f);
+				addFile(held, f);
 			} catch (Exception e) {
 				log.debug("KnownSchemeKeys: skipping {}: {}", f.getFileName(), e.toString());
 			}
@@ -130,7 +223,7 @@ final class KnownSchemeKeys {
 		return out;
 	}
 
-	private static void addFile(Set<String> keys, Path f) throws IOException {
+	private static void addFile(Held held, Path f) throws IOException {
 		JsonNode root = SchemeIO.parseJson(f.toFile());
 		JsonNode dims = root.get("n");
 		JsonNode rank = root.get("m");
@@ -148,7 +241,9 @@ final class KnownSchemeKeys {
 		if (fields.contains(Z)) {
 			cls = isTernary(root) ? ZT : Z;
 		}
-		add(keys, dims.get(0).asInt(), dims.get(1).asInt(), dims.get(2).asInt(), rank.asInt(), cls);
+		JsonNode source = root.get("source");
+		held.add(f, dims.get(0).asInt(), dims.get(1).asInt(), dims.get(2).asInt(), rank.asInt(), cls,
+				source == null || source.isNull() ? null : source.asString());
 	}
 
 	/** Stored {@code zt} flag when stamped, else the coefficients (explicit schemes only). */

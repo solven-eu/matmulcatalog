@@ -7,8 +7,8 @@ name: Sync reference catalogs (FMM + Perminov + upstream scheme repos + LITA)
 # and imports the new scheme files (factor matrices) of the upstream repos that
 # publish them in a format we read directly:
 #   * dronperminov/FastMatrixMultiplication  schemes/results/*   (ImportPerminovSchemes)
-#   * every repo of UpstreamSchemeRepos — MerlijnW70/fmm-schemes, matyasstoch/cloudroom-math
-#                                                                (ImportUpstreamSchemeRepos)
+#   * every repo of references/catalogs/upstream-repositories.json (the registry; listed in
+#     references/WIRED_REPOSITORIES.md)                          (ImportUpstreamSchemeRepos)
 #   * khoruzhii/lita                         schemes/*.npz       (ImportKhoruzhiiLita --download)
 #
 # These drive the 3-catalog comparison + `solven_discovery` flag in
@@ -86,7 +86,7 @@ jobs:
             -Dexec.args="--max-dim=32" \
             || echo "Perminov scheme import failed (GitHub API / rate-limit); keeping existing schemes"
 
-      # Third-party scheme repositories (UpstreamSchemeRepos: Witteveen's dataset, the
+      # Third-party scheme repositories (references/catalogs/upstream-repositories.json: Witteveen's dataset, the
       # Cloudroom Math campaign, …) are cited by FMM-Lille and mirrored by Perminov under
       # schemes/known/<sub>/ — subtrees the step above does not list (it only pulls
       # Perminov's own schemes/results/*). Witteveen's release 1.0 (new best over every ring

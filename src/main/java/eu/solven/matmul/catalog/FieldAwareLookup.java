@@ -990,8 +990,15 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// skipped (the catalog still contains the scheme as a derivable
 			// artifact; on-demand materialisation lands in a follow-up).
 			tools.jackson.databind.JsonNode root = SchemeIO.parseJson(f);
-			if (SchemeIO.isStub(root)) return null;
-			alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			if (SchemeIO.isStub(root)) {
+				// A pinned upstream scheme IS explicit content, only stored elsewhere: decode it, so
+				// turning a copy into a pin never silently drops it from find()/findWithSource (the
+				// sub-block resolver of every search). Other stubs stay skipped (lineage replays).
+				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
+				if (alg == null) return null;
+			} else {
+				alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			}
 		} catch (Exception e) {
 			return null;  // sentinel — broken file
 		}
