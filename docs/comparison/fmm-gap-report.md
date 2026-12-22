@@ -3,36 +3,22 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 846** (import/derive targets)
-- we tie or beat FMM: 4580
+- **FMM strictly better than us: 824** (import/derive targets)
+- we tie or beat FMM: 4602
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 846 FMM-better gaps by FMM provenance
-- with a published REFERENCE (real import/cite targets): **19**
-- NO reference = FMM-derived composition (re-derivable by us): **827**
+### split of the 824 FMM-better gaps by FMM provenance
+- with a published REFERENCE (real import/cite targets): **5**
+- NO reference = FMM-derived composition (re-derivable by us): **819**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
 | shape | FMM | ours | gap | reference |
 | --- | ---: | ---: | ---: | --- |
-| ⟨9,17,17⟩ | 1542 | 1570 | 28 | Sidebottom:2026aa |
 | ⟨9,16,17⟩ | 1491 | 1510 | 19 | Sidebottom:2026aa |
-| ⟨12,13,17⟩ | 1617 | 1636 | 19 | Sidebottom:2026aa |
-| ⟨11,12,17⟩ | 1369 | 1385 | 16 | Sidebottom:2026aa |
-| ⟨13,16,17⟩ | 2148 | 2164 | 16 | Sidebottom:2026aa |
-| ⟨8,11,17⟩ | 961 | 976 | 15 | Sidebottom:2026aa |
 | ⟨2,13,13⟩ | 245 | 258 | 13 | Orly:2026aa |
-| ⟨6,14,17⟩ | 914 | 926 | 12 | Sidebottom:2026aa |
-| ⟨8,12,17⟩ | 1024 | 1035 | 11 | Sidebottom:2026aa |
-| ⟨6,11,17⟩ | 717 | 727 | 10 | Sidebottom:2026aa |
-| ⟨6,13,17⟩ | 850 | 860 | 10 | Sidebottom:2026aa |
-| ⟨6,16,17⟩ | 1041 | 1048 | 7 | Sidebottom:2026aa |
-| ⟨7,14,17⟩ | 1094 | 1100 | 6 | Sidebottom:2026aa |
-| ⟨6,10,17⟩ | 653 | 658 | 5 | Sidebottom:2026aa |
-| ⟨7,10,17⟩ | 788 | 792 | 4 | Sidebottom:2026aa |
 | ⟨4,14,17⟩ | 642 | 645 | 3 | Sidebottom:2026aa |
-| ⟨8,10,17⟩ | 880 | 882 | 2 | Sidebottom:2026aa |
 | ⟨12,17,17⟩ | 2057 | 2058 | 1 | Sidebottom:2026aa |
 | ⟨13,14,15⟩ | 1643 | 1644 | 1 | Sidebottom:2026aa |
 
@@ -71,7 +57,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,32,32⟩ | 1464 | 1521 | 57 |
 | ⟨2,25,32⟩ | 1160 | 1216 | 56 |
 | ⟨2,31,32⟩ | 1444 | 1500 | 56 |
-| ⟨27,29,30⟩ | 11731 | 11787 | 56 |
 | ⟨2,26,32⟩ | 1204 | 1258 | 54 |
 | ⟨2,28,28⟩ | 1120 | 1174 | 54 |
 | ⟨15,17,32⟩ | 4668 | 4722 | 54 |
@@ -92,7 +77,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨16,17,23⟩ | 3594 | 3644 | 50 |
 | ⟨23,26,29⟩ | 9232 | 9282 | 50 |
 | ⟨24,26,30⟩ | 9565 | 9615 | 50 |
-| ⟨25,27,28⟩ | 9673 | 9723 | 50 |
 | ⟨21,26,31⟩ | 9094 | 9143 | 49 |
 | ⟨25,28,30⟩ | 10740 | 10789 | 49 |
 | ⟨26,26,28⟩ | 9018 | 9067 | 49 |
@@ -383,7 +367,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨24,25,30⟩ | 9220 | 9232 | 12 |
 | ⟨24,25,32⟩ | 9904 | 9916 | 12 |
 | ⟨24,28,30⟩ | 10306 | 10318 | 12 |
-| ⟨24,29,29⟩ | 10564 | 10576 | 12 |
 | ⟨24,29,30⟩ | 10812 | 10824 | 12 |
 | ⟨24,29,31⟩ | 11340 | 11352 | 12 |
 | ⟨24,29,32⟩ | 11592 | 11604 | 12 |
@@ -706,7 +689,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,14,31⟩ | 967 | 969 | 2 |
 | ⟨3,16,18⟩ | 640 | 642 | 2 |
 | ⟨3,16,19⟩ | 675 | 677 | 2 |
-| ⟨3,16,28⟩ | 995 | 997 | 2 |
 | ⟨3,16,29⟩ | 1030 | 1032 | 2 |
 | ⟨3,17,17⟩ | 645 | 647 | 2 |
 | ⟨3,17,19⟩ | 720 | 722 | 2 |
@@ -714,7 +696,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,17,24⟩ | 908 | 910 | 2 |
 | ⟨3,17,25⟩ | 946 | 948 | 2 |
 | ⟨3,18,19⟩ | 760 | 762 | 2 |
-| ⟨3,18,22⟩ | 880 | 882 | 2 |
 | ⟨3,18,31⟩ | 1240 | 1242 | 2 |
 | ⟨3,19,22⟩ | 929 | 931 | 2 |
 | ⟨3,19,27⟩ | 1141 | 1143 | 2 |
@@ -815,7 +796,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,13,31⟩ | 897 | 898 | 1 |
 | ⟨3,14,22⟩ | 686 | 687 | 1 |
 | ⟨3,14,23⟩ | 718 | 719 | 1 |
-| ⟨3,16,24⟩ | 854 | 855 | 1 |
 | ⟨3,16,27⟩ | 960 | 961 | 1 |
 | ⟨3,17,20⟩ | 758 | 759 | 1 |
 | ⟨3,17,22⟩ | 833 | 834 | 1 |
@@ -823,7 +803,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,17,29⟩ | 1099 | 1100 | 1 |
 | ⟨3,17,31⟩ | 1174 | 1175 | 1 |
 | ⟨3,17,32⟩ | 1210 | 1211 | 1 |
-| ⟨3,18,25⟩ | 1000 | 1001 | 1 |
+| ⟨3,18,22⟩ | 880 | 881 | 1 |
 | ⟨3,19,19⟩ | 804 | 805 | 1 |
 | ⟨3,19,21⟩ | 888 | 889 | 1 |
 | ⟨3,19,26⟩ | 1098 | 1099 | 1 |
@@ -831,7 +811,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,26,26⟩ | 1497 | 1498 | 1 |
 | ⟨4,10,18⟩ | 497 | 498 | 1 |
 | ⟨4,13,25⟩ | 879 | 880 | 1 |
-| ⟨4,13,29⟩ | 1017 | 1018 | 1 |
 | ⟨5,9,26⟩ | 791 | 792 | 1 |
 | ⟨5,9,32⟩ | 971 | 972 | 1 |
 | ⟨5,10,31⟩ | 1057 | 1058 | 1 |
@@ -849,7 +828,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨9,22,26⟩ | 3030 | 3031 | 1 |
 | ⟨9,23,24⟩ | 2840 | 2841 | 1 |
 | ⟨9,23,31⟩ | 3764 | 3765 | 1 |
-| ⟨9,23,32⟩ | 3869 | 3870 | 1 |
 | ⟨9,24,32⟩ | 3920 | 3921 | 1 |
 | ⟨9,26,29⟩ | 3965 | 3966 | 1 |
 | ⟨10,26,30⟩ | 4574 | 4575 | 1 |
