@@ -1,0 +1,120 @@
+package eu.solven.matmul.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+
+import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.Rational;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * The exact-rational storage (issue #73) must not move any content hash: hashes are the identity
+ * of a scheme (filenames, {@code shape@hash} pins, lineages). Every explicit catalog file is read
+ * and re-hashed; the result must equal the {@code hash} the old {@code double} code stamped.
+ */
+public class TestContentHashExact {
+
+	@Test
+	public void every_explicit_catalog_file_keeps_its_stamped_hash() throws Exception {
+		Path root = Path.of("src/main/resources/catalog/schemes");
+		List<String> moved = new ArrayList<>();
+		int checked = 0;
+		java.util.Map<String, Integer> skip = new java.util.TreeMap<>();
+		java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+		try (Stream<Path> s = Files.walk(root)) {
+			for (Path p : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".json"))::iterator) {
+				JsonNode r = SchemeIO.parseJson(p.toFile());
+				String stamped = SchemeIO.readHash(r);
+				if (SchemeIO.isStub(r)) { skip.merge("stub", 1, Integer::sum); continue; }
+				String ref = stamped;
+				String refKind = "stamped";
+				if (ref == null) {
+					java.util.regex.Matcher mt = java.util.regex.Pattern.compile("-([0-9a-f]{7})\\.json$").matcher(p.getFileName().toString());
+					if (mt.find()) { ref = mt.group(1); refKind = "filename"; }
+				}
+				if (SchemeIO.isComplex(r)) { skip.merge("complex", 1, Integer::sum); continue; }
+				if (SchemeIO.isNonBilinear(r)) { skip.merge("non-bilinear", 1, Integer::sum); continue; }
+				NonCubicBilinearAlgorithm a;
+				try {
+					a = SchemeIO.read(r);
+				} catch (Exception e) {
+					skip.merge("unreadable " + e.getClass().getSimpleName(), 1, Integer::sum);
+					continue; // unreadable formats are other tests' business
+				}
+				if (ref == null) { ref = SchemeIO.legacyDoubleContentHash(a); refKind = "legacy-double"; }
+				checked++;
+				kinds.merge(refKind, 1, Integer::sum);
+				String now = SchemeIO.contentHash(a);
+				if (!now.startsWith(ref)) moved.add(refKind + " " + p.getFileName() + " " + ref.substring(0, 7) + " -> " + now.substring(0, 7));
+			}
+		}
+		System.out.println("checked " + checked + " explicit files, moved " + moved.size() + ", skipped " + skip + ", references " + kinds);
+		moved.stream().limit(40).forEach(System.out::println);
+		assertThat(checked).isGreaterThan(1000);
+		assertThat(moved).isEmpty();
+	}
+
+	/**
+	 * Stubs get their hash from a replay, which still composes in {@code double} (stage 2 makes it
+	 * exact) and goes through {@link Rational#ofDouble}. Invariant: rebuilding a replayed scheme from
+	 * its {@code double} views gives the same exact values, hence the same hash. (A stub's STAMPED
+	 * hash is not the reference here: on 2026-12-22, 22 of 300 sampled stubs carried a stale stamped
+	 * hash under the old code and the new one alike — a catalog issue of its own.)
+	 */
+	@Test
+	public void replayed_stubs_round_trip_through_double_views() throws Exception {
+		Path root = Path.of("src/main/resources/catalog/schemes");
+		List<Path> stubs = new ArrayList<>();
+		try (Stream<Path> s = Files.walk(root)) {
+			for (Path p : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".json"))::iterator) {
+				JsonNode r = SchemeIO.parseJson(p.toFile());
+				JsonNode n = r.get("n");
+				if (!SchemeIO.isStub(r) || SchemeIO.readHash(r) == null || n == null || !n.isArray()) continue;
+				if (n.get(0).asInt() * n.get(1).asInt() * n.get(2).asInt() > 2_000) continue;
+				stubs.add(p);
+			}
+		}
+		java.util.Collections.sort(stubs);
+		java.util.Collections.shuffle(stubs, new java.util.Random(73));
+		eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.search.LineageReplayer
+				.withDefaultPool(new FieldAwareLookup("Q"));
+		List<String> moved = new ArrayList<>();
+		int checked = 0;
+		for (Path p : stubs.subList(0, Math.min(300, stubs.size()))) {
+			NonCubicBilinearAlgorithm a = replayer.replayFromFile(p.toFile());
+			String now = SchemeIO.contentHash(a);
+			@SuppressWarnings("deprecation")
+			NonCubicBilinearAlgorithm again = new NonCubicBilinearAlgorithm(a.n, a.m, a.p, a.denseU(), a.denseV(), a.denseW());
+			String back = SchemeIO.contentHash(again);
+			checked++;
+			if (!now.equals(back)) moved.add(p.getFileName() + " " + now.substring(0, 7) + " -> " + back.substring(0, 7));
+		}
+		System.out.println("replayed " + checked + " stubs, moved " + moved.size());
+		moved.forEach(System.out::println);
+		assertThat(checked).isGreaterThan(100);
+		assertThat(moved).isEmpty();
+	}
+
+	@Test
+	public void tokens_match_the_legacy_double_tokens() {
+		assertThat(Rational.ofDouble(-0.3333333333333333).toString()).isEqualTo("-1/3");
+		assertThat(Rational.ofDouble(0.5).hashToken()).isEqualTo("1/2");
+		double numeric = -0.2407112438963912;
+		assertThat(Rational.ofDouble(numeric).hashToken()).isEqualTo(Double.toString(numeric));
+		assertThat(Rational.ofDouble(numeric).doubleValue()).isEqualTo(numeric);
+		// beyond the 10⁶ cap but identified by its double (He's denominators): recovered exactly,
+		// hashed as before
+		Rational he = Rational.ofDouble(25.0 / 1_075_648);
+		assertThat(he).isEqualTo(Rational.of(25, 1_075_648));
+		assertThat(Rational.of(25, 1_075_648).hashToken()).isEqualTo(Double.toString(25.0 / 1_075_648));
+		Rational huge = Rational.parse("1/1992140206517810423693653943727836345510943827562963530651011033139611901925304899");
+		assertThat(huge.hashToken()).isEqualTo(huge.toString());
+	}
+}

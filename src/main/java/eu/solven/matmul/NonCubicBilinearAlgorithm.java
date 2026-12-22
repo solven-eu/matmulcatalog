@@ -149,6 +149,20 @@ public class NonCubicBilinearAlgorithm {
 	}
 
 	/**
+	 * Build from dense grids of EXACT coefficients ({@code null} = 0) — the readers' path, so a
+	 * fraction never passes through a {@code double} (issue #73).
+	 */
+	public static NonCubicBilinearAlgorithm fromExactDense(int n, int m, int p, Rational[][] U, Rational[][] V,
+			Rational[][] W) {
+		if (U.length != n * m || V.length != m * p || W.length != n * p) {
+			throw new IllegalArgumentException("factor row counts do not match ⟨" + n + "," + m + "," + p + "⟩");
+		}
+		int rank = U.length == 0 ? 0 : U[0].length;
+		return new NonCubicBilinearAlgorithm(n, m, p, SparseFactorMatrix.fromExactDense(U, rank),
+				SparseFactorMatrix.fromExactDense(V, rank), SparseFactorMatrix.fromExactDense(W, rank));
+	}
+
+	/**
 	 * The elementary "naive" scheme for ⟨n,m,p⟩: one product per (i,j,l) triple,
 	 * rank n·m·p, every factor column a single {@code 1}. Built directly as sparse
 	 * factor matrices — NO dense {@code double[][]} round-trip (a width-1 block like

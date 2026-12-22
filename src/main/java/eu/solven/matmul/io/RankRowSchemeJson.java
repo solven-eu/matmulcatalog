@@ -3,6 +3,7 @@ package eu.solven.matmul.io;
 import java.io.IOException;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.Rational;
 import eu.solven.matmul.verifiers.Verifier;
 
 import tools.jackson.databind.JsonNode;
@@ -62,19 +63,19 @@ public final class RankRowSchemeJson {
 			throw new IOException("rank-row scheme: scale " + scale + " is not supported (only 1)");
 		}
 		int n = nArr.get(0).asInt(), m = nArr.get(1).asInt(), p = nArr.get(2).asInt();
-		double[][] u = rows(root, "u", rank, n * m);
-		double[][] v = rows(root, "v", rank, m * p);
-		double[][] wRaw = rows(root, "w", rank, n * p);
-		NonCubicBilinearAlgorithm rowMajor = new NonCubicBilinearAlgorithm(n, m, p, u, v, wRaw);
+		Rational[][] u = rows(root, "u", rank, n * m);
+		Rational[][] v = rows(root, "v", rank, m * p);
+		Rational[][] wRaw = rows(root, "w", rank, n * p);
+		NonCubicBilinearAlgorithm rowMajor = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, wRaw);
 		if (Verifier.passesRandomMatmulSpotCheck(rowMajor)) return rowMajor;
 		// Perminov's flatten: position j·n + i holds the coefficient of C[i][j].
-		double[][] w = new double[n * p][];
+		Rational[][] w = new Rational[n * p][];
 		for (int i = 0; i < n; i++) {
 			for (int j = 0; j < p; j++) {
 				w[i * p + j] = wRaw[j * n + i];
 			}
 		}
-		NonCubicBilinearAlgorithm transposed = new NonCubicBilinearAlgorithm(n, m, p, u, v, w);
+		NonCubicBilinearAlgorithm transposed = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, w);
 		if (Verifier.passesRandomMatmulSpotCheck(transposed)) return transposed;
 		throw new IOException("rank-row scheme <" + n + "," + m + "," + p + ":" + rank + ">: computes the matrix product"
 				+ " under neither output index convention (i*p+j, j*n+i) - not a scheme we can read");
@@ -98,14 +99,14 @@ public final class RankRowSchemeJson {
 		return f != null ? f : root.get(key + "_sparse");
 	}
 
-	/** {@code dim × rank} dense factor from {@code rank} sparse rows. */
-	private static double[][] rows(JsonNode root, String key, int rank, int dim) throws IOException {
+	/** {@code dim × rank} dense factor of EXACT values ({@code null} = 0) from {@code rank} sparse rows. */
+	private static Rational[][] rows(JsonNode root, String key, int rank, int dim) throws IOException {
 		JsonNode f = factor(root, key);
 		if (f == null || !f.isArray() || f.size() != rank) {
 			throw new IOException("rank-row scheme: factor '" + key + "' must be a list of " + rank + " rows, got "
 					+ (f == null ? "nothing" : f.isArray() ? f.size() + " rows" : f.getNodeType().toString()));
 		}
-		double[][] out = new double[dim][rank];
+		Rational[][] out = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
 			for (JsonNode e : f.get(k)) {
 				JsonNode idx, val;
@@ -126,24 +127,26 @@ public final class RankRowSchemeJson {
 				if (i < 0 || i >= dim) {
 					throw new IOException("rank-row scheme: " + key + " row " + k + ": index " + i + " outside [0, " + dim + ")");
 				}
-				out[i][k] += coefficient(val);
+				Rational q = coefficient(val);
+				out[i][k] = out[i][k] == null ? q : out[i][k].add(q);
 			}
 		}
 		return out;
 	}
 
-	/** A JSON number, or a string integer / fraction ({@code "-5/6"}). Anything else is refused. */
-	static double coefficient(JsonNode v) throws IOException {
-		if (v.isNumber()) return v.asDouble();
-		if (v.isString()) {
-			String t = v.asString().trim();
-			try {
-				int slash = t.indexOf('/');
-				return slash < 0 ? Double.parseDouble(t)
-						: Double.parseDouble(t.substring(0, slash)) / Double.parseDouble(t.substring(slash + 1));
-			} catch (NumberFormatException e) {
-				throw new IOException("rank-row scheme: unreadable coefficient " + v);
-			}
+	/**
+	 * A JSON number, or a string integer / fraction ({@code "-5/6"}), read EXACTLY: an integer of
+	 * any size stays exact (issue #71: MetaFlip's ⟨2,22,29⟩:899 holds a 41-digit integer that a
+	 * {@code double} alters), a fraction is kept as a fraction. A JSON floating-point literal is
+	 * read with {@link Rational#ofDouble}'s historical semantics. Anything else is refused.
+	 */
+	static Rational coefficient(JsonNode v) throws IOException {
+		try {
+			if (v.isIntegralNumber()) return new Rational(v.bigIntegerValue(), java.math.BigInteger.ONE);
+			if (v.isNumber()) return Rational.ofDouble(v.asDouble());
+			if (v.isString()) return Rational.parse(v.asString());
+		} catch (NumberFormatException | ArithmeticException e) {
+			throw new IOException("rank-row scheme: unreadable coefficient " + v);
 		}
 		throw new IOException("rank-row scheme: unreadable coefficient " + v);
 	}

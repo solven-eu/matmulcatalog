@@ -18,6 +18,7 @@ import eu.solven.matmul.BilinearAlgorithm;
 import eu.solven.matmul.ComplexNonCubicBilinearAlgorithm;
 import eu.solven.matmul.NonBilinearAlgorithm;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.Rational;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -1101,6 +1102,22 @@ public final class SchemeIO {
 		return dst;
 	}
 
+	/** One {@code (position, coefficient)} entry of a sparse row. */
+	private record SparseEntry(int pos, Rational val) {}
+
+	/**
+	 * A coefficient read EXACTLY: integers and fraction strings ({@code "1/3"}, any size: issue #73)
+	 * as they are; a JSON floating-point literal with the historical {@link Rational#ofDouble}
+	 * semantics (a truncated {@code 0.3333333333333333} is ⅓, a numerical coefficient keeps its
+	 * binary value), so content hashes do not move.
+	 */
+	private static Rational parseExact(JsonNode node) {
+		if (node.isIntegralNumber()) return new Rational(node.bigIntegerValue(), java.math.BigInteger.ONE);
+		if (node.isNumber()) return Rational.ofDouble(node.asDouble());
+		if (node.isTextual()) return Rational.parse(node.asText());
+		throw new IllegalArgumentException("unexpected JsonNode coefficient: " + node);
+	}
+
 	private static NonCubicBilinearAlgorithm fromJson(JsonNode root) throws IOException {
 		JsonNode nArr = expectArray(root, "n");
 		if (nArr.size() != 3) {
@@ -1113,20 +1130,20 @@ public final class SchemeIO {
 
 		int dimU = n1 * n2, dimV = n2 * n3, dimW = n1 * n3;
 		// dronperminov stores rank-rows × dim-cols; we transpose into dim-rows × rank-cols.
-		double[][] U = readTransposed(expectArray(root, "u"), rank, dimU);
-		double[][] V = readTransposed(expectArray(root, "v"), rank, dimV);
+		Rational[][] U = readTransposed(expectArray(root, "u"), rank, dimU);
+		Rational[][] V = readTransposed(expectArray(root, "v"), rank, dimV);
 		// W uses col-major C-flatten in their format → re-index to our row-major.
-		double[][] W = readWColMajor(expectArray(root, "w"), rank, n1, n3);
+		Rational[][] W = readWColMajor(expectArray(root, "w"), rank, n1, n3);
 
-		return new NonCubicBilinearAlgorithm(n1, n2, n3, U, V, W);
+		return NonCubicBilinearAlgorithm.fromExactDense(n1, n2, n3, U, V, W);
 	}
 
-	private static double[][] readTransposed(JsonNode rows, int expectedRows, int expectedCols)
+	private static Rational[][] readTransposed(JsonNode rows, int expectedRows, int expectedCols)
 			throws IOException {
 		if (rows.size() != expectedRows) {
 			throw new IOException("expected " + expectedRows + " rows, got " + rows.size());
 		}
-		double[][] dst = new double[expectedCols][expectedRows];
+		Rational[][] dst = new Rational[expectedCols][expectedRows];
 		for (int k = 0; k < expectedRows; k++) {
 			JsonNode row = rows.get(k);
 			if (row.size() != expectedCols) {
@@ -1134,7 +1151,7 @@ public final class SchemeIO {
 						+ " cols, expected " + expectedCols);
 			}
 			for (int j = 0; j < expectedCols; j++) {
-				dst[j][k] = parseCoef(row.get(j));
+				dst[j][k] = parseExact(row.get(j));
 			}
 		}
 		return dst;
@@ -1169,12 +1186,12 @@ public final class SchemeIO {
 		int rank = expectField(root, "m").asInt();
 
 		int dimU = n1 * n2, dimV = n2 * n3, dimW = n1 * n3;
-		double[][] U = readSparseFactorAny(expectField(root, "u_sparse"), rank, dimU);
-		double[][] V = readSparseFactorAny(expectField(root, "v_sparse"), rank, dimV);
+		Rational[][] U = readSparseFactorAny(expectField(root, "u_sparse"), rank, dimU);
+		Rational[][] V = readSparseFactorAny(expectField(root, "v_sparse"), rank, dimV);
 		// W: convert dronperminov col-major positions to our row-major.
-		double[][] W = readSparseFactorWAny(expectField(root, "w_sparse"), rank, n1, n3);
+		Rational[][] W = readSparseFactorWAny(expectField(root, "w_sparse"), rank, n1, n3);
 
-		return new NonCubicBilinearAlgorithm(n1, n2, n3, U, V, W);
+		return NonCubicBilinearAlgorithm.fromExactDense(n1, n2, n3, U, V, W);
 	}
 
 	/**
@@ -1183,7 +1200,7 @@ public final class SchemeIO {
 	 * parallel {@code i} (indices) and {@code c} (coefficients) arrays.
 	 * See class header for format details.
 	 */
-	private static double[][] readSparseFactorAny(JsonNode node, int rank, int dim) throws IOException {
+	private static Rational[][] readSparseFactorAny(JsonNode node, int rank, int dim) throws IOException {
 		if (node.isArray()) {
 			return readSparseObjectFactor(node, rank, dim);
 		}
@@ -1194,7 +1211,7 @@ public final class SchemeIO {
 				+ node.getNodeType());
 	}
 
-	private static double[][] readSparseFactorWAny(JsonNode node, int rank, int n1, int n3) throws IOException {
+	private static Rational[][] readSparseFactorWAny(JsonNode node, int rank, int n1, int n3) throws IOException {
 		if (node.isArray()) {
 			return readSparseObjectFactorW(node, rank, n1, n3);
 		}
@@ -1213,11 +1230,11 @@ public final class SchemeIO {
 	 * gate refused seven valid schemes with "did not pass the gate". Anything else is refused
 	 * loudly: a layout we do not understand must never parse as a scheme of zeros.
 	 */
-	private static java.util.List<double[]> sparseRowEntries(JsonNode row, int k) throws IOException {
-		java.util.List<double[]> out = new java.util.ArrayList<>();
+	private static java.util.List<SparseEntry> sparseRowEntries(JsonNode row, int k) throws IOException {
+		java.util.List<SparseEntry> out = new java.util.ArrayList<>();
 		if (row.isObject()) {
 			for (var e : row.properties()) {
-				out.add(new double[] { Integer.parseInt(e.getKey()), parseCoef(e.getValue()) });
+				out.add(new SparseEntry(Integer.parseInt(e.getKey()), parseExact(e.getValue())));
 			}
 			return out;
 		}
@@ -1226,7 +1243,7 @@ public final class SchemeIO {
 				if (!pair.isArray() || pair.size() != 2 || !pair.get(0).isIntegralNumber()) {
 					throw new IOException("sparse row " + k + ": expected [position, coefficient] pairs, got " + pair);
 				}
-				out.add(new double[] { pair.get(0).asInt(), parseCoef(pair.get(1)) });
+				out.add(new SparseEntry(pair.get(0).asInt(), parseExact(pair.get(1))));
 			}
 			return out;
 		}
@@ -1234,33 +1251,33 @@ public final class SchemeIO {
 				+ row.getNodeType());
 	}
 
-	private static double[][] readSparseObjectFactor(JsonNode rows, int rank, int dim)
+	private static Rational[][] readSparseObjectFactor(JsonNode rows, int rank, int dim)
 			throws IOException {
 		if (rows.size() != rank) {
 			throw new IOException("expected " + rank + " sparse rows, got " + rows.size());
 		}
-		double[][] dst = new double[dim][rank];
+		Rational[][] dst = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
-			for (double[] pv : sparseRowEntries(rows.get(k), k)) {
-				dst[(int) pv[0]][k] = pv[1];
+			for (SparseEntry pv : sparseRowEntries(rows.get(k), k)) {
+				dst[pv.pos()][k] = pv.val();
 			}
 		}
 		return dst;
 	}
 
-	private static double[][] readSparseObjectFactorW(JsonNode rows, int rank, int n1, int n3)
+	private static Rational[][] readSparseObjectFactorW(JsonNode rows, int rank, int n1, int n3)
 			throws IOException {
 		int dim = n1 * n3;
 		if (rows.size() != rank) {
 			throw new IOException("expected " + rank + " w_sparse rows, got " + rows.size());
 		}
-		double[][] dst = new double[dim][rank];
+		Rational[][] dst = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
-			for (double[] pv : sparseRowEntries(rows.get(k), k)) {
-				int pDron = (int) pv[0];
+			for (SparseEntry pv : sparseRowEntries(rows.get(k), k)) {
+				int pDron = pv.pos();
 				int i = pDron % n1;
 				int j = pDron / n1;
-				dst[i * n3 + j][k] = pv[1];
+				dst[i * n3 + j][k] = pv.val();
 			}
 		}
 		return dst;
@@ -1279,8 +1296,8 @@ public final class SchemeIO {
 	 * Jackson's insertion order — we look up each {@code "k"} explicitly so any
 	 * key reordering by upstream tooling stays correct.
 	 */
-	private static double[][] readSparseRowMapFactor(JsonNode obj, int rank, int dim) throws IOException {
-		double[][] dst = new double[dim][rank];
+	private static Rational[][] readSparseRowMapFactor(JsonNode obj, int rank, int dim) throws IOException {
+		Rational[][] dst = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
 			JsonNode row = obj.get(Integer.toString(k));
 			if (row == null) {
@@ -1294,15 +1311,15 @@ public final class SchemeIO {
 			}
 			for (int t = 0; t < iArr.size(); t++) {
 				int pos = iArr.get(t).asInt();
-				dst[pos][k] = parseCoef(cArr.get(t));
+				dst[pos][k] = parseExact(cArr.get(t));
 			}
 		}
 		return dst;
 	}
 
-	private static double[][] readSparseRowMapFactorW(JsonNode obj, int rank, int n1, int n3) throws IOException {
+	private static Rational[][] readSparseRowMapFactorW(JsonNode obj, int rank, int n1, int n3) throws IOException {
 		int dim = n1 * n3;
-		double[][] dst = new double[dim][rank];
+		Rational[][] dst = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
 			JsonNode row = obj.get(Integer.toString(k));
 			if (row == null) {
@@ -1319,7 +1336,7 @@ public final class SchemeIO {
 				int i = pDron % n1;
 				int j = pDron / n1;
 				int pUs = i * n3 + j;
-				dst[pUs][k] = parseCoef(cArr.get(t));
+				dst[pUs][k] = parseExact(cArr.get(t));
 			}
 		}
 		return dst;
@@ -1356,13 +1373,13 @@ public final class SchemeIO {
 	 * Read W with dronperminov's col-major C-flatten and convert to our row-major.
 	 * Their position {@code p_dron = j·n_1 + i}; ours {@code p_us = i·n_3 + j}.
 	 */
-	private static double[][] readWColMajor(JsonNode rows, int rank, int n1, int n3)
+	private static Rational[][] readWColMajor(JsonNode rows, int rank, int n1, int n3)
 			throws IOException {
 		int dim = n1 * n3;
 		if (rows.size() != rank) {
 			throw new IOException("expected " + rank + " rows in w, got " + rows.size());
 		}
-		double[][] dst = new double[dim][rank];
+		Rational[][] dst = new Rational[dim][rank];
 		for (int k = 0; k < rank; k++) {
 			JsonNode row = rows.get(k);
 			if (row.size() != dim) {
@@ -1373,7 +1390,7 @@ public final class SchemeIO {
 				int i = pDron % n1;
 				int j = pDron / n1;
 				int pUs = i * n3 + j;
-				dst[pUs][k] = parseCoef(row.get(pDron));
+				dst[pUs][k] = parseExact(row.get(pDron));
 			}
 		}
 		return dst;
@@ -1462,6 +1479,27 @@ public final class SchemeIO {
 		// decimal and the exact rational no longer hash apart). Pure-integer
 		// schemes keep the legacy round(v·1e6) basis byte-for-byte, so their
 		// hashes (and filenames) are unchanged.
+		// Read from the EXACT coefficients (no dense double[][]): the tokens are byte-identical to the
+		// legacy double path (Rational.hashToken), which TestContentHashExact checks catalog-wide.
+		eu.solven.matmul.SparseFactorMatrix su = (eu.solven.matmul.SparseFactorMatrix) a.u();
+		eu.solven.matmul.SparseFactorMatrix sv = (eu.solven.matmul.SparseFactorMatrix) a.v();
+		eu.solven.matmul.SparseFactorMatrix sw = (eu.solven.matmul.SparseFactorMatrix) a.w();
+		boolean exact = !su.isIntegral() || !sv.isIntegral() || !sw.isIntegral();
+		StringBuilder sb = new StringBuilder();
+		sb.append(a.n).append('x').append(a.m).append('x').append(a.p).append('r').append(a.r).append(';');
+		appendExactFactor(sb, 'U', su, exact);
+		appendExactFactor(sb, 'V', sv, exact);
+		appendExactFactor(sb, 'W', sw, exact);
+		return sha256Hex(sb.toString());
+	}
+
+	/**
+	 * The pre-2026-12 content hash, computed from {@code double} views — kept ONLY as the reference
+	 * {@code TestContentHashExact} compares the exact hash against for files that carry no stamped
+	 * hash. Never use it to identify a scheme.
+	 */
+	@Deprecated
+	static String legacyDoubleContentHash(NonCubicBilinearAlgorithm a) {
 		boolean exact = hasNonInteger(a.denseU()) || hasNonInteger(a.denseV()) || hasNonInteger(a.denseW());
 		StringBuilder sb = new StringBuilder();
 		sb.append(a.n).append('x').append(a.m).append('x').append(a.p).append('r').append(a.r).append(';');
@@ -1547,6 +1585,20 @@ public final class SchemeIO {
 	public static String readHash(tools.jackson.databind.JsonNode root) {
 		tools.jackson.databind.JsonNode h = root.get("hash");
 		return (h != null && h.isTextual()) ? h.asText() : null;
+	}
+
+	/** {@link #appendFactor} over exact values: same order (column, then ascending row), same tokens. */
+	private static void appendExactFactor(StringBuilder sb, char tag, eu.solven.matmul.SparseFactorMatrix m,
+			boolean exact) {
+		java.math.BigInteger million = java.math.BigInteger.valueOf(1_000_000L);
+		for (int c = 0; c < m.cols(); c++) {
+			final int col = c;
+			m.forEachExactInColumn(c, (row, q) -> {
+				sb.append(tag).append(row).append(':').append(col).append(':');
+				// integer schemes: the legacy round(v·1e6) basis, exactly v·10^6
+				sb.append(exact ? q.hashToken() : q.num().multiply(million).toString()).append(';');
+			});
+		}
 	}
 
 	private static void appendFactor(StringBuilder sb, char tag, double[][] m, int r, boolean exact) {
@@ -1902,9 +1954,9 @@ public final class SchemeIO {
 		if (elements != null) {
 			sb.append("  \"elements\": ").append(jsonStringArray(elements)).append(",\n");
 		}
-		sb.append("  \"u\": ").append(writeTransposed(alg.denseU(), alg.r, dimU)).append(",\n");
-		sb.append("  \"v\": ").append(writeTransposed(alg.denseV(), alg.r, dimV)).append(",\n");
-		sb.append("  \"w\": ").append(writeWColMajor(alg.denseW(), alg.r, alg.n, alg.p)).append("\n");
+		sb.append("  \"u\": ").append(writeTransposed(exactGrid(alg.u()), alg.r, dimU)).append(",\n");
+		sb.append("  \"v\": ").append(writeTransposed(exactGrid(alg.v()), alg.r, dimV)).append(",\n");
+		sb.append("  \"w\": ").append(writeWColMajor(exactGrid(alg.w()), alg.r, alg.n, alg.p)).append("\n");
 		sb.append("}\n");
 		return sb.toString();
 	}
@@ -1922,9 +1974,9 @@ public final class SchemeIO {
 		sb.append('{');
 		sb.append("\"n\":[").append(alg.n).append(',').append(alg.m).append(',').append(alg.p).append("],");
 		sb.append("\"m\":").append(alg.r).append(',');
-		sb.append("\"u_sparse\":").append(writeSparseFactor(alg.denseU(), alg.r, alg.dimU(), false, alg.n, alg.p)).append(',');
-		sb.append("\"v_sparse\":").append(writeSparseFactor(alg.denseV(), alg.r, alg.dimV(), false, alg.n, alg.p)).append(',');
-		sb.append("\"w_sparse\":").append(writeSparseFactor(alg.denseW(), alg.r, alg.dimW(), true, alg.n, alg.p));
+		sb.append("\"u_sparse\":").append(writeSparseFactor(exactGrid(alg.u()), alg.r, alg.dimU(), false, alg.n, alg.p)).append(',');
+		sb.append("\"v_sparse\":").append(writeSparseFactor(exactGrid(alg.v()), alg.r, alg.dimV(), false, alg.n, alg.p)).append(',');
+		sb.append("\"w_sparse\":").append(writeSparseFactor(exactGrid(alg.w()), alg.r, alg.dimW(), true, alg.n, alg.p));
 		sb.append("}");
 		try {
 			return MatrixJsonFormatter.format(sb.toString());
@@ -1940,7 +1992,7 @@ public final class SchemeIO {
 	 * col-major ({@code j·n_1 + i}) so the stored indices match the dense
 	 * format's convention.
 	 */
-	private static String writeSparseFactor(double[][] src, int rank, int dim, boolean isW,
+	private static String writeSparseFactor(Rational[][] src, int rank, int dim, boolean isW,
 			int n1, int n3) {
 		// Row-oriented format (new, since 2026-06-03):
 		//   {"0": {"i": [0, 4, 8], "c": [1, -1, 1]}, "1": {...}, ...}
@@ -1958,8 +2010,8 @@ public final class SchemeIO {
 			coef.setLength(0);
 			boolean first = true;
 			for (int p = 0; p < dim; p++) {
-				double v = src[p][k];
-				if (v == 0.0) continue;
+				Rational v = src[p][k];
+				if (v == null) continue;
 				int outPos;
 				if (isW) {
 					int i = p / n3;
@@ -1974,7 +2026,7 @@ public final class SchemeIO {
 				}
 				first = false;
 				idx.append(outPos);
-				coef.append(formatCoef(v));
+				coef.append(formatExact(v));
 			}
 			sb.append(idx).append("],\"c\":[").append(coef).append("]}");
 		}
@@ -1982,7 +2034,7 @@ public final class SchemeIO {
 		return sb.toString();
 	}
 
-	private static String writeTransposed(double[][] src, int rank, int dim) {
+	private static String writeTransposed(Rational[][] src, int rank, int dim) {
 		// src is [dim][rank]; output rank rows of dim ints each.
 		StringBuilder sb = new StringBuilder();
 		sb.append("[\n");
@@ -1990,7 +2042,7 @@ public final class SchemeIO {
 			sb.append("    [");
 			for (int j = 0; j < dim; j++) {
 				if (j > 0) sb.append(", ");
-				sb.append(formatCoef(src[j][k]));
+				sb.append(formatExact(src[j][k]));
 			}
 			sb.append(']');
 			if (k < rank - 1) sb.append(',');
@@ -2004,7 +2056,7 @@ public final class SchemeIO {
 	 * Write W in dronperminov's col-major C-flatten convention. Reverse of
 	 * {@link #readWColMajor}.
 	 */
-	private static String writeWColMajor(double[][] src, int rank, int n1, int n3) {
+	private static String writeWColMajor(Rational[][] src, int rank, int n1, int n3) {
 		int dim = n1 * n3;
 		StringBuilder sb = new StringBuilder();
 		sb.append("[\n");
@@ -2015,7 +2067,7 @@ public final class SchemeIO {
 				int j = pDron / n1;
 				int pUs = i * n3 + j;
 				if (pDron > 0) sb.append(", ");
-				sb.append(formatCoef(src[pUs][k]));
+				sb.append(formatExact(src[pUs][k]));
 			}
 			sb.append(']');
 			if (k < rank - 1) sb.append(',');
@@ -2038,6 +2090,39 @@ public final class SchemeIO {
 	 * {@code double}, just not symbolic. The string form is forward-compatible with
 	 * symbolic coefficients (e.g. {@code "sqrt(2)"}) once a constructor emits them.
 	 */
+	/**
+	 * The exact counterpart of {@link #formatCoef}: integers bare, fractions quoted
+	 * ({@code "1/17"}, any size), and a numerical coefficient (an exact binary value with a
+	 * denominator past {@link #RATIONALIZE_DEN_CAP}: what {@link Rational#ofDouble} keeps for a
+	 * genuine irrational) as {@link Double#toString}, exactly as before. {@code null} is 0.
+	 */
+	static String formatExact(Rational q) {
+		if (q == null || q.isZero()) return "0";
+		if (q.isInteger()) return q.num().toString();
+		if (q.den().compareTo(java.math.BigInteger.valueOf(RATIONALIZE_DEN_CAP)) <= 0) return '"' + q.toString() + '"';
+		if (q.isExactDouble()) return Double.toString(q.doubleValue());
+		return '"' + q.toString() + '"';
+	}
+
+	/** {@code [dim][rank]} grid of the factor's exact non-zeros ({@code null} = 0). */
+	static Rational[][] exactGrid(eu.solven.matmul.FactorMatrix f) {
+		Rational[][] g = new Rational[f.rows()][f.cols()];
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix sp) {
+			for (int k = 0; k < sp.cols(); k++) {
+				final int col = k;
+				sp.forEachExactInColumn(k, (row, q) -> g[row][col] = q);
+			}
+		} else {
+			for (int k = 0; k < f.cols(); k++) {
+				final int col = k;
+				f.forEachInColumn(k, (row, v) -> {
+					if (v != 0.0) g[row][col] = Rational.ofDouble(v);
+				});
+			}
+		}
+		return g;
+	}
+
 	private static String formatCoef(double v) {
 		long rounded = Math.round(v);
 		if (Math.abs(v - rounded) < INTEGER_TOL) return Long.toString(rounded);
@@ -2215,11 +2300,11 @@ public final class SchemeIO {
 		root.remove("v");
 		root.remove("w");
 		root.set("u_sparse", MAPPER.readTree(
-				writeSparseFactor(alg.denseU(), alg.r, alg.dimU(), false, alg.n, alg.p)));
+				writeSparseFactor(exactGrid(alg.u()), alg.r, alg.dimU(), false, alg.n, alg.p)));
 		root.set("v_sparse", MAPPER.readTree(
-				writeSparseFactor(alg.denseV(), alg.r, alg.dimV(), false, alg.n, alg.p)));
+				writeSparseFactor(exactGrid(alg.v()), alg.r, alg.dimV(), false, alg.n, alg.p)));
 		root.set("w_sparse", MAPPER.readTree(
-				writeSparseFactor(alg.denseW(), alg.r, alg.dimW(), true, alg.n, alg.p)));
+				writeSparseFactor(exactGrid(alg.w()), alg.r, alg.dimW(), true, alg.n, alg.p)));
 		String formatted = MatrixJsonFormatter.format(root);
 		if (formatted.equals(existing)) {
 			return false;
