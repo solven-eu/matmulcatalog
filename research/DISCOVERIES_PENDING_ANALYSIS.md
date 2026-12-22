@@ -7,7 +7,7 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
-## 2026-12-22 — Aviv's ⟨2,m,n⟩ bases in the ⟨4,m,n⟩ band: 100 Q records (DIGESTED, schemes#11)
+## 2026-12-22 — Aviv's ⟨2,m,n⟩ bases in the ⟨4,m,n⟩ band: 100 + 184 Q records (DIGESTED, schemes#11, #12)
 
 - **Claim:** 100 strictly better Q ranks among the 351 shapes ⟨4,m,n⟩, 7 ≤ m ≤ n ≤ 32;
   881 multiplications below the best file held per shape (bounds, optimal-within-scope of
@@ -21,7 +21,10 @@ materialised scheme JSON), move it from here to its permanent home.
 - **Side finding:** the materialize report printed "—" as the incumbent for 48 of the
   wins (`lookup.find` skips stubs); fixed with `SchemeSweep.catalogBaseline`
   (`TestSchemeSweepBaseline`).
-- **Next:** ⟨5..8,m,n⟩ with the same bases; re-run after #10's restamp so pins over F3
+- **⟨3,m,n⟩ band (schemes#12):** 195 wins, 184 kept (11 already held by open PRs #9/#10),
+  1,099 multiplications saved, 130 on Aviv's pins. Largest ⟨3,31,32⟩ 2153→2116.
+- **Next:** re-sweep MetaFlip ⟨3,28,31⟩=1826's neighbours once #93/#94 land (exact reader;
+  ⟨3,28,32⟩ ≤ 1910 < 1920); ⟨5..8,m,n⟩ with the same bases; re-run after #10's restamp so pins over F3
   can carry F3 into these stubs.
 
 
