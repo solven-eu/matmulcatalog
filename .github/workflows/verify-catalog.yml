@@ -60,10 +60,10 @@ jobs:
       # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
       # new one per run (immutable cache entries); the replay then fetches only new pins.
       - name: Cache pinned upstream schemes
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/matmulcatalog/upstream
-          key: upstream-pins-${{ github.run_id }}
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}
           restore-keys: upstream-pins-
 
       - name: Compile
@@ -119,3 +119,11 @@ jobs:
           name: verify-catalog-oom-dumps
           path: target/oom-dumps/*.hprof
           if-no-files-found: ignore
+
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}
