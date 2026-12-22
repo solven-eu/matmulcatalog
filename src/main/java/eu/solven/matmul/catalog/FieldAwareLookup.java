@@ -1257,6 +1257,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * further by property — pass a longer hash to make it exact). Empty if nothing
 	 * matches, so the caller can fall back to the shape-ref.
 	 */
+	/**
+	 * Content hashes {@link #findByHash} computed, per file (stored form) and per file and
+	 * orientation: a file's matrices never change under a lookup ({@link #parseCached} holds
+	 * them), and re-hashing every candidate on every pin resolution made a catalog-wide lineage
+	 * scan take minutes.
+	 */
+	private final java.util.concurrent.ConcurrentHashMap<String, String> hashMemo = new java.util.concurrent.ConcurrentHashMap<>();
+
 	public Optional<WithSource> findByHash(int n, int m, int p, String hash) {
 		WithSource prefixHit = null;
 		for (Path path : findFiles(n, m, p)) {
@@ -1275,8 +1283,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// ref still resolves to the EXACT (bud-rich) base, not the rank-best bud-free
 			// sibling — which is what made ⟨18,20,30⟩/⟨24,24,27⟩ unreplayable (NoSuchElement
 			// in productViaBuds) and blocked the fill. Backward-compatible (stored still wins).
-			String storedHash = SchemeIO.contentHash(alg);
-			String orientedHash = SchemeIO.contentHash(oriented.get());
+			String storedHash = hashMemo.computeIfAbsent(path + "#stored", k -> SchemeIO.contentHash(alg));
+			String orientedHash = hashMemo.computeIfAbsent(path + "#" + n + "x" + m + "x" + p,
+					k -> SchemeIO.contentHash(oriented.get()));
 			boolean exact = storedHash.equals(hash) || orientedHash.equals(hash);
 			boolean prefix = storedHash.startsWith(hash) || orientedHash.startsWith(hash);
 			if (exact || prefix) {
