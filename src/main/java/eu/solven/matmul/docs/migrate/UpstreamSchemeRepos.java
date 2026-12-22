@@ -198,6 +198,8 @@ public final class UpstreamSchemeRepos {
 	public static final UpstreamSchemeRepo YBKIM = byKey("ybkim");
 	/** Rio Zelaya's records, read through their index (all pinned: every side is 18 to 32) — REFERENCES [107], #78. */
 	public static final UpstreamSchemeRepo RIORIO3 = byKey("riorio3");
+	/** MetaFlip's exact schemes over Q, read through their index; no licence, so pinned only — REFERENCES [108], #71. */
+	public static final UpstreamSchemeRepo METAFLIP = byKey("metaflip");
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()

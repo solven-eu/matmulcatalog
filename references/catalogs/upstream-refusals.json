@@ -1908,5 +1908,17 @@
     "blob" : "cebb7b08633ffbb2d2938e1e85837f706dedc772",
     "reason" : "same content as 13x14x16-r1805-witteveen_2026-24405a6.json (another source's file): not duplicated",
     "date" : "2026-12-22"
+  }, {
+    "repo" : "tungsten-lang/metaflip-gf2",
+    "path" : "schemes/2x22x29_m899_Q.json.gz",
+    "blob" : "5ca2792da82694dd1c892f4620e04ac4a37be6e5",
+    "reason" : "pending exact-rationals: gate exact=false only because RankRowSchemeJson reads coefficients as double (a 41-digit integer coefficient (v_sparse[0][0][1]) loses precision as a double); the identity holds in exact rational arithmetic (upstream verify_catalog.py). Delete this entry (or run --retry-refused) once the reader keeps exact rationals",
+    "date" : "2026-12-22"
+  }, {
+    "repo" : "tungsten-lang/metaflip-gf2",
+    "path" : "schemes/3x28x31_m1826_Q.json.gz",
+    "blob" : "f6c96a372b10135d4615017c3231fc36933703b3",
+    "reason" : "pending exact-rationals: gate exact=false only because RankRowSchemeJson reads coefficients as double (fractions with denominators up to ~2.7e8 and numerators up to ~3.7e11 are not exact as doubles); the identity holds in exact rational arithmetic (upstream verify_catalog.py, and an independent Fraction check here). Delete this entry (or run --retry-refused) once the reader keeps exact rationals",
+    "date" : "2026-12-22"
   } ]
 }

@@ -7,6 +7,20 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (PENDING)
+
+**Claim.** ℚ⟨2,22,29⟩=899 and ℚ⟨3,28,31⟩=1826 from `tungsten-lang/metaflip-gf2` (commit 4c7404c,
+REFERENCES [108]), below every rank we know (Orly's index: 904 and 1828; this catalog: 972 and 1879).
+**Status.** Refused by our gate (`exact=false, spot-check=true`) only because `RankRowSchemeJson` reads
+coefficients as doubles: ⟨2,22,29⟩ has a 41-digit integer, ⟨3,28,31⟩ has 13,161 fractions that are not
+exact doubles (denominators up to ~2.7e8). An independent `fractions.Fraction` check of the full tensor
+identity passes for ⟨3,28,31⟩. Ledgered in `references/catalogs/upstream-refusals.json` with reason
+"pending exact-rationals". **Repro / next.** Once the exact-rationals reader lands: delete the two
+ledger entries, then `ImportUpstreamSchemeRepos --repo=metaflip --pin-large` (or `--retry-refused`)
+and stamp `discovery` as for the other 11.
+
+---
+
 ## 2026-12-16 — new contributors via Perminov's tracker; pinned-leaf field over-claims (IN PROGRESS)
 
 **Sources.** `scripts/scan-perminov-contributors.sh` (now weekly in `scan-upstream-sources.yml`) found

@@ -251,6 +251,7 @@ add the **Local PDF** line linking the file path.
 | [105](#105-weihaoyang-2026) | weihaoyang-2026 | 2026 | additions (ZT⟨2,5,10⟩:79, ZT⟨3,3,10⟩:69) | Wei-Hao Yang, addition-reduced ternary schedules, Perminov's issue #23, [github.com/weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication/tree/codex-additions-2510-3310/schemes/known/weihaoyang) (MIT) |
 | [106](#106-kim-2026-world1-records) | kim-2026-world1-records | 2026 | algorithm (**16 Q schemes**, ℚ⟨13,14,14⟩=1537 … ℚ⟨25,26,26⟩=7947) | Yubin Kim, *World #1 Mathematical Records (December 2026)*, [github.com/ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) (MIT) |
 | [107](#107-zelaya-2026-fmm-records) | zelaya-2026-fmm-records | 2026 | algorithm (**38 schemes**, 20 Z + 18 Q, ⟨4,12,28⟩=890 … ⟨8,14,32⟩=2175) | Rio Zelaya, *Explicit Fast Matrix Multiplication Rank Records (2026)*, [github.com/riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) (CC-BY-4.0) |
+| [108](#108-metaflip-2026) | metaflip-2026 | 2026 | algorithm (**13 exact schemes**: 2 ZT, 3 Z, 8 Q, ℤT⟨5,7,23⟩=568 … ℚ⟨11,28,29⟩=5160; 11 pinned, 2 pending) | MetaFlip, *Exact matrix multiplication certificates over the rationals*, [github.com/tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) (no licence: pinned only) |
 
 ---
 
@@ -1969,6 +1970,38 @@ All 38 pass the exact gate (exact symbolic identity + spot-check) on import (202
 below the catalog-best over Q at that date, by 1 (⟨4,14,27⟩, ⟨4,20,21⟩, ⟨10,13,27⟩) to 53 (⟨7,14,32⟩).
 The index's `built_from` is not always complete: ⟨4,12,28⟩ omits its ⟨2,3,4⟩:20 base, and ⟨3,18,28⟩
 lists none (its `note` names ⟨3,3,4⟩:31).
+
+## [108] <a name="108-metaflip-2026"></a>metaflip-2026
+
+```bibtex
+@misc{metaflip2026,
+  author       = {{MetaFlip}},
+  title        = {Exact matrix multiplication certificates over the rationals},
+  howpublished = {\url{https://github.com/tungsten-lang/metaflip-gf2}},
+  year         = {2026},
+  note         = {No licence. Submitted to this catalog as issue \#71, index at commit 4c7404c}
+}
+```
+
+13 explicit non-commutative schemes over ℚ, listed by the repository's `matmulcatalog-index/1` file:
+2 ternary integer (ℤT⟨5,7,23⟩=568, ℤT⟨5,7,24⟩=582), 3 integer (ℤ⟨3,19,24⟩=991, ℤ⟨4,11,29⟩=866,
+ℤ⟨5,7,25⟩=617) and 8 rational (ℚ⟨2,22,29⟩=899, ℚ⟨3,19,27⟩=1120, ℚ⟨3,19,29⟩=1204, ℚ⟨3,19,30⟩=1245,
+ℚ⟨3,20,23⟩=999, ℚ⟨3,21,23⟩=1049, ℚ⟨3,28,31⟩=1826, ℚ⟨11,28,29⟩=5160). The README credits modified
+mathematical data from Aviv Orly's collection [99], this catalog and Perminov's repository: the schemes
+improve those, and the README makes no claim of optimality or priority. The repository also holds 38
+GF(2) certificates (`coefficients/`, `index.tsv`, a mask format) that this channel does not read
+(issue #70).
+
+Channel: `UpstreamSchemeRepos.METAFLIP` → `ImportUpstreamSchemeRepos --pin-large`, read through the
+index only (sparse rank rows, column-major C, `.json.gz`). The repository has no licence (the index says
+`none`), so every scheme is a pinned stub and no coefficient is copied; mirrored on `solven-eu`'s fork
+`solven-eu/metaflip-gf2`. On import (2026-12-22) 11 pass the exact gate and are pinned; each is below every
+rank we know for its format (this catalog, FMM's live pages, Orly's index at 5409bc9, the other wired
+repositories; Perminov lists no side above 16), by 1 (⟨3,19,24⟩, ⟨3,20,23⟩, ⟨4,11,29⟩, ⟨5,7,23⟩) to 22
+(⟨3,21,23⟩), so `discovery: true`. **Two are pending**: ℚ⟨2,22,29⟩=899 (a 41-digit integer coefficient) and
+ℚ⟨3,28,31⟩=1826 (fractions with 9-digit denominators and 12-digit numerators) fail our exact gate only
+because `RankRowSchemeJson` reads coefficients as doubles; the refusal ledger names them "pending
+exact-rationals", to be retried once the reader keeps exact rationals.
 
 ## [30] solven-strassen
 

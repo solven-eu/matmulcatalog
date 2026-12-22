@@ -42,6 +42,24 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # Pinned upstream files, content-addressed by sha256: a cached file can never be stale,
+      # only absent. Without this every run downloads every pin from GitHub (the first verify
+      # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
+      # new one per run (immutable cache entries); the replay then fetches only new pins.
+      # One cache namespace for every job, keyed by the schemes commit: same catalog -> exact hit and
+      # no re-save; a moved pointer restores the newest entry and fetches only the new pins.
+      - name: Schemes commit (pin cache key)
+        id: pins
+        run: echo "sha=$(git rev-parse HEAD:src/main/resources/catalog)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pinned upstream schemes
+        id: pin-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
+          restore-keys: upstream-pins-
+
       - name: Compile
         run: mvn -B -ntp -q compile test-compile
 
@@ -78,6 +96,15 @@ jobs:
           path: target/surefire-reports/
           retention-days: 7
 
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always() && steps.pin-cache.outputs.cache-hit != 'true'
+        continue-on-error: true   # another job of this run may have saved the same key first
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
+
   catalog-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -97,6 +124,24 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      # Pinned upstream files, content-addressed by sha256: a cached file can never be stale,
+      # only absent. Without this every run downloads every pin from GitHub (the first verify
+      # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
+      # new one per run (immutable cache entries); the replay then fetches only new pins.
+      # One cache namespace for every job, keyed by the schemes commit: same catalog -> exact hit and
+      # no re-save; a moved pointer restores the newest entry and fetches only the new pins.
+      - name: Schemes commit (pin cache key)
+        id: pins
+        run: echo "sha=$(git rev-parse HEAD:src/main/resources/catalog)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pinned upstream schemes
+        id: pin-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
+          restore-keys: upstream-pins-
 
       - name: Compile
         run: mvn -B -ntp -q compile test-compile
@@ -118,3 +163,12 @@ jobs:
           name: surefire-reports-catalog
           path: target/surefire-reports/
           retention-days: 7
+
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always() && steps.pin-cache.outputs.cache-hit != 'true'
+        continue-on-error: true   # another job of this run may have saved the same key first
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
