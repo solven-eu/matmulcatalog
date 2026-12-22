@@ -3,14 +3,14 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 775** (import/derive targets)
-- we tie or beat FMM: 4651
+- **FMM strictly better than us: 758** (import/derive targets)
+- we tie or beat FMM: 4668
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 775 FMM-better gaps by FMM provenance
+### split of the 758 FMM-better gaps by FMM provenance
 - with a published REFERENCE (real import/cite targets): **5**
-- NO reference = FMM-derived composition (re-derivable by us): **770**
+- NO reference = FMM-derived composition (re-derivable by us): **753**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
@@ -28,13 +28,9 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | --- | ---: | ---: | ---: |
 | ⟨16,17,32⟩ | 4784 | 4935 | 151 |
 | ⟨17,17,32⟩ | 5106 | 5249 | 143 |
-| ⟨27,30,32⟩ | 12938 | 13045 | 107 |
-| ⟨28,30,32⟩ | 13029 | 13126 | 97 |
 | ⟨16,17,21⟩ | 3277 | 3368 | 91 |
 | ⟨16,17,31⟩ | 4726 | 4817 | 91 |
 | ⟨16,17,25⟩ | 3883 | 3972 | 89 |
-| ⟨30,31,32⟩ | 14084 | 14167 | 83 |
-| ⟨31,31,32⟩ | 14116 | 14196 | 80 |
 | ⟨16,17,19⟩ | 2951 | 3029 | 78 |
 | ⟨16,17,26⟩ | 4044 | 4122 | 78 |
 | ⟨16,17,22⟩ | 3433 | 3506 | 73 |
@@ -42,13 +38,10 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,30,32⟩ | 1382 | 1452 | 70 |
 | ⟨17,17,25⟩ | 4095 | 4165 | 70 |
 | ⟨28,28,30⟩ | 10952 | 11020 | 68 |
-| ⟨28,29,30⟩ | 11792 | 11859 | 67 |
-| ⟨29,30,32⟩ | 13138 | 13205 | 67 |
 | ⟨2,28,32⟩ | 1294 | 1360 | 66 |
 | ⟨2,29,32⟩ | 1342 | 1408 | 66 |
-| ⟨30,30,32⟩ | 13166 | 13229 | 63 |
+| ⟨31,31,32⟩ | 14116 | 14180 | 64 |
 | ⟨27,28,30⟩ | 10928 | 10990 | 62 |
-| ⟨29,31,32⟩ | 14058 | 14117 | 59 |
 | ⟨17,17,31⟩ | 5043 | 5101 | 58 |
 | ⟨2,27,32⟩ | 1249 | 1306 | 57 |
 | ⟨2,32,32⟩ | 1464 | 1521 | 57 |
@@ -63,7 +56,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨21,26,28⟩ | 8287 | 8339 | 52 |
 | ⟨16,16,29⟩ | 4207 | 4258 | 51 |
 | ⟨25,26,28⟩ | 8984 | 9035 | 51 |
-| ⟨30,32,32⟩ | 14116 | 14167 | 51 |
 | ⟨2,26,29⟩ | 1096 | 1146 | 50 |
 | ⟨16,17,23⟩ | 3594 | 3644 | 50 |
 | ⟨23,26,29⟩ | 9232 | 9282 | 50 |
@@ -76,7 +68,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,26,30⟩ | 1137 | 1185 | 48 |
 | ⟨2,27,28⟩ | 1096 | 1144 | 48 |
 | ⟨2,30,30⟩ | 1292 | 1340 | 48 |
-| ⟨31,32,32⟩ | 14148 | 14196 | 48 |
+| ⟨30,30,32⟩ | 13166 | 13214 | 48 |
 | ⟨2,25,29⟩ | 1055 | 1102 | 47 |
 | ⟨2,28,29⟩ | 1176 | 1223 | 47 |
 | ⟨16,16,19⟩ | 2758 | 2805 | 47 |
@@ -106,7 +98,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,25,30⟩ | 1094 | 1135 | 41 |
 | ⟨2,26,27⟩ | 1022 | 1063 | 41 |
 | ⟨17,17,28⟩ | 4610 | 4651 | 41 |
-| ⟨27,29,32⟩ | 12575 | 12616 | 41 |
 | ⟨2,23,31⟩ | 1045 | 1085 | 40 |
 | ⟨6,27,30⟩ | 2840 | 2880 | 40 |
 | ⟨6,27,31⟩ | 3002 | 3042 | 40 |
@@ -122,6 +113,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,23,29⟩ | 973 | 1011 | 38 |
 | ⟨2,25,26⟩ | 946 | 984 | 38 |
 | ⟨16,17,28⟩ | 4363 | 4401 | 38 |
+| ⟨27,30,32⟩ | 12938 | 12976 | 38 |
 | ⟨2,22,30⟩ | 964 | 1001 | 37 |
 | ⟨2,22,31⟩ | 1002 | 1039 | 37 |
 | ⟨2,25,27⟩ | 985 | 1022 | 37 |
@@ -132,11 +124,11 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,24,26⟩ | 910 | 946 | 36 |
 | ⟨2,26,26⟩ | 980 | 1016 | 36 |
 | ⟨18,20,27⟩ | 5338 | 5374 | 36 |
+| ⟨28,30,32⟩ | 13029 | 13065 | 36 |
 | ⟨2,22,26⟩ | 836 | 871 | 35 |
 | ⟨22,24,30⟩ | 8332 | 8367 | 35 |
 | ⟨23,26,30⟩ | 9503 | 9538 | 35 |
 | ⟨23,26,32⟩ | 10158 | 10193 | 35 |
-| ⟨27,31,32⟩ | 13609 | 13644 | 35 |
 | ⟨2,20,28⟩ | 818 | 852 | 34 |
 | ⟨2,18,30⟩ | 792 | 825 | 33 |
 | ⟨2,20,32⟩ | 936 | 969 | 33 |
@@ -153,6 +145,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨17,17,22⟩ | 3659 | 3691 | 32 |
 | ⟨22,22,24⟩ | 5840 | 5872 | 32 |
 | ⟨22,24,31⟩ | 8576 | 8608 | 32 |
+| ⟨31,32,32⟩ | 14148 | 14180 | 32 |
 | ⟨2,18,28⟩ | 739 | 770 | 31 |
 | ⟨2,20,27⟩ | 792 | 823 | 31 |
 | ⟨2,21,29⟩ | 893 | 924 | 31 |
@@ -203,7 +196,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨23,25,27⟩ | 8264 | 8291 | 27 |
 | ⟨2,13,26⟩ | 490 | 516 | 26 |
 | ⟨2,19,29⟩ | 811 | 837 | 26 |
-| ⟨28,31,32⟩ | 13711 | 13737 | 26 |
 | ⟨2,20,31⟩ | 915 | 940 | 25 |
 | ⟨15,17,22⟩ | 3313 | 3338 | 25 |
 | ⟨16,17,29⟩ | 4524 | 4549 | 25 |
@@ -243,6 +235,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨20,22,31⟩ | 7450 | 7471 | 21 |
 | ⟨22,30,30⟩ | 10534 | 10555 | 21 |
 | ⟨26,29,30⟩ | 11453 | 11474 | 21 |
+| ⟨29,30,32⟩ | 13138 | 13159 | 21 |
 | ⟨2,18,32⟩ | 844 | 864 | 20 |
 | ⟨2,19,22⟩ | 618 | 638 | 20 |
 | ⟨2,20,24⟩ | 704 | 724 | 20 |
@@ -255,7 +248,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,17,23⟩ | 579 | 598 | 19 |
 | ⟨2,18,24⟩ | 638 | 657 | 19 |
 | ⟨2,20,23⟩ | 676 | 695 | 19 |
-| ⟨26,29,32⟩ | 12298 | 12317 | 19 |
 | ⟨2,17,32⟩ | 796 | 814 | 18 |
 | ⟨2,19,21⟩ | 591 | 609 | 18 |
 | ⟨2,20,22⟩ | 648 | 666 | 18 |
@@ -272,7 +264,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨23,24,32⟩ | 9096 | 9113 | 17 |
 | ⟨26,26,32⟩ | 10540 | 10557 | 17 |
 | ⟨27,27,31⟩ | 11048 | 11065 | 17 |
-| ⟨27,29,31⟩ | 12270 | 12287 | 17 |
 | ⟨2,17,22⟩ | 554 | 570 | 16 |
 | ⟨2,17,26⟩ | 652 | 668 | 16 |
 | ⟨2,17,27⟩ | 677 | 693 | 16 |
@@ -309,7 +300,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨23,23,31⟩ | 8545 | 8559 | 14 |
 | ⟨24,28,29⟩ | 10070 | 10084 | 14 |
 | ⟨27,28,31⟩ | 11491 | 11505 | 14 |
-| ⟨28,28,31⟩ | 11522 | 11536 | 14 |
 | ⟨2,13,24⟩ | 455 | 468 | 13 |
 | ⟨2,14,17⟩ | 350 | 363 | 13 |
 | ⟨2,19,31⟩ | 872 | 885 | 13 |
@@ -347,7 +337,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨24,29,32⟩ | 11592 | 11604 | 12 |
 | ⟨24,30,30⟩ | 11036 | 11048 | 12 |
 | ⟨24,30,31⟩ | 11612 | 11624 | 12 |
-| ⟨28,32,32⟩ | 13990 | 14002 | 12 |
 | ⟨2,8,29⟩ | 348 | 359 | 11 |
 | ⟨2,13,18⟩ | 347 | 358 | 11 |
 | ⟨2,14,24⟩ | 491 | 502 | 11 |
@@ -388,7 +377,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨24,25,28⟩ | 8555 | 8565 | 10 |
 | ⟨24,30,32⟩ | 11876 | 11886 | 10 |
 | ⟨25,30,30⟩ | 11580 | 11590 | 10 |
-| ⟨28,28,32⟩ | 11780 | 11790 | 10 |
 | ⟨2,8,23⟩ | 276 | 285 | 9 |
 | ⟨2,8,31⟩ | 372 | 381 | 9 |
 | ⟨2,12,19⟩ | 336 | 345 | 9 |
@@ -413,7 +401,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨21,28,32⟩ | 10134 | 10143 | 9 |
 | ⟨22,26,32⟩ | 9815 | 9824 | 9 |
 | ⟨23,29,30⟩ | 10705 | 10714 | 9 |
-| ⟨26,31,32⟩ | 13220 | 13229 | 9 |
 | ⟨2,8,24⟩ | 288 | 296 | 8 |
 | ⟨2,8,32⟩ | 384 | 392 | 8 |
 | ⟨2,12,25⟩ | 438 | 446 | 8 |
@@ -525,7 +512,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨20,26,29⟩ | 8219 | 8223 | 4 |
 | ⟨20,28,32⟩ | 9686 | 9690 | 4 |
 | ⟨26,27,32⟩ | 11283 | 11287 | 4 |
-| ⟨28,29,32⟩ | 12656 | 12660 | 4 |
 | ⟨2,6,21⟩ | 194 | 197 | 3 |
 | ⟨2,6,22⟩ | 203 | 206 | 3 |
 | ⟨2,6,23⟩ | 212 | 215 | 3 |
@@ -660,12 +646,10 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨3,18,19⟩ | 760 | 762 | 2 |
 | ⟨3,18,31⟩ | 1240 | 1242 | 2 |
 | ⟨3,19,22⟩ | 929 | 931 | 2 |
-| ⟨3,19,27⟩ | 1141 | 1143 | 2 |
 | ⟨3,20,29⟩ | 1276 | 1278 | 2 |
 | ⟨3,24,29⟩ | 1524 | 1526 | 2 |
 | ⟨3,27,29⟩ | 1719 | 1721 | 2 |
 | ⟨4,10,31⟩ | 852 | 854 | 2 |
-| ⟨4,11,29⟩ | 872 | 874 | 2 |
 | ⟨4,14,26⟩ | 973 | 975 | 2 |
 | ⟨5,12,27⟩ | 1074 | 1076 | 2 |
 | ⟨6,10,20⟩ | 776 | 778 | 2 |
@@ -794,7 +778,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨19,19,22⟩ | 4437 | 4438 | 1 |
 | ⟨23,25,31⟩ | 9545 | 9546 | 1 |
 | ⟨23,29,29⟩ | 10419 | 10420 | 1 |
-| ⟨27,28,32⟩ | 11732 | 11733 | 1 |
 | ⟨29,32,32⟩ | 14116 | 14117 | 1 |
 
 ## FMM lists a shape we have no scheme for (first 200 by size)
