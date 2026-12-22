@@ -69,17 +69,47 @@ public final class VerifyAllSchemes {
 	private static final LineageVerifier STUB_VERIFIER =
 			new LineageVerifier(new FieldAwareLookup(Field.Q));
 
-	/** Matches {@code _{n}x{m}x{p}_r{rank}} in scheme filenames. */
-	private static final Pattern SHAPE = Pattern.compile("[_-](\\d+)x(\\d+)x(\\d+)_(?:r|m)(\\d+)");
+	/**
+	 * Shape and rank from the filename label, for the ETA weight only (never for a verdict):
+	 * the current {@code {n}x{m}x{p}-r{rank}-…} naming, and the legacy {@code …_{n}x{m}x{p}_r{rank}}.
+	 * Only the legacy form used to match, so nearly every file weighed 1 and the progress line
+	 * read "83% by weight, ~0s remaining" two seconds into a 37-minute run.
+	 */
+	static final Pattern SHAPE = Pattern.compile("(?:^|[_-])(\\d+)x(\\d+)x(\\d+)[_-](?:r|m)(\\d+)");
 
 	private VerifyAllSchemes() {}
 
-	public static void main(String[] args) throws Exception {
-		List<Path> files;
+	/**
+	 * Every {@code *.json} under the schemes root, or, given {@code @list.txt}, only the files that
+	 * list names (one path per line, as {@code git diff --name-only} prints them; missing files,
+	 * deleted by the change, are skipped). Pull requests verify only the schemes they change; the
+	 * push to master and the daily run still walk everything.
+	 */
+	static List<Path> selectFiles(String[] args) throws java.io.IOException {
+		for (String a : args) {
+			if (a.startsWith("@")) {
+				try (Stream<String> lines = Files.lines(Path.of(a.substring(1)))) {
+					List<Path> listed = lines.map(String::strip)
+							.filter(l -> !l.isEmpty() && l.endsWith(".json"))
+							.map(Path::of)
+							.filter(Files::isRegularFile)
+							.sorted()
+							.toList();
+					log.info("Verifying the {} scheme file(s) listed in {}", listed.size(), a.substring(1));
+					return listed;
+				}
+			}
+		}
 		try (Stream<Path> walk = Files.walk(SCHEMES_ROOT)) {
-			files = walk.filter(p -> p.toString().endsWith(".json"))
-					.sorted()
-					.toList();
+			return walk.filter(p -> p.toString().endsWith(".json")).sorted().toList();
+		}
+	}
+
+	public static void main(String[] args) throws Exception {
+		List<Path> files = selectFiles(args);
+		if (files.isEmpty()) {
+			log.info("No scheme file to verify");
+			return;
 		}
 
 		// Per-file weight from filename: r·(n·m + m·p + n·p) ≈ cost of one
@@ -325,7 +355,7 @@ public final class VerifyAllSchemes {
 	 * matching the dominant cost of {@code Verifier.passesRandomMatmulSpotCheck}
 	 * (three matrix scans). Files without a parseable shape fall back to 1.
 	 */
-	private static long weightOf(Path p) {
+	static long weightOf(Path p) {
 		Matcher m = SHAPE.matcher(p.getFileName().toString());
 		if (!m.find()) return 1L;
 		long n = Long.parseLong(m.group(1));
