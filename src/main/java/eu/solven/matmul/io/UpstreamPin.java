@@ -115,8 +115,63 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	/** Where the bytes are looked for, in order (after the local cache). */
 	public List<String> sources() {
-		return List.of("https://raw.githubusercontent.com/" + repo + "/" + commit + "/" + path,
-				"https://raw.githubusercontent.com/" + mirror() + "/" + commit + "/" + path);
+		return List.of(originUrl(), mirrorUrl());
+	}
+
+	private String originUrl() {
+		return "https://raw.githubusercontent.com/" + repo + "/" + commit + "/" + path;
+	}
+
+	private String mirrorUrl() {
+		return "https://raw.githubusercontent.com/" + mirror() + "/" + commit + "/" + path;
+	}
+
+	/** Where a pin's verified bytes came from. */
+	public enum Via {
+		/** The local cache ({@link #cacheDir()}), already sha256-checked. */
+		CACHE,
+		/** The origin repository at the pinned commit. */
+		ORIGIN,
+		/** Our {@code solven-eu} mirror fork at the pinned commit (the origin failed or was skipped). */
+		MIRROR
+	}
+
+	/** The verified raw bytes of a pin, and where they came from. */
+	public record Fetched(byte[] bytes, Via via) {}
+
+	/**
+	 * How this JVM first obtained each pin's bytes (sha256 → via). Replay reaches a pin through
+	 * several readers (the lookup's {@code parseCached}, a {@code PARAMETRIC} leaf, a direct
+	 * {@link #build}); a caller that wants to know which source served a pin reads it here rather
+	 * than threading a listener through all of them. The replay snapshot
+	 * ({@code docs.verify.ReplaySnapshot}) starts from a cold cache, so this says origin or mirror.
+	 */
+	private static final java.util.concurrent.ConcurrentHashMap<String, Via> OBTAINED =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** How this JVM first obtained the bytes with this sha256, if it did. */
+	public static Optional<Via> obtainedVia(String sha256) {
+		return Optional.ofNullable(OBTAINED.get(sha256));
+	}
+
+	/**
+	 * Network sources tried after the cache, as {@code -Dmatmul.upstream.sources} names them
+	 * ({@code origin}, {@code mirror}, comma-separated; default {@code origin,mirror}). Restricting it
+	 * to {@code mirror} proves a pin replays from our fork alone, the case of a deleted or rewritten
+	 * origin ({@code TestPinReplayColdCache}, the monthly replay snapshot's mirror pass).
+	 */
+	static List<Via> networkSources() {
+		String spec = System.getProperty("matmul.upstream.sources", "origin,mirror");
+		List<Via> out = new ArrayList<>();
+		for (String tok : spec.split(",")) {
+			switch (tok.trim().toLowerCase(java.util.Locale.ROOT)) {
+				case "origin" -> out.add(Via.ORIGIN);
+				case "mirror" -> out.add(Via.MIRROR);
+				case "" -> { }
+				default -> throw new IllegalArgumentException("matmul.upstream.sources: unknown source '" + tok + "'");
+			}
+		}
+		return out;
 	}
 
 	/**
@@ -137,16 +192,25 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	/** The raw file bytes (still compressed for a {@code .gz} / {@code .bz2}), sha256-verified. */
 	public byte[] bytes() throws IOException {
+		return fetch().bytes();
+	}
+
+	/** {@link #bytes()}, with the source that served them. */
+	public Fetched fetch() throws IOException {
 		Path cached = cacheDir().resolve(sha256);
 		if (Files.isRegularFile(cached)) {
 			byte[] b = Files.readAllBytes(cached);
-			if (sha256(b).equals(sha256)) return b;
+			if (sha256(b).equals(sha256)) {
+				OBTAINED.putIfAbsent(sha256, Via.CACHE);
+				return new Fetched(b, Via.CACHE);
+			}
 			Files.delete(cached); // a corrupted cache entry is dropped, then re-fetched
 		}
 		List<String> failures = new ArrayList<>();
 		HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
 				.connectTimeout(Duration.ofSeconds(30)).build();
-		for (String url : sources()) {
+		for (Via via : networkSources()) {
+			String url = via == Via.ORIGIN ? originUrl() : mirrorUrl();
 			try {
 				HttpRequest req = HttpRequest.newBuilder(URI.create(url))
 						.header("User-Agent", "matmul-catalog/upstream-pin").timeout(Duration.ofMinutes(5)).GET().build();
@@ -167,7 +231,8 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 				Files.write(tmp, b);
 				Files.move(tmp, cached, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
 						java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-				return b;
+				OBTAINED.putIfAbsent(sha256, via);
+				return new Fetched(b, via);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				throw new IOException("interrupted fetching " + url, e);

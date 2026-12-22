@@ -302,8 +302,9 @@ public final class VerifySchemes {
 		return null;
 	}
 
-	/** Dense identity verification over each declared field. Returns a reason or null. */
-	private static String fullVerifyViolation(NonCubicBilinearAlgorithm alg, List<String> declared) {
+	/** Dense identity verification over each declared field. Returns a reason or null. Also used by
+	 *  {@code docs.verify.ReplaySnapshot} on every replayed catalog-best scheme. */
+	public static String fullVerifyViolation(NonCubicBilinearAlgorithm alg, List<String> declared) {
 		boolean char0Checked = false;
 		for (String tag : declared) {
 			switch (tag) {

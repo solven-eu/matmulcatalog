@@ -80,6 +80,16 @@ want?".
   then the origin at the commit, then our fork `solven-eu/<name>` at the commit. If none
   serves the right bytes, replay fails loudly ("upstream pin unavailable from every
   source"). It never falls back to a different scheme.
+- **Checked end to end every month.** `.github/workflows/replay-snapshot.yml`
+  (`docs.verify.ReplaySnapshot`) rebuilds every catalog-best scheme per (format, field) on fresh
+  runners, i.e. from an EMPTY cache: explicit files, pin stubs and every derived stub standing on a
+  pin. Each must reproduce its stamped content hash, its rank and its identity over its declared
+  fields. The manifest records which source served each pin (origin, mirror, cache). Failures open
+  or update the `replay-snapshot` issue. `--sources=mirror` (a dispatch input) proves that the forks
+  alone can serve every pin. Locally:
+  `MAVEN_OPTS="-Dmatmul.upstream.cache=<empty dir> …" mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot -Dexec.args="--max-dim=8"`.
+  The fast guards are `TestCatalogPinsWellFormed` (offline) and `TestPinReplayColdCache` (network,
+  skipped offline).
 - **The stub stays true when the upstream moves on.** A new version of a file upstream is
   a new pin (new commit, new sha256). It is imported only if its (format, rank, class) is
   new to us. Existing stubs keep their old pin; they are never silently re-pointed.
@@ -179,6 +189,14 @@ in the intake issue. Until then:
 - the stub cites the origin first;
 - the REFERENCES entry states "no licence file; referenced by pinned commit, not
   redistributed".
+
+**The monthly snapshot bundle follows the same line.** The release `replay-snapshot-YYYY-MM`
+holds the replayed matrices only for schemes whose every pin resolves
+(`UpstreamRepositoryRegistry.publisherOf`: a file under Perminov's `known/<sub>/` counts as its
+author's) to a publisher with a licence that is not under review. A scheme resting on Canli, Shukla,
+the vendored LITA archives, or Zortex (its licence was added after most pinned commits and has not
+been reviewed) is listed in the manifest **by hash only**. `NOTICE.md` in the release names every
+publisher whose files the bundle holds, with licence and citation.
 
 (This is engineering policy, not legal advice.)
 
