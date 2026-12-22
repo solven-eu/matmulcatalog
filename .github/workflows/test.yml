@@ -42,6 +42,17 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # Pinned upstream files, content-addressed by sha256: a cached file can never be stale,
+      # only absent. Without this every run downloads every pin from GitHub (the first verify
+      # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
+      # new one per run (immutable cache entries); the replay then fetches only new pins.
+      - name: Cache pinned upstream schemes
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}
+          restore-keys: upstream-pins-
+
       - name: Compile
         run: mvn -B -ntp -q compile test-compile
 
@@ -78,6 +89,14 @@ jobs:
           path: target/surefire-reports/
           retention-days: 7
 
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}
+
   catalog-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -97,6 +116,17 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      # Pinned upstream files, content-addressed by sha256: a cached file can never be stale,
+      # only absent. Without this every run downloads every pin from GitHub (the first verify
+      # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
+      # new one per run (immutable cache entries); the replay then fetches only new pins.
+      - name: Cache pinned upstream schemes
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}
+          restore-keys: upstream-pins-
 
       - name: Compile
         run: mvn -B -ntp -q compile test-compile
@@ -118,3 +148,11 @@ jobs:
           name: surefire-reports-catalog
           path: target/surefire-reports/
           retention-days: 7
+
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.run_id }}-${{ github.job }}

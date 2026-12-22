@@ -31,14 +31,19 @@ public class TestUpstreamPin {
 	@TempDir
 	Path cache;
 
+	/** The cache in force before this test (a suite run with -Dmatmul.upstream.cache must keep it). */
+	private String previousCache;
+
 	@BeforeEach
 	void useTempCache() {
+		previousCache = System.getProperty("matmul.upstream.cache");
 		System.setProperty("matmul.upstream.cache", cache.toString());
 	}
 
 	@AfterEach
 	void restoreCache() {
-		System.clearProperty("matmul.upstream.cache");
+		if (previousCache == null) System.clearProperty("matmul.upstream.cache");
+		else System.setProperty("matmul.upstream.cache", previousCache);
 	}
 
 	private byte[] gzippedFixture() throws Exception {
