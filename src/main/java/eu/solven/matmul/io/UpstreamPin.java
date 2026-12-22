@@ -22,6 +22,7 @@ import java.util.zip.GZIPInputStream;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.SchemeIO;
 
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -57,6 +58,7 @@ import tools.jackson.databind.json.JsonMapper;
  * JSON, the rank-row JSON, or FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}),
  * gzip / bzip2 being undone first.</p>
  */
+@Slf4j
 public record UpstreamPin(String repo, String cls, String commit, String path, String sha256) {
 
 	/** Org holding the mirror forks; the mirror of {@code OWNER/NAME} is {@code MIRROR_ORG/NAME}. */
@@ -135,6 +137,15 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		return Path.of(System.getProperty("user.home"), ".cache", "matmulcatalog", "upstream");
 	}
 
+	/** Downloads this JVM made (cache misses), and their bytes: reported so a cold cache is never a silent stall. */
+	private static final java.util.concurrent.atomic.AtomicLong DOWNLOADS = new java.util.concurrent.atomic.AtomicLong();
+	private static final java.util.concurrent.atomic.AtomicLong DOWNLOADED_BYTES = new java.util.concurrent.atomic.AtomicLong();
+
+	/** Number of pinned files this JVM fetched over the network (cache misses). */
+	public static long downloads() {
+		return DOWNLOADS.get();
+	}
+
 	/** The raw file bytes (still compressed for a {@code .gz} / {@code .bz2}), sha256-verified. */
 	public byte[] bytes() throws IOException {
 		Path cached = cacheDir().resolve(sha256);
@@ -167,6 +178,12 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 				Files.write(tmp, b);
 				Files.move(tmp, cached, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
 						java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+				long n = DOWNLOADS.incrementAndGet();
+				long total = DOWNLOADED_BYTES.addAndGet(b.length);
+				// The first one says the cache is cold; then one line per 25 (a cold CI cache fetches thousands).
+				if (n == 1 || n % 25 == 0) {
+					log.info("[upstream-pin] cache miss #{}: fetched {} ({} MB so far) into {}", n, url, total >> 20, cacheDir());
+				}
 				return b;
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();

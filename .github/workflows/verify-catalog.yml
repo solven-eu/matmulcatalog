@@ -46,6 +46,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
+          fetch-depth: 0  # a PR verifies only the schemes it changes: diff against the base
           submodules: true
 
       - name: Set up JDK 25
@@ -54,6 +55,24 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      # Pinned upstream files, content-addressed by sha256: a cached file can never be stale,
+      # only absent. Without this every run downloads every pin from GitHub (the first verify
+      # run on the pinned catalog sat 55+ minutes). Always restore the newest cache and save a
+      # new one per run (immutable cache entries); the replay then fetches only new pins.
+      # One cache namespace for every job, keyed by the schemes commit: same catalog -> exact hit and
+      # no re-save; a moved pointer restores the newest entry and fetches only the new pins.
+      - name: Schemes commit (pin cache key)
+        id: pins
+        run: echo "sha=$(git rev-parse HEAD:src/main/resources/catalog)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pinned upstream schemes
+        id: pin-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
+          restore-keys: upstream-pins-
 
       - name: Compile
         run: mvn -B -ntp -q compile
@@ -96,10 +115,28 @@ jobs:
             -Xmx3g
             -XX:+HeapDumpOnOutOfMemoryError
             -XX:HeapDumpPath=target/oom-dumps/
+        # A pull request verifies the scheme files it adds or modifies (the schemes are a submodule:
+        # diff the commit the base records against the one the PR records). The engine code a PR may
+        # change is covered by the test jobs; the push to master and the daily run still verify the
+        # whole catalog (~37 min), so a code change that breaks old schemes is caught on merge.
         run: |
           mkdir -p target/oom-dumps
+          args=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sub=src/main/resources/catalog
+            old=$(git rev-parse "origin/${{ github.base_ref }}:$sub" 2>/dev/null || true)
+            new=$(git rev-parse "HEAD:$sub")
+            : > changed-schemes.txt
+            if [ -n "$old" ] && [ "$old" != "$new" ]; then
+              git -C "$sub" fetch -q origin "$old" 2>/dev/null || git -C "$sub" fetch -q --unshallow origin || true
+              git -C "$sub" diff --name-only --diff-filter=AMR "$old" "$new" -- 'schemes/**/*.json' \
+                | sed "s#^#$sub/#" > changed-schemes.txt
+            fi
+            echo "$(wc -l < changed-schemes.txt) changed scheme file(s)"
+            args="-Dexec.args=@changed-schemes.txt"
+          fi
           mvn -B -ntp -q exec:java \
-            -Dexec.mainClass=eu.solven.matmul.docs.verify.VerifyAllSchemes
+            -Dexec.mainClass=eu.solven.matmul.docs.verify.VerifyAllSchemes $args
 
       - name: Upload heap dump (on OOM)
         if: failure()
@@ -108,3 +145,12 @@ jobs:
           name: verify-catalog-oom-dumps
           path: target/oom-dumps/*.hprof
           if-no-files-found: ignore
+
+      # Saved even when the job fails (a red catalog check must not throw away the downloads).
+      - name: Save pinned upstream schemes
+        if: always() && steps.pin-cache.outputs.cache-hit != 'true'
+        continue-on-error: true   # another job of this run may have saved the same key first
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ steps.pins.outputs.sha }}
