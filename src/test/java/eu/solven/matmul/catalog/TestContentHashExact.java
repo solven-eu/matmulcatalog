@@ -22,6 +22,7 @@ import tools.jackson.databind.JsonNode;
 public class TestContentHashExact {
 
 	@Test
+	@org.junit.jupiter.api.Tag("catalog-iterating")
 	public void every_explicit_catalog_file_keeps_its_stamped_hash() throws Exception {
 		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<String> moved = new ArrayList<>();
@@ -69,6 +70,7 @@ public class TestContentHashExact {
 	 * hash under the old code and the new one alike — a catalog issue of its own.)
 	 */
 	@Test
+	@org.junit.jupiter.api.Tag("catalog-iterating")
 	public void replayed_stubs_round_trip_through_double_views() throws Exception {
 		Path root = Path.of("src/main/resources/catalog/schemes");
 		List<Path> stubs = new ArrayList<>();
