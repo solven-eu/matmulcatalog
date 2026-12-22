@@ -42,7 +42,9 @@ public class TestLineageDagAcyclic {
 		else System.setProperty("matmul.lookup.pins", pinsMode);
 	}
 
+	/** Walks every stub of the catalog: runs in CI's catalog-iterating job, not the fast one. */
 	@Test
+	@org.junit.jupiter.api.Tag("catalog-iterating")
 	public void the_catalog_lineage_graph_is_acyclic() throws Exception {
 		long t0 = System.currentTimeMillis();
 		LineageGraph g = LineageGraph.scan(Path.of("src/main/resources/catalog/schemes"),
