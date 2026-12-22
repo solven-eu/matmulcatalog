@@ -760,10 +760,23 @@ public final class SchemeSweep {
 		return new int[] { Integer.parseInt(t[0]), Integer.parseInt(t[1]), Integer.parseInt(t[2]) };
 	}
 
+	/**
+	 * The incumbent a materialize WIN is measured against: the catalog's best rank over the
+	 * sweep's field, derived stubs included. Was {@code lookup.find(…)}, which skips stubs
+	 * (they hold a lineage, not matrices): 48 of the 100 ⟨4,m,n⟩ wins of 2026-12-22 printed
+	 * "—" though the catalog held a stub, and some others printed an explicit file's rank
+	 * above the stub actually beaten. {@code findRank} also avoids expanding a dense scheme
+	 * per shape. Falls back to the naive rank, a valid constructive bound, when nothing is
+	 * on disk. Guard: {@code TestSchemeSweepBaseline}.
+	 */
+	static int catalogBaseline(FieldAwareLookup lookup, int n, int m, int p) {
+		return lookup.findRank(n, m, p);
+	}
+
 	private static void materializeOne(RecursiveMaterialiser mat, FieldAwareLookup lookup,
 			int n, int m, int p, AtomicLongArray results) {
 		String shape = String.format("⟨%d,%d,%d⟩", n, m, p);
-		int catalogRank = lookup.find(n, m, p).map(a -> a.r).orElse(-1);
+		int catalogRank = catalogBaseline(lookup, n, m, p);
 		try {
 			Optional<RecursiveMaterialiser.Result> r = mat.materialise(n, m, p);
 			if (r.isEmpty()) {
@@ -772,10 +785,9 @@ public final class SchemeSweep {
 				NonCubicBilinearAlgorithm alg = r.get().alg();
 				if (r.get().fromDisk()) {
 					results.incrementAndGet(2);
-				} else if (catalogRank < 0 || alg.r < catalogRank) {
+				} else if (alg.r < catalogRank) {
 					results.incrementAndGet(0);
-					System.out.printf("%-12s  %-8d  %-8s  WIN%n", shape, alg.r,
-							catalogRank < 0 ? "—" : Integer.toString(catalogRank));
+					System.out.printf("%-12s  %-8d  %-8d  WIN%n", shape, alg.r, catalogRank);
 				} else {
 					results.incrementAndGet(1);
 				}
