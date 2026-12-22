@@ -861,7 +861,20 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * full {@link NonCubicBilinearAlgorithm} only at the use site.
 	 */
 	private static final int PARSE_CACHE_CAPACITY = 16*4096;
-	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder().maximumSize(PARSE_CACHE_CAPACITY).build();
+
+	/**
+	 * Byte budget of {@link #PARSE_CACHE}: an eighth of the heap. A count bound alone let a run
+	 * that resolves many large pinned leaves (each a decoded ⟨25..28⟩ upstream scheme, tens to
+	 * hundreds of MB even compacted) keep all of them: VerifyAllSchemes at -Xmx3g held ~2 GB
+	 * after its first OutOfMemoryError and failed 34 stubs in a row (2026-12-22).
+	 */
+	static final long PARSE_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
+	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder()
+			.maximumWeight(PARSE_CACHE_BYTE_BUDGET)
+			// Bytes, plus a per-entry floor so the count bound of the small-scheme working set holds.
+			.weigher((Path k, CompactScheme c) -> (int) Math.min(Integer.MAX_VALUE,
+					Math.max(PARSE_CACHE_BYTE_BUDGET / PARSE_CACHE_CAPACITY, c.byteSize())))
+			.build();
 
 	private record FileEntry(Path path, eu.solven.matmul.algebra.Field field, int rank,
 			boolean commutative) {}
