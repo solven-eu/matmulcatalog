@@ -44,6 +44,9 @@ import tools.jackson.databind.JsonNode;
  * {@code fields[]} through the canonical formatter. Re-runnable whenever drift
  * recurs.</p>
  *
+ * <p>{@code --files=PATH} (one scheme path per line) replaces {@code --shape}; {@code --narrow-only}
+ * only removes claims the replay refutes, never grants one (the over-claim repair of 2026-12-22).</p>
+ *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.RestampStubFields \
  *     -Dexec.args="--shape=17x19x20 --apply"</pre>
  */
@@ -58,16 +61,24 @@ public final class RestampStubFields {
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");
+		boolean narrowOnly = List.of(args).contains("--narrow-only");
 		Set<String> shapes = new java.util.LinkedHashSet<>();
+		Set<Path> only = null;
 		for (String a : args) {
 			if (a.startsWith("--shape=")) {
 				for (String tok : a.substring(8).split(",")) {
 					if (!tok.isBlank()) shapes.add(canon(tok.trim()));
 				}
+			} else if (a.startsWith("--files=")) {
+				// One scheme path per line (e.g. the files VerifySchemes --check=rank names).
+				only = new java.util.HashSet<>();
+				for (String l : Files.readAllLines(Path.of(a.substring(8)))) {
+					if (!l.isBlank()) only.add(Path.of(l.strip()).toAbsolutePath().normalize());
+				}
 			}
 		}
-		if (shapes.isEmpty()) {
-			throw new IllegalArgumentException("--shape=NxMxP[,NxMxP…] is mandatory "
+		if (shapes.isEmpty() && only == null) {
+			throw new IllegalArgumentException("--shape=NxMxP[,NxMxP…] or --files=PATH is mandatory "
 					+ "(this is a targeted repair tool, not a tree-wide stamper).");
 		}
 
@@ -84,11 +95,12 @@ public final class RestampStubFields {
 		}
 		int scanned = 0, changed = 0, errors = 0;
 		for (Path f : files) {
+			if (only != null && !only.contains(f.toAbsolutePath().normalize())) continue;
 			JsonNode root = SchemeIO.parseJson(f.toFile());
 			JsonNode nArr = root.get("n");
 			if (nArr == null || nArr.size() != 3) continue;
 			String shape = nArr.get(0).asInt() + "x" + nArr.get(1).asInt() + "x" + nArr.get(2).asInt();
-			if (!shapes.contains(canon(shape))) continue;
+			if (only == null && !shapes.contains(canon(shape))) continue;
 			if (!SchemeIO.isStub(root)) continue;   // explicit-matrix files: NarrowFields' turf
 			scanned++;
 			try {
@@ -100,6 +112,12 @@ public final class RestampStubFields {
 					continue;
 				}
 				List<String> fields = coefficientFields(alg);
+				if (narrowOnly) {
+					// Repair over-claims only: never grant a field the stub did not claim.
+					List<String> claimed = SchemeIO.fieldTags(root);
+					fields = new ArrayList<>(fields);
+					fields.retainAll(claimed);
+				}
 				if (fields.isEmpty()) {
 					log.warn("{}: replay does not compute matmul over char-0 — NOT restamping",
 							f.getFileName());
@@ -115,8 +133,7 @@ public final class RestampStubFields {
 				log.info("{}: fields {} → {}{}", f.getFileName(), cur, fields,
 						apply ? " (APPLIED)" : " (dry-run)");
 				if (apply) {
-					SchemeIO.updateFields(f.toFile(), Map.of("fields", fields),
-							List.of("fields"), true);
+					writeFieldsInPlace(f, fields);
 				}
 			} catch (RuntimeException e) {
 				log.warn("{}: replay failed ({}) — NOT restamping", f.getFileName(), e.getMessage());
@@ -125,6 +142,27 @@ public final class RestampStubFields {
 		}
 		log.info("RestampStubFields: scanned={} changed={} errors={} apply={}",
 				scanned, changed, errors, apply);
+	}
+
+	/**
+	 * Rewrites {@code fields[]} where it stands (an update that removed and re-added the key moved
+	 * it to the end of the object, a reorder-only diff), and {@code fields_not[]}, when present, as
+	 * its complement over {@code F2, F3, Z}.
+	 */
+	static void writeFieldsInPlace(Path f, List<String> fields) throws java.io.IOException {
+		String existing = Files.readString(f);
+		tools.jackson.databind.node.ObjectNode root = (tools.jackson.databind.node.ObjectNode) SchemeIO.parseJson(f.toFile());
+		tools.jackson.databind.node.ArrayNode arr = root.arrayNode();
+		fields.forEach(arr::add);
+		root.set("fields", arr);
+		if (root.has("fields_not")) {
+			tools.jackson.databind.node.ArrayNode not = root.arrayNode();
+			for (String t : ORDER.subList(0, 3)) {
+				if (!fields.contains(t)) not.add(t);
+			}
+			root.set("fields_not", not);
+		}
+		SchemeIO.updateFields(f.toFile(), root, existing, Map.of(), List.of(), true);
 	}
 
 	/** Field set from the replayed coefficients — every claim spot-checked. */
