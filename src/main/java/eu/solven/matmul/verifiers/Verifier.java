@@ -237,18 +237,22 @@ public class Verifier {
 	}
 
 	/** A sparse factor column: parallel (row, value) arrays of the non-zeros. */
-	private record Col(int[] rows, double[] vals) {}
+	/** One product's non-zeros, EXACT (issue #73: a double cannot hold a 100-digit denominator). */
+	private record Col(int[] rows, eu.solven.matmul.Rational[] vals) {}
 
 	private static Col col(FactorMatrix f, int k) {
 		java.util.ArrayList<Integer> rs = new java.util.ArrayList<>();
-		java.util.ArrayList<Double> vs = new java.util.ArrayList<>();
-		f.forEachInColumn(k, (row, val) -> {
-			if (val != 0.0) { rs.add(row); vs.add(val); }
-		});
+		java.util.ArrayList<eu.solven.matmul.Rational> vs = new java.util.ArrayList<>();
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+			s.forEachExactInColumn(k, (row, q) -> { rs.add(row); vs.add(q); });
+		} else {
+			f.forEachInColumn(k, (row, val) -> {
+				if (val != 0.0) { rs.add(row); vs.add(eu.solven.matmul.Rational.ofDouble(val)); }
+			});
+		}
 		int[] rows = new int[rs.size()];
-		double[] vals = new double[vs.size()];
-		for (int i = 0; i < rows.length; i++) { rows[i] = rs.get(i); vals[i] = vs.get(i); }
-		return new Col(rows, vals);
+		for (int i = 0; i < rows.length; i++) rows[i] = rs.get(i);
+		return new Col(rows, vs.toArray(new eu.solven.matmul.Rational[0]));
 	}
 
 	/** Pack a flattened-index triple into one long. Each index &lt; 2²¹ (covers nm,mp,np
@@ -338,10 +342,12 @@ public class Verifier {
 	static BigInteger commonDenominator(NonCubicBilinearAlgorithm alg) {
 		BigInteger D = BigInteger.ONE;
 		for (FactorMatrix f : new FactorMatrix[] { alg.u(), alg.v(), alg.w() }) {
+			if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				D = SymbolicVerifier.lcm(D, s.denominator()); // the matrix's shared, exact denominator
+				continue;
+			}
 			for (int k = 0; k < alg.r; k++) {
-				for (double v : col(f, k).vals) {
-					D = SymbolicVerifier.lcm(D, SymbolicVerifier.denominatorOf(v));
-				}
+				for (eu.solven.matmul.Rational q : col(f, k).vals) D = SymbolicVerifier.lcm(D, q.den());
 			}
 		}
 		return D;
@@ -486,10 +492,10 @@ public class Verifier {
 		return out;
 	}
 
-	private static BigInteger[] scaleInts(double[] vals, BigInteger D) {
+	private static BigInteger[] scaleInts(eu.solven.matmul.Rational[] vals, BigInteger D) {
 		BigInteger[] out = new BigInteger[vals.length];
 		for (int i = 0; i < vals.length; i++) {
-			out[i] = SymbolicVerifier.numeratorScaled(vals[i], D);
+			out[i] = vals[i].num().multiply(D.divide(vals[i].den())); // exact: den divides D
 		}
 		return out;
 	}

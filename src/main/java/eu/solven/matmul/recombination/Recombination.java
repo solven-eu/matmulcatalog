@@ -1,6 +1,8 @@
 package eu.solven.matmul.recombination;
 
 import eu.solven.matmul.FactorMatrix;
+import eu.solven.matmul.Rational;
+import eu.solven.matmul.ExactColumnsBuilder;
 import eu.solven.matmul.SparseFactorMatrix;
 import eu.solven.matmul.catalog.KnownAlgorithmCatalog;
 import eu.solven.matmul.catalog.FieldAwareLookup;
@@ -518,32 +520,29 @@ public final class Recombination {
 			NonCubicBilinearAlgorithm[] subs, int[] subStarts, int totalRank, int resultRows,
 			int[] cumRows, int[] cumCols, int targetCols, int factorSel) {
 		int baseR = baseFactor.cols();
-		int[][] baseRowsByCol = new int[baseR][];
-		double[][] baseValsByCol = new double[baseR][];
-		columnSnapshot(baseFactor, baseRowsByCol, baseValsByCol);
-
-		int[][] colRows = new int[totalRank][];
-		double[][] colVals = new double[totalRank][];
+		ExactColumnsBuilder.Snapshot B = ExactColumnsBuilder.snapshot(baseFactor);
+		ExactColumnsBuilder out = new ExactColumnsBuilder(resultRows, totalRank);
 		for (int kBase = 0; kBase < baseR; kBase++) {
 			NonCubicBilinearAlgorithm sub = subs[kBase];
 			if (sub == null) continue;
 			FactorMatrix subF = factorSel == 0 ? sub.u() : factorSel == 1 ? sub.v() : sub.w();
 			int subCols = factorSel == 0 ? sub.m : factorSel == 1 ? sub.p : sub.p;
 			int subR = subF.cols();
-			int[][] subRowsByCol = new int[subR][];
-			double[][] subValsByCol = new double[subR][];
-			columnSnapshot(subF, subRowsByCol, subValsByCol);
-
-			int[] bR = baseRowsByCol[kBase];
-			double[] bV = baseValsByCol[kBase];
+			ExactColumnsBuilder.Snapshot S = ExactColumnsBuilder.snapshot(subF);
+			// value = (b/dB)·(s/dS): integer numerators over dB·dS when that fits a long
+			long dBS = B.scaled() && S.scaled() ? ExactColumnsBuilder.denominatorProduct(B.den(), S.den()) : 0L;
+			int[] bR = B.rows()[kBase];
 			int kStart = subStarts[kBase];
 			for (int kSub = 0; kSub < subR; kSub++) {
-				int[] sR = subRowsByCol[kSub];
-				double[] sV = subValsByCol[kSub];
-				java.util.LinkedHashMap<Integer, Double> acc = new java.util.LinkedHashMap<>();
+				int[] sR = S.rows()[kSub];
+				if (dBS != 0L && embedScaled(out, kStart + kSub, dBS, bR, B.nums()[kBase], sR, S.nums()[kSub],
+						baseCols, subCols, cumRows, cumCols, targetCols)) {
+					continue;
+				}
+				java.util.LinkedHashMap<Integer, Rational> acc = new java.util.LinkedHashMap<>();
 				for (int bi = 0; bi < bR.length; bi++) {
 					int aBase = bR[bi];
-					double c = bV[bi];
+					Rational c = B.value(kBase, bi);
 					int iBase = aBase / baseCols, jBase = aBase % baseCols;
 					int rowOff = cumRows[iBase], colOff = cumCols[jBase];
 					int brs = cumRows[iBase + 1] - cumRows[iBase];
@@ -553,40 +552,53 @@ public final class Recombination {
 						int iSub = aSub / subCols, jSub = aSub % subCols;
 						if (iSub >= brs || jSub >= bcs) continue;   // padded zero — skip
 						int globRow = (rowOff + iSub) * targetCols + (colOff + jSub);
-						acc.merge(globRow, c * sV[si], Double::sum);
+						acc.merge(globRow, c.multiply(S.value(kSub, si)), Rational::add);
 					}
 				}
-				int[] rr = new int[acc.size()];
-				double[] vv = new double[acc.size()];
-				int w = 0;
-				for (java.util.Map.Entry<Integer, Double> e : acc.entrySet()) {
-					rr[w] = e.getKey();
-					vv[w] = e.getValue();
-					w++;
-				}
-				colRows[kStart + kSub] = rr;
-				colVals[kStart + kSub] = vv;
+				out.exact(kStart + kSub, acc.keySet().stream().mapToInt(Integer::intValue).toArray(),
+						acc.values().toArray(new Rational[0]));
 			}
 		}
-		for (int k = 0; k < totalRank; k++) {
-			if (colRows[k] == null) { colRows[k] = new int[0]; colVals[k] = new double[0]; }
-		}
-		return SparseFactorMatrix.fromColumns(resultRows, colRows, colVals);
+		return out.build();
 	}
 
-	/** Snapshot a factor's non-zeros into per-column (rows, vals) arrays. */
-	private static void columnSnapshot(FactorMatrix f, int[][] outRows, double[][] outVals) {
-		int cols = f.cols();
-		int[] cnt = new int[cols];
-		f.forEachNonZero((row, col, val) -> { if (val != 0.0) cnt[col]++; });
-		for (int c = 0; c < cols; c++) { outRows[c] = new int[cnt[c]]; outVals[c] = new double[cnt[c]]; }
-		int[] w = new int[cols];
-		f.forEachNonZero((row, col, val) -> {
-			if (val == 0.0) return;
-			int i = w[col]++;
-			outRows[col][i] = row;
-			outVals[col][i] = val;
-		});
+	/**
+	 * The integer fast path of {@link #embedFactorSparse} for one output column: numerators
+	 * {@code b·s} over {@code dBS}. {@code false} (nothing written) when a sum overflows a
+	 * {@code long}; the caller then redoes the column with {@link Rational}s.
+	 */
+	private static boolean embedScaled(ExactColumnsBuilder out, int col, long dBS, int[] bR, long[] bN, int[] sR,
+			long[] sN, int baseCols, int subCols, int[] cumRows, int[] cumCols, int targetCols) {
+		java.util.LinkedHashMap<Integer, Long> acc = new java.util.LinkedHashMap<>();
+		try {
+			for (int bi = 0; bi < bR.length; bi++) {
+				int aBase = bR[bi];
+				long c = bN[bi];
+				int iBase = aBase / baseCols, jBase = aBase % baseCols;
+				int rowOff = cumRows[iBase], colOff = cumCols[jBase];
+				int brs = cumRows[iBase + 1] - cumRows[iBase];
+				int bcs = cumCols[jBase + 1] - cumCols[jBase];
+				for (int si = 0; si < sR.length; si++) {
+					int aSub = sR[si];
+					int iSub = aSub / subCols, jSub = aSub % subCols;
+					if (iSub >= brs || jSub >= bcs) continue;   // padded zero — skip
+					int globRow = (rowOff + iSub) * targetCols + (colOff + jSub);
+					acc.merge(globRow, c * sN[si], Math::addExact); // |c|,|s| < 2³¹: the product fits
+				}
+			}
+		} catch (ArithmeticException overflow) {
+			return false;
+		}
+		int[] rr = new int[acc.size()];
+		long[] nn = new long[acc.size()];
+		int w = 0;
+		for (java.util.Map.Entry<Integer, Long> e : acc.entrySet()) {
+			rr[w] = e.getKey();
+			nn[w] = e.getValue();
+			w++;
+		}
+		out.scaled(col, rr, nn, dBS);
+		return true;
 	}
 
 	private static int[] cumulative(int[] alloc) {
@@ -915,37 +927,43 @@ public final class Recombination {
 	private static final class SparseFactorBuilder {
 		private final int totalRank;
 		private final int rows;
-		private final java.util.HashMap<Long, Double> acc = new java.util.HashMap<>();
+		private final java.util.HashMap<Long, Rational> acc = new java.util.HashMap<>();
 
 		SparseFactorBuilder(int totalRank, int rows) {
 			this.totalRank = totalRank;
 			this.rows = rows;
 		}
 
+		/** A coefficient computed in {@code double} by a TA formula (small rationals: exact via ofDouble). */
 		void add(int col, int row, double val) {
 			if (val == 0.0) return;
-			acc.merge(((long) col << 21) | row, val, Double::sum);
+			add(col, row, Rational.ofDouble(val));
+		}
+
+		void add(int col, int row, Rational val) {
+			if (val.isZero()) return;
+			acc.merge(((long) col << 21) | row, val, Rational::add);
 		}
 
 		FactorMatrix build() {
 			int[] cnt = new int[totalRank];
-			for (java.util.Map.Entry<Long, Double> e : acc.entrySet()) {
-				if (e.getValue() != 0.0) cnt[(int) (e.getKey() >> 21)]++;
+			for (java.util.Map.Entry<Long, Rational> e : acc.entrySet()) {
+				if (!e.getValue().isZero()) cnt[(int) (e.getKey() >> 21)]++;
 			}
 			int[][] cr = new int[totalRank][];
-			double[][] cv = new double[totalRank][];
-			for (int c = 0; c < totalRank; c++) { cr[c] = new int[cnt[c]]; cv[c] = new double[cnt[c]]; }
+			Rational[][] cv = new Rational[totalRank][];
+			for (int c = 0; c < totalRank; c++) { cr[c] = new int[cnt[c]]; cv[c] = new Rational[cnt[c]]; }
 			int[] w = new int[totalRank];
-			for (java.util.Map.Entry<Long, Double> e : acc.entrySet()) {
-				double v = e.getValue();
-				if (v == 0.0) continue;   // cancelled to exactly zero — drop
+			for (java.util.Map.Entry<Long, Rational> e : acc.entrySet()) {
+				Rational v = e.getValue();
+				if (v.isZero()) continue;   // cancelled to exactly zero — drop
 				long k = e.getKey();
 				int c = (int) (k >> 21);
 				int i = w[c]++;
 				cr[c][i] = (int) (k & 0x1FFFFF);
 				cv[c][i] = v;
 			}
-			return SparseFactorMatrix.fromColumns(rows, cr, cv);
+			return SparseFactorMatrix.fromExactColumns(rows, cr, cv);
 		}
 	}
 
@@ -957,29 +975,23 @@ public final class Recombination {
 			int kBase, int colStart, int baseCols, int subCols, int[] cumRows, int[] cumCols,
 			int targetCols) {
 		int subR = subF.cols();
-		int[][] sR = new int[subR][];
-		double[][] sV = new double[subR][];
-		columnSnapshot(subF, sR, sV);
-		int[][] bR = new int[baseF.cols()][];
-		double[][] bV = new double[baseF.cols()][];
-		columnSnapshot(baseF, bR, bV);
-		int[] baseRows = bR[kBase];
-		double[] baseVals = bV[kBase];
+		ExactColumnsBuilder.Snapshot S = ExactColumnsBuilder.snapshot(subF);
+		ExactColumnsBuilder.Snapshot B = ExactColumnsBuilder.snapshot(baseF);
+		int[] baseRows = B.rows()[kBase];
 		for (int bi = 0; bi < baseRows.length; bi++) {
 			int aBase = baseRows[bi];
-			double c = baseVals[bi];
+			Rational c = B.value(kBase, bi);
 			int iBase = aBase / baseCols, jBase = aBase % baseCols;
 			int rowOff = cumRows[iBase], colOff = cumCols[jBase];
 			int brs = cumRows[iBase + 1] - cumRows[iBase];
 			int bcs = cumCols[jBase + 1] - cumCols[jBase];
 			for (int kSub = 0; kSub < subR; kSub++) {
-				int[] r = sR[kSub];
-				double[] v = sV[kSub];
+				int[] r = S.rows()[kSub];
 				for (int si = 0; si < r.length; si++) {
 					int aSub = r[si];
 					int iSub = aSub / subCols, jSub = aSub % subCols;
 					if (iSub >= brs || jSub >= bcs) continue;
-					b.add(colStart + kSub, (rowOff + iSub) * targetCols + (colOff + jSub), c * v[si]);
+					b.add(colStart + kSub, (rowOff + iSub) * targetCols + (colOff + jSub), c.multiply(S.value(kSub, si)));
 				}
 			}
 		}
