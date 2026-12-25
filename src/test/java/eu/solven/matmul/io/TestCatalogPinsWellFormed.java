@@ -32,8 +32,13 @@ import tools.jackson.databind.JsonNode;
  */
 class TestCatalogPinsWellFormed {
 	static final Path SCHEMES = Path.of("src/main/resources/catalog/schemes");
-	/** Anything that looks like a pin atom, well-formed or not. */
-	static final Pattern ANY_PIN = Pattern.compile("Upstream\\([^\"]*\\)");
+	/**
+	 * Anything that looks like a pin atom, well-formed or not: one pin at a time. Not greedy across
+	 * parentheses: the display strings ({@code lineage_str}, {@code lineage_compact}) hold several pins
+	 * in one string ({@code Upstream(…), OrientAs(Upstream(…), ⟨…⟩)}), which a greedy match glued into
+	 * one "malformed pin" (2026-12-25, the ⟨3..5,m,n⟩ sweep stubs).
+	 */
+	static final Pattern ANY_PIN = Pattern.compile("Upstream\\([^()\"]*\\)");
 	/** Pin stubs are a few KB; explicit files (MBs) never hold a pin, so skip reading them. */
 	static final long MAX_STUB_BYTES = 256 * 1024;
 
