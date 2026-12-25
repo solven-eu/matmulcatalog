@@ -61,6 +61,12 @@ public final class MaterialiseBudWins {
 			String baseRef = w.n1 + "x" + w.m1 + "x" + w.p1 + "@" + SchemeIO.contentHash(base);
 			Lineage.Node lineage = new Lineage.SerendipitousProduct(
 					new Lineage.Atom(baseRef), w.n2, w.m2, w.p2);
+			// Born frozen: pin the inner blocks (else they follow the catalog-best and the stub drifts).
+			try {
+				lineage = replayer.freezeSerendipitousInners((Lineage.SerendipitousProduct) lineage);
+			} catch (RuntimeException e) {
+				log.warn("inner blocks not pinned ({}); keeping the moving node", e.toString());
+			}
 
 			// Does the stub's lineage replay to the same scheme? If so, a stub is safe.
 			boolean replayOk;

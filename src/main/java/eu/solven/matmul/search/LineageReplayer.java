@@ -212,9 +212,7 @@ public final class LineageReplayer {
 			// Reconstruct under the CHEAPEST bud ordering (min over ALL_ORDERINGS), matching
 			// SerendipitousSearch.bestFor — NOT the DEFAULT_ORDER of productViaBuds, which
 			// could build at a higher rank than predicted and get the win discarded.
-			case Lineage.SerendipitousProduct sp -> eu.solven.matmul.catalog.SerendipitousBudProduct
-					.productViaBudsBest(replayInternal(sp.base(), memo), this::resolveInner,
-							sp.n2(), sp.m2(), sp.p2());
+			case Lineage.SerendipitousProduct sp -> replaySerendipitous(sp, memo);
 			case Lineage.Project pr -> eu.solven.matmul.catalog.Compose.project(
 					replayInternal(pr.child(), memo), pr.keepN(), pr.keepM(), pr.keepP());
 			// Substitution projection (FMM ProjOfAlongMode): deterministic, so the stub replays bit-for-bit.
@@ -231,6 +229,112 @@ public final class LineageReplayer {
 		};
 		memo.put(node, out);
 		return out;
+	}
+
+	/**
+	 * Per-thread recorder of the inner blocks each legacy (unpinned) {@link Lineage.SerendipitousProduct}
+	 * resolved during a {@link #replayRecordingInners} call: node (by identity) → oriented shape → what it
+	 * resolved to and from which file. {@code null} outside such a call.
+	 */
+	private static final ThreadLocal<IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>>> INNER_RECORDER =
+			new ThreadLocal<>();
+
+	/**
+	 * Replay a serendipitous product. A node carrying {@code innerPins} resolves its inner blocks from
+	 * those exact pins only (a shape it did not record is unavailable; unit-axis blocks are naive), so
+	 * it replays the same scheme whatever the catalog-best is today. A legacy node resolves them to the
+	 * catalog-best of the day ({@link #resolveInner}), the drift {@code FreezeLineageLeaves} freezes.
+	 */
+	private NonCubicBilinearAlgorithm replaySerendipitous(Lineage.SerendipitousProduct sp,
+			IdentityHashMap<Lineage.Node, NonCubicBilinearAlgorithm> memo) {
+		NonCubicBilinearAlgorithm base = replayInternal(sp.base(), memo);
+		if (sp.innerPins() != null) {
+			// Resolve every pin up front: a dangling pin must THROW here — inside productViaBudsBest a
+			// failing resolver would silently price/build a different decomposition instead.
+			Map<String, NonCubicBilinearAlgorithm> pinned = new java.util.HashMap<>();
+			for (Map.Entry<String, Lineage.Node> e : sp.innerPins().entrySet()) {
+				int[] sh = extractShape(e.getKey());
+				if (sh == null) throw new IllegalStateException("SerendipitousProduct: bad innerPins key '" + e.getKey() + "'");
+				NonCubicBilinearAlgorithm a = replayInternal(e.getValue(), memo);
+				if (a.n != sh[0] || a.m != sh[1] || a.p != sh[2]) {
+					NonCubicBilinearAlgorithm in = a;
+					a = a.orientAs(sh[0], sh[1], sh[2]).orElseThrow(() -> new IllegalStateException(
+							"SerendipitousProduct: inner pin " + e.getKey() + " replays to ⟨" + in.n + "," + in.m + "," + in.p + "⟩"));
+				}
+				pinned.put(e.getKey(), a);
+			}
+			eu.solven.matmul.catalog.SerendipitousBudProduct.InnerResolver frozen = (n, mm, p) -> {
+				if (n == 1 || mm == 1 || p == 1) return Optional.of(naiveScheme(n, mm, p));
+				return Optional.ofNullable(pinned.get(n + "x" + mm + "x" + p));
+			};
+			return eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base, frozen, sp.n2(), sp.m2(),
+					sp.p2());
+		}
+		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> recorder = INNER_RECORDER.get();
+		if (recorder == null) {
+			return eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base, this::resolveInner, sp.n2(),
+					sp.m2(), sp.p2());
+		}
+		Map<String, ShapeResolution> seen = new java.util.HashMap<>();
+		Map<String, NonCubicBilinearAlgorithm> used = new java.util.LinkedHashMap<>();
+		NonCubicBilinearAlgorithm out = eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base,
+				(n, mm, p) -> {
+					Optional<ShapeResolution> r = resolveInnerWithSource(n, mm, p);
+					r.ifPresent(x -> seen.put(n + "x" + mm + "x" + p, x));
+					return r.map(ShapeResolution::alg);
+				}, sp.n2(), sp.m2(), sp.p2(), used);
+		Map<String, ShapeResolution> rec = new java.util.TreeMap<>();
+		for (String k : used.keySet()) {
+			ShapeResolution r = seen.get(k);
+			if (r != null && r.source() != null) rec.put(k, r); // null source = naive unit-axis block
+		}
+		recorder.put(sp, rec);
+		return out;
+	}
+
+	/**
+	 * Replay {@code node} and report, for every legacy {@link Lineage.SerendipitousProduct} in it, the inner
+	 * blocks its build used (oriented shape → scheme and source file), so a caller can pin them
+	 * ({@link #pinsOf}). Nested replays of other files' lineages record into {@code out} too; key by the
+	 * node of interest.
+	 */
+	public NonCubicBilinearAlgorithm replayRecordingInners(Lineage.Node node,
+			IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> out) {
+		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> prev = INNER_RECORDER.get();
+		INNER_RECORDER.set(out);
+		try {
+			return replay(node);
+		} finally {
+			if (prev == null) INNER_RECORDER.remove();
+			else INNER_RECORDER.set(prev);
+		}
+	}
+
+	/** The exact pin of each recorded inner block ({@link ExactLeafRef}: native {@code shape@hash}, transposed). */
+	public java.util.SortedMap<String, Lineage.Node> pinsOf(Map<String, ShapeResolution> used) {
+		java.util.SortedMap<String, Lineage.Node> pins = new java.util.TreeMap<>();
+		for (Map.Entry<String, ShapeResolution> e : used.entrySet()) {
+			pins.put(e.getKey(), ExactLeafRef.of(e.getValue().source(), e.getValue().alg(), this));
+		}
+		return pins;
+	}
+
+	/**
+	 * {@code sp} with its inner blocks frozen to what they resolve to today — for a producer, so a new
+	 * {@code SerendipitousProduct} is born frozen. Already-pinned nodes are returned as is. The returned
+	 * node replays to the same scheme as {@code sp} does today (checked: content hash), or this throws.
+	 */
+	public Lineage.SerendipitousProduct freezeSerendipitousInners(Lineage.SerendipitousProduct sp) {
+		if (sp.innerPins() != null) return sp;
+		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> rec = new IdentityHashMap<>();
+		NonCubicBilinearAlgorithm before = replayRecordingInners(sp, rec);
+		Lineage.SerendipitousProduct frozen = sp.withInnerPins(pinsOf(rec.getOrDefault(sp, Map.of())));
+		NonCubicBilinearAlgorithm after = replay(frozen);
+		if (!SchemeIO.contentHash(before).equals(SchemeIO.contentHash(after))) {
+			throw new IllegalStateException("SerendipitousProduct: freezing the inner blocks changed the replay ("
+					+ SchemeIO.contentHash(before).substring(0, 7) + " → " + SchemeIO.contentHash(after).substring(0, 7) + ")");
+		}
+		return frozen;
 	}
 
 	/** Replay a {@link Lineage.RecombinationTaN}: rebuild via {@link
@@ -652,12 +756,17 @@ public final class LineageReplayer {
 	 * without this, a serendipitous stub built through a stub inner could never replay.
 	 */
 	private java.util.Optional<NonCubicBilinearAlgorithm> resolveInner(int n, int mm, int p) {
+		return resolveInnerWithSource(n, mm, p).map(ShapeResolution::alg);
+	}
+
+	/** {@link #resolveInner} and the file the block came from ({@code null} for a naive unit-axis block). */
+	private java.util.Optional<ShapeResolution> resolveInnerWithSource(int n, int mm, int p) {
 		try {
 			if (n == 1 || mm == 1 || p == 1) {
-				return java.util.Optional.of(naiveScheme(n, mm, p));
+				return java.util.Optional.of(new ShapeResolution(naiveScheme(n, mm, p), null));
 			}
-			return java.util.Optional.of(resolveShape(n, mm, p))
-					.flatMap(a -> a.orientAs(n, mm, p));
+			ShapeResolution r = resolveShapeWithSource(n, mm, p);
+			return r.alg().orientAs(n, mm, p).map(a -> new ShapeResolution(a, r.source()));
 		} catch (RuntimeException e) {
 			return java.util.Optional.empty();
 		}

@@ -86,4 +86,53 @@ public class TestFreezeLineageLeaves {
 				.isEqualTo(FreezeLineageLeaves.Outcome.RANK_DRIFT);
 		assertThat(Files.readString(stub)).isEqualTo(untouched);
 	}
+
+	/**
+	 * An explicit file (matrices AND a lineage) with moving leaves: the lineage is frozen, the matrices
+	 * are not touched, and the frozen lineage replays to the file's own matrices. (Before 2026-12-25 only
+	 * stubs were frozen; ~1,270 explicit files kept refs that follow the catalog-best, one of them into a
+	 * provenance loop ⟨3,3,7⟩ → ⟨3,3,6⟩ → ⟨3,3,7⟩.)
+	 */
+	@Test
+	public void an_explicit_files_moving_leaves_are_frozen_and_its_matrices_kept(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		NonCubicBilinearAlgorithm alg = replayer.replay(lineage);
+		Path f = dir.resolve(SchemeIO.canonicalName(alg, "derived"));
+		SchemeIO.write(alg, f.toFile(), lineage);
+		String own = SchemeIO.contentHash(SchemeIO.read(f.toFile()));
+		JsonNode before = SchemeIO.parseJson(f.toFile());
+
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(f, lookup, replayer, true);
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		assertThat(r.explicit()).isTrue();
+		assertThat(r.leaves()).isEqualTo(2);
+
+		JsonNode after = SchemeIO.parseJson(f.toFile());
+		assertThat(SchemeIO.isStub(after)).isFalse();
+		for (String k : List.of("u", "v", "w")) {
+			assertThat(after.get(k)).as("matrices untouched: " + k).isEqualTo(before.get(k));
+		}
+		List<String> refs = new ArrayList<>();
+		FreezeLineageLeaves.collectAtomRefs(after.get("lineage"), refs);
+		assertThat(refs).hasSize(2).allSatisfy(ref -> assertThat(replayer.classifyLeaf(ref).cls().precise()).as(ref).isTrue());
+		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.readLineage(after).orElseThrow())))
+				.as("the frozen lineage replays to the file's own matrices").isEqualTo(own);
+		assertThat(FreezeLineageLeaves.freeze(f, lookup, replayer, true).outcome()).as("idempotent")
+				.isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);
+	}
+
+	/** An explicit file whose lineage does not replay to its matrices is reported, never rewritten. */
+	@Test
+	public void an_explicit_file_whose_lineage_misses_its_matrices_is_left_alone(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		// Matrices of a DIFFERENT ⟨6,4,4⟩ scheme (naive ⟨2,2,2⟩ ⊗ the same ⟨3,2,2⟩), lineage of Strassen ⊗ ⟨3,2,2⟩.
+		NonCubicBilinearAlgorithm other = replayer.replay(new Lineage.KronProduct(new Lineage.Atom("naive-2x2x2"),
+				new Lineage.Atom("3x2x2")));
+		Path f = dir.resolve(SchemeIO.canonicalName(other, "derived"));
+		SchemeIO.write(other, f.toFile(), lineage);
+		String untouched = Files.readString(f);
+		assertThat(FreezeLineageLeaves.freeze(f, lookup, replayer, true).outcome())
+				.isEqualTo(FreezeLineageLeaves.Outcome.NOT_REPRODUCIBLE);
+		assertThat(Files.readString(f)).isEqualTo(untouched);
+	}
 }

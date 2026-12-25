@@ -783,6 +783,20 @@ public final class SchemeIO {
 		return Optional.of(parseLineageNode(lineage, LineageParse.of(lineage)));
 	}
 
+	/** A parsed lineage and, for every JSON object of it, the node it parsed to (by identity). */
+	public record IndexedLineage(Lineage.Node root, java.util.IdentityHashMap<JsonNode, Lineage.Node> index) {}
+
+	/**
+	 * Parse a {@code lineage} JSON tree, recording which node each JSON object became — for a JSON-tree
+	 * rewriter (e.g. {@code FreezeLineageLeaves}) that must annotate the JSON definition of a node it
+	 * found by replaying the parsed tree. An {@code @ref} object maps to the node it references.
+	 */
+	public static IndexedLineage parseLineageIndexed(JsonNode lineage) {
+		java.util.IdentityHashMap<JsonNode, Lineage.Node> index = new java.util.IdentityHashMap<>();
+		Lineage.Node root = parseLineageNode(lineage, LineageParse.of(lineage, index));
+		return new IndexedLineage(root, index);
+	}
+
 	/**
 	 * Parse context for one lineage DAG: every id-bearing definition node, and the nodes
 	 * built so far. A {@code {"op":"@ref","id":"L<i>"}} back-reference resolves to the
@@ -793,11 +807,16 @@ public final class SchemeIO {
 	 * back-reference to the shared base came out as a literal {@code Atom("@ref?:L0")}: a
 	 * lossy read → write round trip that a bulk stub rewrite then persisted in 40 files.)
 	 */
-	private record LineageParse(Map<String, JsonNode> defs, Map<String, Lineage.Node> built) {
+	private record LineageParse(Map<String, JsonNode> defs, Map<String, Lineage.Node> built,
+			java.util.IdentityHashMap<JsonNode, Lineage.Node> index) {
 		static LineageParse of(JsonNode lineage) {
+			return of(lineage, null);
+		}
+
+		static LineageParse of(JsonNode lineage, java.util.IdentityHashMap<JsonNode, Lineage.Node> index) {
 			Map<String, JsonNode> defs = new java.util.HashMap<>();
 			collectDefinitions(lineage, defs);
-			return new LineageParse(defs, new java.util.HashMap<>());
+			return new LineageParse(defs, new java.util.HashMap<>(), index);
 		}
 
 		private static void collectDefinitions(JsonNode n, Map<String, JsonNode> defs) {
@@ -816,7 +835,9 @@ public final class SchemeIO {
 		String op = node.path("op").asText("");
 		String nodeId = node.path("id").asText("");
 		if (!nodeId.isEmpty() && !"@ref".equals(op) && ctx.built().containsKey(nodeId)) {
-			return ctx.built().get(nodeId); // already built on demand through a back-reference
+			Lineage.Node already = ctx.built().get(nodeId); // already built on demand through a back-reference
+			if (ctx.index() != null) ctx.index().put(node, already);
+			return already;
 		}
 		Lineage.Node built = switch (op) {
 			case "Leaf", "Atom" -> new Lineage.Atom(node.path("ref").asText("?"));
@@ -938,9 +959,18 @@ public final class SchemeIO {
 				}
 				yield new Lineage.DisjointSum(children, taLegs);
 			}
-			case "SerendipitousProduct" -> new Lineage.SerendipitousProduct(
-					parseLineageNode(node.get("base"), ctx),
-					node.path("n2").asInt(0), node.path("m2").asInt(0), node.path("p2").asInt(0));
+			case "SerendipitousProduct" -> {
+				Lineage.Node base = parseLineageNode(node.get("base"), ctx);
+				// Optional frozen inner blocks (absent = legacy: inner blocks follow the catalog-best).
+				java.util.SortedMap<String, Lineage.Node> pins = null;
+				JsonNode ip = node.get("innerPins");
+				if (ip != null && ip.isObject()) {
+					pins = new java.util.TreeMap<>();
+					for (var e : ip.properties()) pins.put(e.getKey(), parseLineageNode(e.getValue(), ctx));
+				}
+				yield new Lineage.SerendipitousProduct(base,
+						node.path("n2").asInt(0), node.path("m2").asInt(0), node.path("p2").asInt(0), pins);
+			}
 			case "Project" -> new Lineage.Project(
 					parseLineageNode(node.get("child"), ctx),
 					parseIntArray(node.get("keepN")),
@@ -954,6 +984,7 @@ public final class SchemeIO {
 		// Register if this node has an id (for later @ref resolution).
 		String id = node.path("id").asText("");
 		if (!id.isEmpty()) ctx.built().put(id, built);
+		if (ctx.index() != null) ctx.index().put(node, built);
 		return built;
 	}
 

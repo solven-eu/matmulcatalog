@@ -259,7 +259,33 @@ public final class Lineage {
 	 * {@link SerendipitousBudProduct} and
 	 * {@code references/SERENDIPITOUS_PARTIAL_PRODUCT.md}.
 	 */
-	public record SerendipitousProduct(Node base, int n2, int m2, int p2) implements Node {}
+	public record SerendipitousProduct(Node base, int n2, int m2, int p2, java.util.SortedMap<String, Node> innerPins)
+			implements Node {
+		/**
+		 * @param innerPins the inner blocks the product was built from, frozen: oriented shape
+		 *                  {@code "NxMxP"} (the second factor ⟨n2,m2,p2⟩ and every enlarged fusion
+		 *                  target) → the exact pinned node ({@code shape@hash}, possibly under a
+		 *                  {@link Transpose}) that block resolved to when the node was written or
+		 *                  frozen. {@code null} = legacy node: every inner block resolves to the
+		 *                  catalog-best of the day, so the replay moves with the catalog. When
+		 *                  present, a shape absent from the map is unavailable to the replay (it
+		 *                  was not used by the recorded build), so the build is reproduced exactly.
+		 *                  Unit-axis blocks are never recorded: they are the naive scheme, built in code.
+		 */
+		public SerendipitousProduct {
+			if (innerPins != null) innerPins = java.util.Collections.unmodifiableSortedMap(new java.util.TreeMap<>(innerPins));
+		}
+
+		/** A legacy (unfrozen) node: inner blocks follow the catalog-best. */
+		public SerendipitousProduct(Node base, int n2, int m2, int p2) {
+			this(base, n2, m2, p2, null);
+		}
+
+		/** This node with its inner blocks frozen to {@code pins}. */
+		public SerendipitousProduct withInnerPins(java.util.Map<String, Node> pins) {
+			return new SerendipitousProduct(base, n2, m2, p2, new java.util.TreeMap<>(pins));
+		}
+	}
 
 	/**
 	 * Projection (Perminov draft Def 2.8 / meta-flip-graph {@code Project};
@@ -929,6 +955,19 @@ public final class Lineage {
 						.append(",\"n2\":").append(sp.n2).append(",\"m2\":").append(sp.m2)
 						.append(",\"p2\":").append(sp.p2).append(",\"base\":");
 				renderJson(sp.base, sb, seen, sameIds, nextId);
+				// innerPins LAST (after base): MatrixJsonFormatter.canonicalOrder keeps it there, so a
+				// JSON-tree writer that appends it (FreezeLineageLeaves) agrees with this renderer.
+				if (sp.innerPins != null) {
+					sb.append(",\"innerPins\":{");
+					boolean first = true;
+					for (var e : sp.innerPins.entrySet()) {
+						if (!first) sb.append(",");
+						first = false;
+						sb.append(jsonStr(e.getKey())).append(":");
+						renderJson(e.getValue(), sb, seen, sameIds, nextId);
+					}
+					sb.append("}");
+				}
 				sb.append("}");
 			}
 			case Project pr -> {
@@ -987,7 +1026,10 @@ public final class Lineage {
 			case AxisFlip af -> walk(af.child, counts);
 			case AxisPermute ap -> walk(ap.child, counts);
 			case DisjointSum ds -> { for (Node c : ds.children) walk(c, counts); }
-			case SerendipitousProduct sp -> walk(sp.base, counts);
+			case SerendipitousProduct sp -> {
+				walk(sp.base, counts);
+				if (sp.innerPins != null) for (Node pin : sp.innerPins.values()) walk(pin, counts);
+			}
 			case Project pr -> walk(pr.child, counts);
 			case SubstProject sp -> walk(sp.child, counts);
 		}
@@ -1101,7 +1143,8 @@ public final class Lineage {
 			case AxisFlip af -> List.of(af.child());
 			case AxisPermute ap -> List.of(ap.child());
 			case DisjointSum ds -> List.copyOf(ds.children());
-			case SerendipitousProduct sp -> List.of(sp.base());
+			case SerendipitousProduct sp -> sp.innerPins() == null ? List.of(sp.base())
+					: prepend(sp.base(), List.copyOf(sp.innerPins().values()));
 			case Project pr -> List.of(pr.child());
 			case SubstProject sp -> List.of(sp.child());
 			case PeeledViaTa t -> List.of(t.cube(), t.corner());
