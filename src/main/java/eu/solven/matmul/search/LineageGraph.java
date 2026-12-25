@@ -30,14 +30,26 @@ import tools.jackson.databind.JsonNode;
  * replays a worse scheme — 2026-10-18, ⟨28,28,28⟩ 9846 → 10550). Cycles can hide behind
  * orientation aliases (the ⟨26,29,28⟩ corruption named ⟨26,28,29⟩, which the lookup maps back
  * to the same file), which is why edges go through the lookup, never through ref strings.</p>
+ *
+ * <p>Two graphs share this class. The REPLAY graph ({@link #scan} / {@link #of}) has the stubs as
+ * nodes and only the edges a replay follows: a leaf read from matrices ends the descent. The
+ * PROVENANCE graph ({@link #scanProvenance} / {@link #provenanceOf}) has every file carrying a
+ * {@code lineage} as a node — explicit files included — and an edge to every file a leaf reads
+ * ({@link LineageReplayer#leafFile}), matrices or not. A provenance cycle that is not a replay
+ * cycle passes through an explicit file: its matrices make it replay today, but a consumer that
+ * replays lineages instead of matrices (a bundle, a re-derivation) loops — e.g. 2026-12-25, the
+ * explicit ⟨3,3,7⟩ {@code 00460b6} = ConcatCols over a legacy stem resolving to ⟨3,3,6⟩
+ * {@code d246191}, whose lineage is Project(⟨3,3,7⟩@00460b6).</p>
  */
 public final class LineageGraph {
 
 	private final Map<Path, List<Path>> edges;
+	private final Set<Path> explicitNodes;
 	private final int leaves;
 
-	private LineageGraph(Map<Path, List<Path>> edges, int leaves) {
+	private LineageGraph(Map<Path, List<Path>> edges, Set<Path> explicitNodes, int leaves) {
 		this.edges = edges;
+		this.explicitNodes = explicitNodes;
 		this.leaves = leaves;
 	}
 
@@ -50,9 +62,31 @@ public final class LineageGraph {
 		return of(files, replayer);
 	}
 
+	/** The provenance graph of every lineage-carrying file under {@code schemesRoot}. */
+	public static LineageGraph scanProvenance(Path schemesRoot, LineageReplayer replayer) throws java.io.IOException {
+		List<Path> files;
+		try (Stream<Path> s = Files.walk(schemesRoot)) {
+			files = s.filter(p -> p.toString().endsWith(".json")).sorted().toList();
+		}
+		return provenanceOf(files, replayer);
+	}
+
 	/** The graph of the stubs among {@code files} (files with matrices are sinks, not nodes). */
 	public static LineageGraph of(List<Path> files, LineageReplayer replayer) {
+		return build(files, replayer, false);
+	}
+
+	/**
+	 * The provenance graph of {@code files}: every file with a {@code lineage} is a node (explicit
+	 * ones too), and each leaf is an edge to the file it reads ({@link LineageReplayer#leafFile}).
+	 */
+	public static LineageGraph provenanceOf(List<Path> files, LineageReplayer replayer) {
+		return build(files, replayer, true);
+	}
+
+	private static LineageGraph build(List<Path> files, LineageReplayer replayer, boolean provenance) {
 		Map<Path, List<Path>> edges = new LinkedHashMap<>();
+		Set<Path> explicitNodes = new HashSet<>();
 		Map<String, java.util.Optional<Path>> descent = new HashMap<>();
 		int leaves = 0;
 		for (Path f : files) {
@@ -62,8 +96,11 @@ public final class LineageGraph {
 			} catch (Exception e) {
 				continue; // unreadable: other audits report it
 			}
+			if (!root.has("lineage")) continue;
 			// A stub structurally: a lineage and no matrices (classifyLeaf's PINNED_STUB rule).
-			if (!root.has("lineage") || root.has("u") || root.has("u_sparse")) continue;
+			boolean explicit = root.has("u") || root.has("u_sparse");
+			if (explicit && !provenance) continue;
+			if (explicit) explicitNodes.add(key(f));
 			List<String> refs = new ArrayList<>();
 			collectAtomRefs(root.get("lineage"), refs);
 			Set<Path> out = new LinkedHashSet<>();
@@ -71,7 +108,7 @@ public final class LineageGraph {
 				leaves++;
 				descent.computeIfAbsent(ref, r -> {
 					try {
-						return replayer.stubDescent(r).map(LineageGraph::key);
+						return (provenance ? replayer.leafFile(r) : replayer.stubDescent(r)).map(LineageGraph::key);
 					} catch (RuntimeException e) {
 						return java.util.Optional.empty(); // unresolvable: AuditLineageRefs' business
 					}
@@ -79,7 +116,7 @@ public final class LineageGraph {
 			}
 			edges.put(key(f), new ArrayList<>(out));
 		}
-		return new LineageGraph(edges, leaves);
+		return new LineageGraph(edges, explicitNodes, leaves);
 	}
 
 	/** Collect every {@code {"op":"Atom","ref":…}} ref in a lineage JSON tree. */
@@ -101,8 +138,14 @@ public final class LineageGraph {
 		return p.toAbsolutePath().normalize();
 	}
 
+	/** Nodes: the stubs (replay graph), or every lineage-carrying file (provenance graph). */
 	public int stubs() {
 		return edges.size();
+	}
+
+	/** The nodes that carry matrices next to their lineage (empty in the replay graph). */
+	public Set<Path> explicitNodes() {
+		return explicitNodes;
 	}
 
 	public int leaves() {
