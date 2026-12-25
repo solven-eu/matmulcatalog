@@ -196,8 +196,10 @@ holds the replayed matrices only for schemes whose every pin resolves
 author's) to a publisher with a licence that is not under review. A scheme resting on Canli, Shukla,
 the vendored LITA archives, or Zortex (its licence was added after most pinned commits and has not
 been reviewed) is listed in the manifest **by hash only**. `NOTICE.md` in the release names every
-publisher whose files the bundle holds, with licence and citation. The bundle is plain canonical JSON, one
-solid `bundle-<shard>.tar.xz` per shard (xz beat per-file gzip by ~40 % and zstd by ~4 % on this content).
+publisher whose files the bundle holds, with licence and citation. The bundle holds what rebuilds each scheme, not its expansion:
+the stub's lineage, every catalog atom its replay reads, and the licensed pins' bytes (`pins/<sha256>`),
+so it replays offline. Plain canonical JSON, one solid `bundle-<shard>.tar.xz` per shard (xz beat
+per-file gzip by ~40 % and zstd by ~4 % on this content).
 
 (This is engineering policy, not legal advice.)
 

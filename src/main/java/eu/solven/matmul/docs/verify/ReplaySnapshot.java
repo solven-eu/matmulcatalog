@@ -72,9 +72,16 @@ import tools.jackson.databind.node.ObjectNode;
  *       replayed hash, the pins its build reached (repo, commit, path, sha256, which source served them
  *       — {@code ORIGIN} / {@code MIRROR} / {@code CACHE} — publisher and licence), status, time;</li>
  *   <li>{@code summary.json}, {@code failures.txt};</li>
- *   <li>with {@code --bundle}: {@code bundle/<catalog path>}, the replayed matrices as plain canonical
- *       JSON (the workflow compresses each shard's bundle once, as a solid {@code .tar.xz}: about 40 %
- *       smaller than per-file gzip on this content), for REDISTRIBUTABLE schemes only — every pin its build reached has a licence in the
+ *   <li>{@code lineage_files} per row: every catalog file the replay reads below the scheme (nested
+ *       stubs, explicit atoms), so the manifest records the whole reference tree, not only the pins;</li>
+ *   <li>with {@code --bundle}: what REBUILDS each scheme, not its expansion: the scheme and every
+ *       catalog file its replay reads at {@code bundle/schemes/<catalog path>} (stubs as their lineage;
+ *       an explicit file carrying a lineage as that lineage when it replays to the same hash, else its
+ *       matrices), and every pin it reaches at {@code bundle/pins/<sha256>} (the pin-cache layout).
+ *       The bundle replays offline: {@code --schemes-root=bundle/schemes} with
+ *       {@code -Dmatmul.upstream.cache=bundle/pins -Dmatmul.upstream.sources=}. Plain JSON: the
+ *       workflow compresses each shard's bundle once, as a solid {@code .tar.xz}. REDISTRIBUTABLE
+ *       schemes only — every pin its build reached has a licence in the
  *       registry, and is not under review ({@link #LICENCE_UNDER_REVIEW}). A scheme resting on an
  *       unlicensed repository (Canli, Shukla, the vendored LITA archives) appears in the manifest with
  *       its hash only; we never redistribute its coefficients ({@code references/EXTERNAL_SCHEME_REPOSITORIES.md} §5).
@@ -131,11 +138,17 @@ public final class ReplaySnapshot {
 		}
 	}
 
-	/** What a build reached upstream: pins, vendored archives. */
+	/** What a build reached: catalog files (nested stubs, atoms), pins, vendored archives. */
 	static final class Provenance {
+		/** Every catalog file the replay reads below the scheme itself: nested stubs and explicit atoms. */
+		final Set<Path> files = new java.util.LinkedHashSet<>();
 		final Map<String, UpstreamPin> pins = new TreeMap<>();
 		final Set<String> vendored = new TreeSet<>();
 		final Set<String> unknown = new TreeSet<>();
+		/** A leaf resolved as the shape's best of the day (bare shape, legacy stem): depends on what else is present. */
+		boolean moving;
+		/** Content hashes of the files reached (stubs: stamped; explicit: computed), for twin detection. */
+		final Set<String> hashes = new TreeSet<>();
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -404,12 +417,14 @@ public final class ReplaySnapshot {
 				// Complex coefficients: no NonCubicBilinearAlgorithm; the hash is over the stored lists.
 				replayedHash = SchemeIO.contentHashComplexJson(root);
 			} else {
-				if (stub) collect(root, lookup, replayer, prov, new LinkedHashSet<>());
+				if (stub || root.has("lineage")) collect(root, lookup, replayer, prov, new LinkedHashSet<>());
 				alg = build(s, root, stub, replayer);
 				replayedHash = SchemeIO.contentHash(alg);
 			}
 			row.put("replayed_hash", replayedHash);
 			writeProvenance(row, prov, registry);
+			ArrayNode lineageFiles = row.putArray("lineage_files");
+			prov.files.forEach(f -> lineageFiles.add(relativeTo(schemesRoot(s), f)));
 			boolean redistributable = prov.unknown.isEmpty() && prov.vendored.isEmpty()
 					&& prov.pins.values().stream().allMatch(p -> redistributable(registry, p));
 			row.put("redistributable", redistributable);
@@ -451,7 +466,7 @@ public final class ReplaySnapshot {
 			row.put("status", status);
 			if (error != null) row.put("error", error);
 			if ("ok".equals(status) && bundleDir != null && redistributable) {
-				row.put("bundled", writeBundle(s, root, alg, bundleDir, row));
+				row.put("bundled", writeBundle(s, prov, lookup, replayer, bundleDir, row));
 			}
 		} catch (Throwable e) {
 			row.put("status", "replay-error");
@@ -504,6 +519,9 @@ public final class ReplaySnapshot {
 		while (!todo.isEmpty()) {
 			Lineage.Node node = todo.pop();
 			todo.addAll(Lineage.childrenOf(node));
+			// A serendipitous product re-derives its inner blocks as the best of the day
+			// (LineageReplayer.resolveInner): a moving resolution with no Atom to show for it.
+			if (node instanceof Lineage.SerendipitousProduct) acc.moving = true;
 			if (!(node instanceof Lineage.Atom a)) continue;
 			String ref = a.ref();
 			Optional<UpstreamPin> pin = UpstreamPin.parse(ref);
@@ -526,14 +544,30 @@ public final class ReplaySnapshot {
 			Path file = switch (leaf.cls()) {
 				case PINNED -> leaf.pinned().path();
 				case PINNED_STUB -> leaf.stubFile();
-				case SHAPE_BEST, LEGACY_SHAPE_BEST -> lookup
-						.findNcFile(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2]).orElse(null);
+				// The replayer's own resolution, not findNcFile: when the best stub does not replay (a
+				// cycle through a legacy stem), the replay falls back to the best materialised file,
+				// and the bundle must hold THAT file (⟨3,3,6⟩ smirnov13 vs its derived twin, 2026-12-25).
+				case SHAPE_BEST, LEGACY_SHAPE_BEST -> {
+					acc.moving = true;
+					try {
+						yield replayer.resolveShapeWithSource(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2])
+								.source();
+					} catch (RuntimeException e) {
+						acc.unknown.add(ref);
+						yield null;
+					}
+				}
 				default -> null;
 			};
 			if (file == null || !seen.add(file.toAbsolutePath().toString())) continue;
+			acc.files.add(file.toAbsolutePath().normalize());
 			try {
 				JsonNode child = SchemeIO.parseJson(file.toFile());
-				if (SchemeIO.isStub(child)) collect(child, lookup, replayer, acc, seen);
+				String h = SchemeIO.readHash(child);
+				if (h != null) acc.hashes.add(h);
+				// An explicit atom carrying a lineage is walked too: the bundle may hold it as its
+				// lineage (when that replays to the same matrices), and then needs what it reads.
+				if (SchemeIO.isStub(child) || child.has("lineage")) collect(child, lookup, replayer, acc, seen);
 			} catch (IOException e) {
 				acc.unknown.add(ref);
 			}
@@ -569,32 +603,103 @@ public final class ReplaySnapshot {
 		}
 	}
 
+	/** Paths already written into the bundle by this run (atoms are shared by many schemes). */
+	private static final Set<Path> BUNDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
 	/**
-	 * The replayed matrices, plain canonical JSON, at {@code bundle/<catalog path>}. Returns its path.
-	 * Not compressed here: a solid archive of the whole shard compresses far better than per-file
-	 * gzip (the matrices of neighbouring formats share most of their structure).
+	 * Bundle what REBUILDS the scheme, not its expansion: the scheme file and every catalog file its
+	 * replay reads, at {@code bundle/schemes/<catalog path>}, and every pin it reaches, as the pinned
+	 * bytes at {@code bundle/pins/<sha256>} (the layout of the pin cache). A stub is bundled as is
+	 * (its lineage). An explicit file carrying a lineage is bundled as that lineage when it replays to
+	 * the same content hash ({@link #bundleForm}), else as its matrices. Replay the bundle offline with
+	 * {@code --schemes-root=bundle/schemes} and {@code -Dmatmul.upstream.cache=bundle/pins
+	 * -Dmatmul.upstream.sources=} ({@code TestReplaySnapshot}). Each path is written once per run.
+	 * Returns the scheme's own bundle path; {@code bundle_files} lists everything its rebuild needs.
 	 */
-	static String writeBundle(Selected s, JsonNode root, NonCubicBilinearAlgorithm alg, Path bundleDir,
-			ObjectNode row) throws IOException {
-		// The catalog's own relative path: unique, and a reader finds the file where the catalog has it.
-		Path out = bundleDir.resolve(s.rel());
-		Path dir = out.getParent();
-		Files.createDirectories(dir);
-		byte[] json;
-		if (alg == null || !SchemeIO.isStub(root)) {
-			json = Files.readAllBytes(s.file()); // explicit / complex: the committed file is the content
-		} else {
-			Path tmp = Files.createTempFile(dir, "replayed-", ".json");
+	static String writeBundle(Selected s, Provenance prov, FieldAwareLookup lookup, LineageReplayer replayer,
+			Path bundleDir, ObjectNode row)
+			throws IOException {
+		Path schemesRoot = schemesRoot(s);
+		ArrayNode files = row.putArray("bundle_files");
+		List<Path> catalogFiles = new ArrayList<>();
+		catalogFiles.add(s.file().toAbsolutePath().normalize());
+		catalogFiles.addAll(prov.files);
+		String own = null;
+		for (Path f : catalogFiles) {
+			String rel = "schemes/" + relativeTo(schemesRoot, f);
+			if (own == null) own = rel;
+			files.add(rel);
+			Path out = bundleDir.resolve(rel);
+			if (!BUNDLED.add(out)) continue;
+			Files.createDirectories(out.getParent());
+			Files.write(out, bundleForm(f, lookup, replayer));
+		}
+		for (UpstreamPin pin : prov.pins.values()) {
+			String rel = "pins/" + pin.sha256();
+			files.add(rel);
+			Path out = bundleDir.resolve(rel);
+			if (!BUNDLED.add(out)) continue;
+			Files.createDirectories(out.getParent());
+			Files.write(out, pin.bytes()); // the cache, else the network: sha256-checked either way
+		}
+		return own;
+	}
+
+	/**
+	 * A catalog file as the bundle holds it: its bytes, except an explicit file carrying a lineage
+	 * that replays to the same content hash, has no moving leaf and never leads back to itself, which
+	 * becomes that lineage (a stub: matrices dropped,
+	 * {@code hash} stamped). A lineage that does not reproduce the matrices keeps the matrices.
+	 */
+	static byte[] bundleForm(Path f, FieldAwareLookup lookup, LineageReplayer replayer) throws IOException {
+		byte[] bytes = Files.readAllBytes(f);
+		JsonNode root = SchemeIO.parseJson(f.toFile());
+		if (SchemeIO.isStub(root) || !root.has("lineage") || SchemeIO.isComplex(root)) return bytes;
+		try {
+			String explicitHash = SchemeIO.contentHash(SchemeIO.readBilinear(f.toFile()));
+			// Its matrices stay when the lineage could replay differently inside the bundle: a moving
+			// leaf (resolved as the best of the day among the files present), or a path back to itself
+			// or to a same-content twin (in the catalog its matrices break that loop; as a stub it
+			// would be a cycle: ⟨3,3,7⟩ 00460b6 → legacy ⟨3,3,6⟩ → derived d246191 → ⟨3,3,7⟩ 00460b6).
+			Provenance reach = new Provenance();
+			collect(root, lookup, replayer, reach, new LinkedHashSet<>());
+			if (reach.moving || !reach.unknown.isEmpty() || reach.files.contains(f.toAbsolutePath().normalize())
+					|| reach.hashes.contains(explicitHash)) {
+				return bytes;
+			}
+			ObjectNode stub = ((ObjectNode) root).deepCopy();
+			for (String k : new String[] { "u", "v", "w", "U", "V", "W", "u_sparse", "v_sparse", "w_sparse" }) {
+				stub.remove(k);
+			}
+			stub.put("scheme_type", "stub");
+			stub.put("hash", explicitHash);
+			Path tmp = Files.createTempFile("bundle-stub-", ".json");
 			try {
-				SchemeIO.write(alg, tmp.toFile());
-				json = Files.readAllBytes(tmp);
+				Files.writeString(tmp, eu.solven.matmul.catalog.MatrixJsonFormatter.format(stub));
+				String replayed = SchemeIO.contentHash(replayer.replayFromFile(tmp.toFile()));
+				if (!replayed.equals(explicitHash)) return bytes;
+				return Files.readAllBytes(tmp);
 			} finally {
 				Files.deleteIfExists(tmp);
 			}
+		} catch (RuntimeException e) {
+			log.debug("{}: lineage does not replay, bundled explicit: {}", f, e.toString());
+			return bytes;
 		}
-		Files.write(out, json);
-		row.put("bundle_sha256", UpstreamPin.sha256(json));
-		return bundleDir.relativize(out).toString();
+	}
+
+	/** The catalog's {@code schemes/} directory a selected file sits in (its {@code rel} is relative to it). */
+	static Path schemesRoot(Selected s) {
+		Path abs = s.file().toAbsolutePath().normalize();
+		Path rel = Path.of(s.rel());
+		Path root = abs;
+		for (int i = 0; i < rel.getNameCount(); i++) root = root.getParent();
+		return root;
+	}
+
+	static String relativeTo(Path root, Path f) {
+		Path abs = f.toAbsolutePath().normalize();
+		return abs.startsWith(root) ? root.relativize(abs).toString().replace('\\', '/') : abs.getFileName().toString();
 	}
 
 	/** Above ~70 % heap, drop the lookup's decoded-scheme cache (big pins decoded once stay there). */

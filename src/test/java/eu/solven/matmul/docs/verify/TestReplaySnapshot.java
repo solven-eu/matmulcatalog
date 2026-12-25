@@ -10,11 +10,17 @@ import java.util.List;
 import java.util.Set;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.catalog.FieldAwareLookup;
+import eu.solven.matmul.catalog.MatrixJsonFormatter;
 import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.catalog.SchemeResolver;
 import eu.solven.matmul.io.UpstreamPin;
+import eu.solven.matmul.search.LineageReplayer;
 import eu.solven.matmul.io.UpstreamRepositoryRegistry;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -92,23 +98,79 @@ class TestReplaySnapshot {
 				COMMIT, "schemes/results/ZT/x.json", SHA))).isTrue();
 	}
 
-	/** The bundle is plain JSON (the workflow xz-compresses the shard once); its recorded hash is of those bytes. */
+	/**
+	 * The bundle holds what REBUILDS a scheme, not its expansion: a stub as its lineage, the atoms its
+	 * replay reads, an explicit file carrying a lineage as that lineage (it replays to the same hash).
+	 * And the bundle alone replays: a lookup rooted in it rebuilds the scheme to its stamped hash.
+	 */
 	@Test
-	void bundle_holds_plain_json_hashed_as_written() throws Exception {
-		Path file = root.resolve("strassen.json");
-		SchemeIO.write(NonCubicBilinearAlgorithm.naive(2, 2, 2), file.toFile());
-		byte[] bytes = Files.readAllBytes(file);
-		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(file, "known/section2/naive.json",
-				new int[] { 2, 2, 2 }, 8, List.of("Q"), List.of("Q"));
-		Path bundleDir = root.resolve("bundle");
-		tools.jackson.databind.node.ObjectNode row = tools.jackson.databind.json.JsonMapper.builder().build()
-				.createObjectNode();
+	void bundle_holds_lineages_and_atoms_and_replays_from_itself() throws Exception {
+		List<String> fields = List.of("F2", "F3", "Z", "Q", "R", "C");
+		NonCubicBilinearAlgorithm strassen = SchemeIO.read(SchemeResolver
+				.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+		Path atom = Files.createDirectories(root.resolve("known/section2")).resolve("strassen.json");
+		SchemeIO.write(strassen, atom.toFile());
+		SchemeIO.addFields(atom.toFile(), java.util.Map.of("fields", fields), true);
+		String ref = "2x2x2@" + SchemeIO.shortHash(strassen);
+		String lineage = "{\"op\": \"KronProduct\", \"outer\": {\"op\": \"Atom\", \"ref\": \"" + ref
+				+ "\"}, \"inner\": {\"op\": \"Atom\", \"ref\": \"" + ref + "\"}}";
 
-		String rel = ReplaySnapshot.writeBundle(sel, null, null, bundleDir, row);
+		FieldAwareLookup lookup = new FieldAwareLookup("Q", root);
+		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
+		JsonMapper mapper = JsonMapper.builder().build();
+		ObjectNode stubJson = (ObjectNode) mapper.readTree("{\"n\": [4, 4, 4], \"m\": 49, \"lineage\": " + lineage + "}");
+		NonCubicBilinearAlgorithm kron = replayer.replay(SchemeIO.readLineage(stubJson).orElseThrow());
+		String kronHash = SchemeIO.contentHash(kron);
+		stubJson.put("hash", kronHash);
+		stubJson.set("fields", mapper.valueToTree(fields));
+		stubJson.put("scheme_type", "stub");
+		Path derived = Files.createDirectories(root.resolve("derived/section4"));
+		Path stub = derived.resolve("4x4x4-r49-kron.json");
+		Files.writeString(stub, MatrixJsonFormatter.format(stubJson));
 
-		assertThat(rel).isEqualTo("known/section2/naive.json");
-		assertThat(Files.readAllBytes(bundleDir.resolve(rel))).isEqualTo(bytes);
-		assertThat(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)).startsWith("{");
-		assertThat(row.path("bundle_sha256").asString()).isEqualTo(UpstreamPin.sha256(bytes));
+		// An explicit file carrying a lineage that reproduces it: bundled as the lineage, matrices dropped.
+		Path explicitWithLineage = derived.resolve("4x4x4-r49-explicit.json");
+		SchemeIO.write(kron, explicitWithLineage.toFile());
+		ObjectNode ex = (ObjectNode) SchemeIO.parseJson(explicitWithLineage.toFile());
+		ex.set("lineage", mapper.readTree(lineage));
+		Files.writeString(explicitWithLineage, MatrixJsonFormatter.format(ex));
+		JsonNode asBundled = mapper.readTree(ReplaySnapshot.bundleForm(explicitWithLineage, lookup, replayer));
+		assertThat(SchemeIO.isStub(asBundled)).isTrue();
+		assertThat(asBundled.has("u") || asBundled.has("u_sparse")).isFalse();
+		assertThat(asBundled.path("hash").asString()).isEqualTo(kronHash);
+		// The same explicit file over a MOVING leaf (a bare shape: the best of the day among the files
+		// present) keeps its matrices: inside the bundle that leaf could resolve elsewhere.
+		Path overMoving = derived.resolve("4x4x4-r49-explicit-moving.json");
+		SchemeIO.write(kron, overMoving.toFile());
+		ObjectNode mv = (ObjectNode) SchemeIO.parseJson(overMoving.toFile());
+		mv.set("lineage", mapper.readTree(lineage.replace(ref, "2x2x2")));
+		Files.writeString(overMoving, MatrixJsonFormatter.format(mv));
+		assertThat(ReplaySnapshot.bundleForm(overMoving, lookup, replayer)).isEqualTo(Files.readAllBytes(overMoving));
+		// Stubs and atoms are bundled byte for byte.
+		assertThat(ReplaySnapshot.bundleForm(stub, lookup, replayer)).isEqualTo(Files.readAllBytes(stub));
+		assertThat(ReplaySnapshot.bundleForm(atom, lookup, replayer)).isEqualTo(Files.readAllBytes(atom));
+
+		Path bundleDir = root.resolveSibling(root.getFileName() + "-bundle");
+		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(stub, "derived/section4/4x4x4-r49-kron.json",
+				new int[] { 4, 4, 4 }, 49, List.of("Q"), fields);
+		ObjectNode row = ReplaySnapshot.replayOne(sel, lookup, replayer, UpstreamRepositoryRegistry.get(), 16, bundleDir);
+		assertThat(row.path("status").asString()).isEqualTo("ok");
+		assertThat(row.path("bundled").asString()).isEqualTo("schemes/derived/section4/4x4x4-r49-kron.json");
+		assertThat(row.path("bundle_files").valueStream().map(JsonNode::asString).toList())
+				.containsExactly("schemes/derived/section4/4x4x4-r49-kron.json", "schemes/known/section2/strassen.json");
+		assertThat(row.path("lineage_files").valueStream().map(JsonNode::asString).toList())
+				.containsExactly("known/section2/strassen.json");
+		assertThat(mapper.readTree(bundleDir.resolve("schemes/derived/section4/4x4x4-r49-kron.json").toFile()).has("lineage"))
+				.isTrue();
+
+		// The bundle alone rebuilds the scheme to its stamped hash.
+		Path bundled = bundleDir.resolve("schemes");
+		FieldAwareLookup fromBundle = new FieldAwareLookup("Q", bundled);
+		ReplaySnapshot.Selected again = new ReplaySnapshot.Selected(bundled.resolve(sel.rel()), sel.rel(),
+				new int[] { 4, 4, 4 }, 49, List.of("Q"), fields);
+		ObjectNode replayed = ReplaySnapshot.replayOne(again, fromBundle, LineageReplayer.withDefaultPool(fromBundle),
+				UpstreamRepositoryRegistry.get(), 16, null);
+		assertThat(replayed.path("status").asString()).isEqualTo("ok");
+		assertThat(replayed.path("replayed_hash").asString()).isEqualTo(kronHash);
 	}
 }

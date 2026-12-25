@@ -23,9 +23,10 @@ name: Replay snapshot (monthly, cold pin cache)
 # the runner's memory, and a shard's cold pin cache stays in the low GBs (disk ~14 GB).
 #
 # Outputs: one artifact per shard (manifest + bundle part), then a release `replay-snapshot-YYYY-MM`
-# with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle of
-# replayed matrices: one solid `bundle-<shard>.tar.xz` per shard (plain JSON inside; xz -9e on plain
-# JSON measured 21.7 MB vs 36.0 MB per-file gzip on the dim<=16 bundle), split in <2 GB parts if larger.
+# with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle: what
+# REBUILDS each scheme, not its expansion (the stub's lineage, every catalog atom its replay reads,
+# every pin's bytes under pins/<sha256>), replayable offline. One solid `bundle-<shard>.tar.xz` per
+# shard (plain JSON inside: xz -9e on plain JSON beat per-file gzip by ~40 %), split in <2 GB parts if larger.
 # LICENCE: the bundle holds only schemes whose every pin
 # resolves to a publisher with a licence in references/catalogs/upstream-repositories.json (and not
 # under review); a scheme resting on an unlicensed source (Canli, Shukla, the vendored LITA
@@ -113,6 +114,20 @@ jobs:
           if [ -f target/replay-snapshot/summary.json ]; then
             { echo "### Replay shard ${{ matrix.name }}"; echo '```json'; cat target/replay-snapshot/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
+          # The bundle must rebuild itself: replay it OFFLINE (its own schemes, its own pins, no network).
+          # A missing atom, or a leaf resolving differently inside the bundle, fails the shard here
+          # instead of shipping a bundle that cannot rebuild what it claims.
+          bundle_rc=0
+          if [ -d target/replay-snapshot/bundle ]; then
+            set +e
+            MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/replay-snapshot/bundle/pins -Dmatmul.upstream.sources=" \
+              mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
+              -Dexec.args="--schemes-root=target/replay-snapshot/bundle/schemes --min-dim=1 --max-dim=32 --threads=${threads} --out=target/bundle-check"
+            bundle_rc=$?
+            set -e
+            cp target/bundle-check/failures.txt target/replay-snapshot/bundle-check-failures.txt 2>/dev/null || true
+          fi
+          echo "bundle_rc=$bundle_rc" >> "$GITHUB_OUTPUT"
           # The bundle travels as one solid xz archive per shard (plain JSON inside: one solid stream
           # compresses far better than per-file gzip). The publish job releases it as is.
           if [ -d target/replay-snapshot/bundle ]; then
@@ -144,6 +159,13 @@ jobs:
         run: |
           echo "::error title=replay snapshot::shard ${{ matrix.name }} exit ${{ steps.replay.outputs.rc }}"
           head -n 200 target/replay-snapshot/failures.txt 2>/dev/null || echo "(no failures.txt: the driver crashed)"
+          exit 1
+
+      - name: Fail loudly when the bundle does not rebuild itself offline
+        if: steps.replay.outputs.bundle_rc != '0' && steps.replay.outputs.bundle_rc != ''
+        run: |
+          echo "::error title=replay snapshot bundle::shard ${{ matrix.name }}: the bundle does not replay from itself (exit ${{ steps.replay.outputs.bundle_rc }})"
+          head -n 200 target/replay-snapshot/bundle-check-failures.txt 2>/dev/null || echo "(no failures file: the driver crashed)"
           exit 1
 
   publish:
@@ -222,7 +244,7 @@ jobs:
           notes=$(printf '%s\n\n%s\n\n%s\n' \
             "Monthly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
-            "Extract the bundle (plain JSON, one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Check: \`sha256sum -c SHA256SUMS\`.")
+            "The bundle holds what rebuilds each scheme (lineages, atoms, pins), not expanded matrices. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.cache=bundle/pins -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Replay snapshot $(date -u +%Y-%m) (${{ steps.merge.outputs.failures }} failure(s))" \
             --notes "$notes" out/manifest.jsonl.xz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
