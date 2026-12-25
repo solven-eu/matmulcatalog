@@ -166,7 +166,8 @@ public final class VerifyAllSchemes {
 				try {
 					if (heavy) heavyGate.acquireUninterruptibly();
 					try {
-						verifyOne(p, brokenList, verified, broken, unreadable);
+						verifyCounted(p, () -> verifyOne(p, brokenList, verified, broken, unreadable), brokenList,
+								unreadable);
 					} finally {
 						if (heavy) heavyGate.release();
 					}
@@ -188,9 +189,33 @@ public final class VerifyAllSchemes {
 		log.info("");
 		log.info("Catalog verification complete: {} verified, {} broken, {} unreadable, {}ms",
 				verified.get(), broken.get(), unreadable.get(), elapsedMs);
+		int unaccounted = total - verified.get() - broken.get() - unreadable.get();
+		if (unaccounted != 0) {
+			log.error("{} file(s) got no verdict at all (verified + broken + unreadable != {})", unaccounted, total);
+		}
 
-		if (broken.get() > 0 || unreadable.get() > 0) {
+		if (broken.get() > 0 || unreadable.get() > 0 || unaccounted != 0) {
 			System.exit(1);
+		}
+	}
+
+	/**
+	 * Runs one file's verification so that it always ends in a verdict. An {@link Error} (an
+	 * {@link OutOfMemoryError} on a large pin, a {@link StackOverflowError}) escaped
+	 * {@link #verifyOne}'s {@code catch (Exception)}, the {@link Future} swallowed it, and the file
+	 * was counted nowhere: two CI runs on 2026-12-22 reported "15 850 verified, 1 broken" of 16 261
+	 * files and went green on the 410 they never judged. The error now counts as unreadable.
+	 */
+	static void verifyCounted(Path p, Runnable verify, List<String> brokenList, AtomicInteger unreadable) {
+		try {
+			verify.run();
+		} catch (Throwable t) {
+			unreadable.incrementAndGet();
+			synchronized (brokenList) {
+				brokenList.add(String.format("ERROR  %s  (%s: %s)", p, t.getClass().getSimpleName(),
+						truncate(String.valueOf(t.getMessage()), 80)));
+			}
+			if (t instanceof OutOfMemoryError) log.error("OutOfMemoryError verifying {}", p);
 		}
 	}
 

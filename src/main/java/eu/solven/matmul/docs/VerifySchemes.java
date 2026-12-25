@@ -58,7 +58,9 @@ import tools.jackson.databind.JsonNode;
  *   --check=full                       add the dense identity verification
  *   --check=rank                       recorded m/shape vs the replayed lineage (stubs) or the
  *                                      stored matrices (explicit): a replay ABOVE the record is a
- *                                      false rank claim — see rankViolation (parallel; ~minutes)
+ *                                      false rank claim — see rankViolation (parallel; ~minutes);
+ *                                      a stub's declared Z/F2/F3 is also checked against its
+ *                                      replayed coefficients (replayViolations)
  *   --check=all                        lineage,coefficients,full,rank
  *   --field=Z|Q|R|C|F2|F3              restrict to schemes declaring this field
  *   --shape=NxMxP[,NxMxP…]             restrict to these shapes (sorted-agnostic)
@@ -214,9 +216,13 @@ public final class VerifySchemes {
 		// (the 2026-10-14 ⟨13,13,17⟩ 1876→1879 / ⟨20,26,30⟩ 8590→8594 projections);
 		// a replay below it is merely loose and is not a failure
 		// (docs.migrate.RestampStubRanks tightens either).
+		// The same replay also judges a derived stub's fields: its coefficients exist only once
+		// replayed, so (2) never saw them, and 43 stubs claimed F2/F3 (most also Z) their
+		// coefficients' denominators refuse (the #88 cold replay, 2026-12-22). Given the char-0
+		// identity, the denominator test is exact both ways: a rational scheme reduces mod p iff
+		// every denominator is coprime to p.
 		if (checks.contains(Check.RANK)) {
-			String why = rankViolation(f, root, lookup);
-			if (why != null) out.add(name + " rank: " + why);
+			for (String why : replayViolations(f, root, declared, lookup)) out.add(name + " rank: " + why);
 		}
 		// (5) slp honesty - a stored object-layout program (SlpJson) must replay to the file's
 		// own matrices and cost what it claims (issue #20): until 2026-11-02 a program was
@@ -274,32 +280,49 @@ public final class VerifySchemes {
 
 	/** Recorded rank/shape vs replayed (stub) or stored (explicit) content. Returns a reason or null. */
 	static String rankViolation(Path f, JsonNode root, FieldAwareLookup lookup) {
+		List<String> out = replayViolations(f, root, List.of(), lookup);
+		return out.isEmpty() ? null : out.get(0);
+	}
+
+	/**
+	 * {@link #rankViolation}, plus, for a stub (whose coefficients nothing else reads), every
+	 * {@code declared} field its replayed coefficients' denominators contradict
+	 * ({@link SchemeIO#fieldsContradictedByCoefficients(NonCubicBilinearAlgorithm, List)}). A pin
+	 * stub is judged by (2b) from the cache; here it is judged as any stub.
+	 */
+	static List<String> replayViolations(Path f, JsonNode root, List<String> declared, FieldAwareLookup lookup) {
 		int recorded = root.path("m").asInt(-1);
 		JsonNode nn = root.path("n");
-		if (recorded < 0 || !nn.isArray() || nn.size() != 3) return null; // not a scheme record we stamp
+		if (recorded < 0 || !nn.isArray() || nn.size() != 3) return List.of(); // not a scheme record we stamp
 		int[] shape = { nn.get(0).asInt(), nn.get(1).asInt(), nn.get(2).asInt() };
 		NonCubicBilinearAlgorithm actual;
 		try {
 			if (SchemeIO.isStub(root)) {
 				actual = replayerFor(lookup).replayFromFile(f.toFile());
 			} else if (root.has("u") || root.has("u_sparse")) {
-				if (SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return null;
+				if (SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return List.of();
 				actual = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
 			} else {
-				return null;
+				return List.of();
 			}
 		} catch (Exception e) {
-			return "cannot replay/read: " + e;
+			return List.of("cannot replay/read: " + e);
 		}
 		if (actual.n != shape[0] || actual.m != shape[1] || actual.p != shape[2]) {
-			return String.format("recorded shape ⟨%d,%d,%d⟩ but content is ⟨%d,%d,%d⟩", shape[0], shape[1],
-					shape[2], actual.n, actual.m, actual.p);
+			return List.of(String.format("recorded shape ⟨%d,%d,%d⟩ but content is ⟨%d,%d,%d⟩", shape[0], shape[1],
+					shape[2], actual.n, actual.m, actual.p));
 		}
+		List<String> out = new ArrayList<>();
 		if (actual.r > recorded) {
-			return String.format("recorded m=%d but %s r=%d (false rank claim)", recorded,
-					SchemeIO.isStub(root) ? "lineage replays to" : "matrices hold", actual.r);
+			out.add(String.format("recorded m=%d but %s r=%d (false rank claim)", recorded,
+					SchemeIO.isStub(root) ? "lineage replays to" : "matrices hold", actual.r));
 		}
-		return null;
+		if (SchemeIO.isStub(root)) {
+			for (String why : SchemeIO.fieldsContradictedByCoefficients(actual, declared)) {
+				out.add("replayed coefficients: " + why);
+			}
+		}
+		return out;
 	}
 
 	/** Dense identity verification over each declared field. Returns a reason or null. */

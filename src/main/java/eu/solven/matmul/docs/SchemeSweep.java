@@ -331,13 +331,15 @@ public final class SchemeSweep {
 					log.warn("--base ⟨{},{},{}⟩ not found in catalog for this field — skipped", n, m, p);
 					continue;
 				}
-				try {
-					stored = SchemeIO.read(found.get().path().toFile());
-				} catch (IOException e) {
+				// Through the lookup: the file may be a derived stub, whose matrices come from the
+				// replay cache (SchemeIO.read has none to give).
+				Optional<NonCubicBilinearAlgorithm> reread = lookup.readScheme(found.get().path());
+				if (reread.isEmpty()) {
 					log.warn("--base ⟨{},{},{}⟩: cannot re-read {} for pinning — skipped",
-							n, m, p, found.get().path(), e);
+							n, m, p, found.get().path());
 					continue;
 				}
+				stored = reread.get();
 				pinned = new Lineage.Atom(
 						stored.n + "x" + stored.m + "x" + stored.p + "@" + SchemeIO.contentHash(stored));
 			}

@@ -96,6 +96,19 @@ source = an entry in `references/catalogs/upstream-repositories.json` + a
 `solven-eu` fork of it. Design, force-push/deletion handling, licence policy:
 `references/EXTERNAL_SCHEME_REPOSITORIES.md`.
 
+**Our derived schemes are stubs, whatever their size (2026-12-25).** A scheme that has a
+lineage is stored as a lineage-only stub; explicit matrices are written only when there is
+no lineage. Matrices are a cache any procedure rebuilds up to the size it needs:
+`FieldAwareLookup` serves a derived stub with `max(n,m,p) ≤ CatalogPolicy.MATERIALISE_MAX_DIM`
+(16, now the CACHE cap, not a storage rule; `-Dmatmul.lookup.stubReplayCap=N`, `0` = old
+behaviour) by replaying it through the replay cache — memory (the parse cache), then disk
+(`catalog.ReplayCache`, `~/.cache/matmulcatalog/replayed/<contentHash>.json`,
+`-Dmatmul.replay.cache=<dir>`, empty = off; entries are re-hashed on read). A replay is served
+only if it reproduces the stub's stamped hash; anything else (moved leaf, cycle) is a skipped,
+logged candidate. Pool / base loaders read files through `FieldAwareLookup.readScheme` /
+`readSchemeFile`, never `SchemeIO.read`, which has no matrices for a derived stub. Guards:
+`TestDerivedStubsServed`, `TestReplayCache`.
+
 **The schemes are a separate repository (2026-12).** Every scheme file, stub, bud base,
 frontier and third-party archive lives in `solven-eu/matmulcatalog_schemes`, mounted here as the
 git submodule `src/main/resources/catalog/` (`schemes/`, `external/`, `frontiers/`,
