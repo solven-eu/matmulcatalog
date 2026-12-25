@@ -77,9 +77,9 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>with {@code --bundle}: what REBUILDS each scheme, not its expansion: the scheme and every
  *       catalog file its replay reads at {@code bundle/schemes/<catalog path>} (stubs as their lineage;
  *       an explicit file carrying a lineage as that lineage when it replays to the same hash, else its
- *       matrices), and every pin it reaches at {@code bundle/pins/<sha256>} (the pin-cache layout).
+ *       matrices), and every pin it reaches, converted to our own JSON, at {@code bundle/pins/<sha256>.json}.
  *       The bundle replays offline: {@code --schemes-root=bundle/schemes} with
- *       {@code -Dmatmul.upstream.cache=bundle/pins -Dmatmul.upstream.sources=}. Plain JSON: the
+ *       {@code -Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.sources=}: no network. Plain JSON: the
  *       workflow compresses each shard's bundle once, as a solid {@code .tar.xz}. REDISTRIBUTABLE
  *       schemes only — every pin its build reached has a licence in the
  *       registry, and is not under review ({@link #LICENCE_UNDER_REVIEW}). A scheme resting on an
@@ -639,10 +639,10 @@ public final class ReplaySnapshot {
 	/**
 	 * Bundle what REBUILDS the scheme, not its expansion: the scheme file and every catalog file its
 	 * replay reads, at {@code bundle/schemes/<catalog path>}, and every pin it reaches, as the pinned
-	 * bytes at {@code bundle/pins/<sha256>} (the layout of the pin cache). A stub is bundled as is
+	 * schemes, converted to our own JSON, at {@code bundle/pins/<sha256>.json} ({@link UpstreamPin#converted}). A stub is bundled as is
 	 * (its lineage). An explicit file carrying a lineage is bundled as that lineage when it replays to
 	 * the same content hash ({@link #bundleForm}), else as its matrices. Replay the bundle offline with
-	 * {@code --schemes-root=bundle/schemes} and {@code -Dmatmul.upstream.cache=bundle/pins
+	 * {@code --schemes-root=bundle/schemes} and {@code -Dmatmul.upstream.converted=bundle/pins
 	 * -Dmatmul.upstream.sources=} ({@code TestReplaySnapshot}). Each path is written once per run.
 	 * Returns the scheme's own bundle path; {@code bundle_files} lists everything its rebuild needs.
 	 */
@@ -668,15 +668,19 @@ public final class ReplaySnapshot {
 			Files.write(out, b.bytes());
 			tally((isScheme ? "scheme" : "atom-not-best") + "/" + b.form(), b.bytes().length);
 		}
+		// Pins in OUR format (decoded, exact, sparse from the threshold up), not the upstream bytes: the
+		// archive rebuilds with no network, holding each third-party scheme once, as we read it.
+		// Replayed with -Dmatmul.upstream.converted=bundle/pins (UpstreamPin.readConverted checks the
+		// content hash each file records; every stub then checks its own stamped hash).
 		for (UpstreamPin pin : prov.pins.values()) {
-			String rel = "pins/" + pin.sha256();
+			String rel = "pins/" + pin.sha256() + ".json";
 			files.add(rel);
 			Path out = bundleDir.resolve(rel);
 			if (!BUNDLED.add(out)) continue;
 			Files.createDirectories(out.getParent());
-			byte[] b = pin.bytes(); // the cache, else the network: sha256-checked either way
+			byte[] b = pin.converted(); // fetched from the cache, else the network: sha256-checked, then decoded
 			Files.write(out, b);
-			tally("pin-bytes/upstream", b.length);
+			tally("pin/converted", b.length);
 		}
 		return own;
 	}
@@ -732,7 +736,7 @@ public final class ReplaySnapshot {
 	/**
 	 * The bundle's contents, one line per {@code role/form} with its file count and JSON size: catalog-best
 	 * schemes (pinned, lineage, explicit, explicit stored as its lineage), atoms carried only because a
-	 * lineage needs them though they are not the best at their own format, and the pinned upstream bytes.
+	 * lineage needs them though they are not the best at their own format, and the third-party schemes its pins reach, converted to our own JSON.
 	 */
 	static void logBundleStats() {
 		long files = 0, bytes = 0;

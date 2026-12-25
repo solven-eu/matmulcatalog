@@ -25,7 +25,7 @@ name: Replay snapshot (quarterly, cold pin cache)
 # Outputs: one artifact per shard (manifest + bundle part), then a release `replay-snapshot-YYYY-MM`
 # with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle: what
 # REBUILDS each scheme, not its expansion (the stub's lineage, every catalog atom its replay reads,
-# every pin's bytes under pins/<sha256>), replayable offline. One solid `bundle-<shard>.tar.xz` per
+# every pin it reaches, converted to our own JSON under pins/<sha256>.json), replayable with no network. One solid `bundle-<shard>.tar.xz` per
 # shard (plain JSON inside: xz -9e on plain JSON beat per-file gzip by ~40 %), split in <2 GB parts if larger.
 # LICENCE: the bundle holds only schemes whose every pin
 # resolves to a publisher with a licence in references/catalogs/upstream-repositories.json (and not
@@ -103,7 +103,7 @@ jobs:
           mem_mb=$(awk '/MemTotal/ {print int($2 / 1024 * 0.7)}' /proc/meminfo)
           threads=$(nproc)
           echo "heap ${mem_mb}m, ${threads} thread(s), sources ${SOURCES}"
-          export MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/cold-pins"
+          export MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/cold-pins -Dmatmul.replay.cache="
           set +e
           mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
             -Dexec.args="--min-dim=${{ matrix.min }} --max-dim=${{ matrix.max }} --shard=${{ matrix.shard }} --threads=${threads} --sources=${SOURCES} ${BUNDLE} --out=target/replay-snapshot"
@@ -114,13 +114,14 @@ jobs:
           if [ -f target/replay-snapshot/summary.json ]; then
             { echo "### Replay shard ${{ matrix.name }}"; echo '```json'; cat target/replay-snapshot/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
-          # The bundle must rebuild itself: replay it OFFLINE (its own schemes, its own pins, no network).
+          # The bundle must rebuild itself: replay it OFFLINE (its own schemes, its own converted pins, an
+          # empty pin cache, no network source, no replay cache).
           # A missing atom, or a leaf resolving differently inside the bundle, fails the shard here
           # instead of shipping a bundle that cannot rebuild what it claims.
           bundle_rc=0
           if [ -d target/replay-snapshot/bundle ]; then
             set +e
-            MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/replay-snapshot/bundle/pins -Dmatmul.upstream.sources=" \
+            MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/offline-empty-cache -Dmatmul.upstream.converted=$PWD/target/replay-snapshot/bundle/pins -Dmatmul.upstream.sources= -Dmatmul.replay.cache=" \
               mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
               -Dexec.args="--schemes-root=target/replay-snapshot/bundle/schemes --min-dim=1 --max-dim=32 --threads=${threads} --out=target/bundle-check"
             bundle_rc=$?
@@ -244,7 +245,7 @@ jobs:
           notes=$(printf '%s\n\n%s\n\n%s\n' \
             "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
-            "The bundle holds what rebuilds each scheme (lineages, atoms, pins), not expanded matrices. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.cache=bundle/pins -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
+            "The bundle holds what rebuilds each catalog-best scheme (lineages, the atoms they read, and every third-party scheme they reach, converted to our own JSON), not expanded matrices; it needs no network. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.cache=<empty dir> -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Replay snapshot $(date -u +%Y-%m) (${{ steps.merge.outputs.failures }} failure(s))" \
             --notes "$notes" out/manifest.jsonl.xz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
