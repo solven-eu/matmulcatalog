@@ -28,7 +28,7 @@ materialised scheme JSON), move it from here to its permanent home.
   can carry F3 into these stubs.
 
 
-## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (PENDING)
+## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (DONE)
 
 **Claim.** ℚ⟨2,22,29⟩=899 and ℚ⟨3,28,31⟩=1826 from `tungsten-lang/metaflip-gf2` (commit 4c7404c,
 REFERENCES [108]), below every rank we know (Orly's index: 904 and 1828; this catalog: 972 and 1879).
@@ -39,6 +39,10 @@ identity passes for ⟨3,28,31⟩. Ledgered in `references/catalogs/upstream-ref
 "pending exact-rationals". **Repro / next.** Once the exact-rationals reader lands: delete the two
 ledger entries, then `ImportUpstreamSchemeRepos --repo=metaflip --pin-large` (or `--retry-refused`)
 and stamp `discovery` as for the other 11.
+**Done 2026-12-22** (branch `metaflip-exact-import`, stacked on #93): `--retry-refused` pinned both
+(`2x22x29-r899-metaflip_2026-8dc0506`, `3x28x31-r1826-metaflip_2026-0158d53`), exact gate passed,
+`VerifyAllSchemes` 2/2. FMM Lille's live pages list 972 and 1894, so both are records (−5 vs Orly's 904,
+−2 vs Orly's 1828); `discovery: true`. Ledger entries removed.
 
 ---
 
