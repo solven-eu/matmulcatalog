@@ -31,6 +31,13 @@ import java.util.Set;
 public final class PerminovKnownAttribution {
 	private PerminovKnownAttribution() {}
 
+	/**
+	 * The {@code source} of a scheme taken from Perminov's {@code schemes/known/tensor/} (his FMM-Lille
+	 * mirror): the publisher we pin. The same label as his own results, which the manifest's
+	 * {@code normalizeSource} renders as such.
+	 */
+	public static final String TENSOR_PUBLISHER = "Perminov 2023";
+
 	/** What to do with a scheme found at a given Perminov path. */
 	public enum Disposition {
 		/** Originates with an external author — {@code source} becomes that author. */
@@ -103,10 +110,14 @@ public final class PerminovKnownAttribution {
 			// classic/<Author>-<dims>-<rank>…  — the filename names the literature author.
 			return external(classicAuthor(file));
 		case "tensor":
-			// FMM tensor-format dump (we ingest FMM by other means) → attribute to the
-			// aggregator; GenerateCatalogManifest's FMM-Lille exception further resolves
-			// it to the per-format literature citation where the FMM digest has one.
-			return Optional.of(new Attribution("FMM-Lille", Disposition.SKIP_FRESH_IMPORT));
+			// Perminov's mirror of FMM-Lille's Maple tensor dumps. The file we hold is what
+			// PERMINOV publishes (we pin his repository), so `source` names him, the publisher
+			// (user 2026-12-25: ⟨10,10,10⟩=651 "should be imported from Perminov, not FMM").
+			// FMM-Lille is the ORIGIN of the bytes and, for most of these formats, the rank is a
+			// construction FMM states (Kronecker / decomposition / serendipitous product): that
+			// goes to attribution_for_rank + rank_construction (docs.migrate.StampImportRankAttribution),
+			// never to `source`. Not his discovery either, hence not PERMINOV_OWN.
+			return Optional.of(new Attribution(TENSOR_PUBLISHER, Disposition.SKIP_FRESH_IMPORT));
 		case "matmulcatalog":
 			// Our OWN catalog, re-hosted by Perminov — circular; never re-import.
 			return Optional.of(new Attribution("MatMulCatalog (this repo)", Disposition.SKIP_FRESH_IMPORT));

@@ -72,7 +72,10 @@ class TestPerminovKnownAttribution {
 	void tensor_and_matmulcatalog_are_skip_fresh_import_mirrors() {
 		Attribution tensor = PerminovKnownAttribution
 				.forPath("schemes/known/tensor/2x4x9_tensor.mpl").orElseThrow();
-		assertThat(tensor.source()).isEqualTo("FMM-Lille");
+		// The publisher we pin is Perminov; FMM-Lille (the origin of the bytes) is provenance, not the
+		// source — and the scheme is not his discovery either.
+		assertThat(tensor.source()).isEqualTo("Perminov 2023").doesNotContain("FMM");
+		assertThat(tensor.isPerminovOwn()).isFalse();
 		assertThat(tensor.disposition()).isEqualTo(Disposition.SKIP_FRESH_IMPORT);
 
 		Attribution self = PerminovKnownAttribution
@@ -138,7 +141,9 @@ class TestPerminovKnownAttribution {
 					JsonNode n = SchemeIO.parseJson(p.toFile());
 					String src = n.has("source") ? n.get("source").asString().toLowerCase() : "";
 					String osp = n.has("original_source_path") ? n.get("original_source_path").asString() : "";
-					return src.contains("perminov") && osp.contains("known/");
+					// known/tensor/ is the exception: Perminov is the PUBLISHER we take those files from
+					// (user 2026-12-25), the rank's origin lives in attribution_for_rank.
+					return src.contains("perminov") && osp.contains("known/") && !osp.contains("known/tensor/");
 				} catch (Exception e) {
 					return false;
 				}

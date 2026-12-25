@@ -370,6 +370,48 @@ public class BlockSplitSearch {
 	}
 
 	public static List<NamedBase> rootPool() {
+		return asRootPoolBuild(BlockSplitSearch::buildRootPool);
+	}
+
+	/**
+	 * Per-thread depth of {@link #rootPool} builds in progress. Reading a root base may replay a
+	 * stub ({@code FieldAwareLookup}), and the lookup's stub replayer is itself built on
+	 * {@link #defaultPool} - i.e. on this method. Without a marker the build re-entered itself through
+	 * every stub read until the stack overflowed (2026-12-25: the ⟨2,4,4⟩ / ⟨7,7,7⟩ Perminov pin stubs
+	 * read with {@code -Dmatmul.lookup.pins=off}); whether it did depended on which earlier test had
+	 * warmed the leaf cache. The lookup reads this flag and replays such stubs without the pool.
+	 */
+	private static final ThreadLocal<int[]> ROOT_POOL_BUILD = ThreadLocal.withInitial(() -> new int[1]);
+
+	private static final java.util.concurrent.atomic.AtomicLong NESTED_ROOT_POOL_BUILDS =
+			new java.util.concurrent.atomic.AtomicLong();
+
+	/** How many {@link #rootPool} builds started inside another on the same thread (must stay 0). */
+	public static long nestedRootPoolBuilds() {
+		return NESTED_ROOT_POOL_BUILDS.get();
+	}
+
+	/** Whether this thread is inside {@link #rootPool} (see {@link #ROOT_POOL_BUILD}). */
+	public static boolean rootPoolBuildInProgress() {
+		return ROOT_POOL_BUILD.get()[0] > 0;
+	}
+
+	/** Runs {@code body} as if inside a {@link #rootPool} build (tests of the re-entrancy guard). */
+	public static <T> T asRootPoolBuild(java.util.function.Supplier<T> body) {
+		int[] depth = ROOT_POOL_BUILD.get();
+		if (++depth[0] > 1) {
+			NESTED_ROOT_POOL_BUILDS.incrementAndGet();
+			log.warn("rootPool: build re-entered on this thread (depth {}) - a root base read replayed through the"
+					+ " default pool", depth[0]);
+		}
+		try {
+			return body.get();
+		} finally {
+			depth[0]--;
+		}
+	}
+
+	private static List<NamedBase> buildRootPool() {
 		List<NamedBase> pool = new ArrayList<>();
 		// ── Trivial axis-splitters (DIS09 mul211/mul121/mul112) ──
 		// Each is a rank-2 ⟨1,2,1⟩ / ⟨2,1,1⟩ / ⟨1,1,2⟩ scheme that lets the
