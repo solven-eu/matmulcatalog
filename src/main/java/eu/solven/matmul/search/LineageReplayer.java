@@ -411,6 +411,22 @@ public final class LineageReplayer {
 	 * Classify a leaf ref WITHOUT replaying anything heavier than a hash lookup. The
 	 * single source of truth for what {@link #resolveLeaf} will do with the ref.
 	 */
+	/**
+	 * The stub file a replay of leaf {@code ref} descends into (an edge of the lineage DAG), or
+	 * empty when the leaf is built in code or read from matrices. Classification only: nothing
+	 * is replayed. The leaf grammar is {@link #classifyLeaf}'s; shape-best leaves follow
+	 * {@link #shapeTarget}.
+	 */
+	public Optional<Path> stubDescent(String ref) {
+		LeafResolution leaf = classifyLeaf(ref);
+		return switch (leaf.cls()) {
+			case PINNED_STUB -> Optional.of(leaf.stubFile());
+			case SHAPE_BEST, LEGACY_SHAPE_BEST -> shapeTarget(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2])
+					.descendInto();
+			default -> Optional.empty();
+		};
+	}
+
 	public LeafResolution classifyLeaf(String ref) {
 		// Hash-ref: "{n}x{m}x{p}@{contentHash}" — the EXACT scheme by content hash
 		// (precise; avoids the shape-ref picking a bud-poor sibling of the same
@@ -628,7 +644,22 @@ public final class LineageReplayer {
 	 * which file — the single implementation behind {@link #resolveShape}, so a caller that freezes the
 	 * leaf into a pin ({@code FreezeLineageLeaves}) pins exactly what the replay uses.
 	 */
-	public ShapeResolution resolveShapeWithSource(int n, int mm, int p) {
+	/**
+	 * Where a shape-best leaf at ⟨n,mm,p⟩ goes, decided WITHOUT replaying anything: the best
+	 * materialised entry ({@code materialised}) and, when the replay must descend into a stub
+	 * file instead, that stub ({@code descendInto}). The single decision behind
+	 * {@link #resolveShapeWithSource} and {@link LineageGraph}, so the acyclicity check walks
+	 * exactly the edges a replay follows.
+	 */
+	public record ShapeTarget(Optional<FieldAwareLookup.WithSource> materialised, Optional<Path> best,
+			boolean descendIntoBest) {
+		/** The stub file the replay descends into, if any. */
+		public Optional<Path> descendInto() {
+			return descendIntoBest ? best : Optional.empty();
+		}
+	}
+
+	public ShapeTarget shapeTarget(int n, int mm, int p) {
 		Optional<FieldAwareLookup.WithSource> hit = lookup.findWithSource(n, mm, p);
 		// NON-COMMUTATIVE entries only: findFile ranks commutative schemes too, and at
 		// ⟨2,2,n⟩ it handed Rosowski's commutative 3n+1 file to resolveStubFile — unreplayable
@@ -643,6 +674,14 @@ public final class LineageReplayer {
 		// inequality means findFile's best is one findWithSource skipped, i.e. a stub.
 		boolean betterStubExists = bestPath.isPresent()
 				&& (hit.isEmpty() || !bestPath.get().equals(hit.get().path()));
+		return new ShapeTarget(hit, bestPath, betterStubExists);
+	}
+
+	public ShapeResolution resolveShapeWithSource(int n, int mm, int p) {
+		ShapeTarget target = shapeTarget(n, mm, p);
+		Optional<FieldAwareLookup.WithSource> hit = target.materialised();
+		Optional<Path> bestPath = target.best();
+		boolean betterStubExists = target.descendIntoBest();
 		if (betterStubExists) {
 			try {
 				return new ShapeResolution(resolveStubFile(bestPath.get(), n, mm, p), bestPath.get());

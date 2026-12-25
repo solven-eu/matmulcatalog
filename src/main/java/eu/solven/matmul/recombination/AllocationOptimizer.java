@@ -121,8 +121,56 @@ public final class AllocationOptimizer {
 		};
 		int bn = sup.n, bm = sup.m, bp = sup.p, r = sup.r;
 
-		// Per-product "touches every block on this axis" flags (drives the LB):
-		// a free axis dim is forced ≥ ⌈T/b⌉ only when BOTH relevant supports are full.
+		// Balance-first node ordering: visit near-balanced allocations first, so
+		// the incumbent drops fast in the zone that almost always holds the
+		// optimum. This makes pruning bite early (every later subtree is compared
+		// against an already-tight bound) AND makes the anytime / stagnation cut
+		// land on a good answer instead of a lex-prefix artefact. Pure ordering
+		// change — the branch-and-bound stays exact. Key = Σ aᵢ² (minimised at
+		// balanced for a fixed sum, monotone in imbalance). The sorted lists depend
+		// only on (total, parts), so they are built once and shared read-only across
+		// calls and threads ({@link #sortedCompositions}).
+		Compositions allocAs = sortedCompositions(N, bn);
+		Compositions allocBs = sortedCompositions(M, bm);
+		Compositions allocCs = sortedCompositions(P, bp);
+		long fullSpace = (long) allocAs.size() * allocBs.size() * allocCs.size();
+		// Memory gate (2026-12-22 heap dump: ~7 GB of per-call axis classes live at once,
+		// this method running per base on the common ForkJoin pool under every sweep
+		// thread). The axis-class tables below are the call's big transient; reserve an
+		// estimate of them before building, release on exit.
+		// Re-entrant: a SotaResolver may itself recurse into this optimizer
+		// (RecursiveClosureSota → BlockSplitSearch → here). A nested call on a thread that
+		// already holds permits never waits on the gate — so no permit holder ever blocks
+		// on it and the gate cannot deadlock — and BlockSplitSearch runs nested base loops
+		// sequentially (see insideGate) so the nesting stays on this thread.
+		int[] depth = GATE_DEPTH.get();
+		int permits = depth[0] > 0 ? 0
+				: gatePermits(estimateTransientBytes(allocAs, allocBs, allocCs, r));
+		if (permits > 0) GATE.acquireUninterruptibly(permits);
+		depth[0]++;
+		try {
+			return search(sup, sota, N, M, P, upperBound, maxNodes, maxNodesWithoutImprovement, trace,
+					allocAs, allocBs, allocCs);
+		} finally {
+			depth[0]--;
+			if (permits > 0) GATE.release(permits);
+		}
+	}
+
+	private static final ThreadLocal<int[]> GATE_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+	/** True when the current thread is inside an {@link #optimize} call (it holds gate
+	 *  permits). Callers that would fan out nested optimize calls to other threads must
+	 *  stay sequential then: a pool worker waiting on the gate while this thread joins it
+	 *  would make the gate's progress depend on a holder. */
+	public static boolean insideGate() {
+		return GATE_DEPTH.get()[0] > 0;
+	}
+
+	private static Result search(SchemeSupports sup, SotaResolver sota, int N, int M, int P,
+			long upperBound, long maxNodes, long maxNodesWithoutImprovement, IncumbentTrace trace,
+			Compositions allocAs, Compositions allocBs, Compositions allocCs) {
+		int bn = sup.n, bm = sup.m, bp = sup.p, r = sup.r;
 		boolean[] aFull = new boolean[r], bFull = new boolean[r], cFull = new boolean[r];
 		for (int k = 0; k < r; k++) {
 			aFull[k] = sup.uRowSupport[k].length == bn && sup.wRowSupport[k].length == bn;
@@ -130,21 +178,6 @@ public final class AllocationOptimizer {
 			cFull[k] = sup.vColSupport[k].length == bp && sup.wColSupport[k].length == bp;
 		}
 		int ceilA = (N + bn - 1) / bn, ceilB = (M + bm - 1) / bm, ceilC = (P + bp - 1) / bp;
-
-		List<int[]> allocAs = compositions(N, bn);
-		List<int[]> allocBs = compositions(M, bm);
-		List<int[]> allocCs = compositions(P, bp);
-		// Balance-first node ordering: visit near-balanced allocations first, so
-		// the incumbent drops fast in the zone that almost always holds the
-		// optimum. This makes pruning bite early (every later subtree is compared
-		// against an already-tight bound) AND makes the anytime / stagnation cut
-		// land on a good answer instead of a lex-prefix artefact. Pure ordering
-		// change — the branch-and-bound stays exact. Key = Σ aᵢ² (minimised at
-		// balanced for a fixed sum, monotone in imbalance).
-		allocAs.sort(java.util.Comparator.comparingLong(AllocationOptimizer::imbalanceKey));
-		allocBs.sort(java.util.Comparator.comparingLong(AllocationOptimizer::imbalanceKey));
-		allocCs.sort(java.util.Comparator.comparingLong(AllocationOptimizer::imbalanceKey));
-		long fullSpace = (long) allocAs.size() * allocBs.size() * allocCs.size();
 		// Collapse each axis to its DISTINCT per-product effective-dim vectors. The
 		// recombination cost depends ONLY on those vectors (cost = Σ R(aDimₖ,bDimₖ,cDimₖ)),
 		// so two allocations with the same vector are interchangeable for ANY completion.
@@ -152,9 +185,9 @@ public final class AllocationOptimizer {
 		// (the ⟨2,3,3⟩ 3!-orderings collapse) WITHOUT needing the base stabiliser, AND
 		// precomputes the dim vectors so the hot loop never recomputes axisDims. Balance-first
 		// order is preserved (first representative kept). Exact — same optimum.
-		List<AxisClass> uA = uniqueAxis(allocAs, sup.uRowSupport, sup.wRowSupport);
-		List<AxisClass> uB = uniqueAxis(allocBs, sup.uColSupport, sup.vRowSupport);
-		List<AxisClass> uC = uniqueAxis(allocCs, sup.vColSupport, sup.wColSupport);
+		AxisClasses uA = uniqueAxis(allocAs, sup.uRowSupport, sup.wRowSupport);
+		AxisClasses uB = uniqueAxis(allocBs, sup.uColSupport, sup.vRowSupport);
+		AxisClasses uC = uniqueAxis(allocCs, sup.vColSupport, sup.wColSupport);
 		long reducedSpace = (long) uA.size() * uB.size() * uC.size();
 
 		// Best recombination known so far = balanced split (the incumbent seed).
@@ -174,11 +207,12 @@ public final class AllocationOptimizer {
 		// tightens the prune threshold for the exact sweep that follows. Pure
 		// seeding — the B&B below stays exact when it runs to completion.
 		for (int pass = 0; pass < 3; pass++) {
-			List<AxisClass> classes = pass == 0 ? uA : pass == 1 ? uB : uC;
-			for (AxisClass cand : classes) {
-				int[] a = pass == 0 ? cand.alloc() : bestA;
-				int[] b = pass == 1 ? cand.alloc() : bestB;
-				int[] c = pass == 2 ? cand.alloc() : bestC;
+			AxisClasses classes = pass == 0 ? uA : pass == 1 ? uB : uC;
+			for (int ci = 0; ci < classes.size(); ci++) {
+				int[] cand = classes.alloc(ci);
+				int[] a = pass == 0 ? cand : bestA;
+				int[] b = pass == 1 ? cand : bestB;
+				int[] c = pass == 2 ? cand : bestC;
 				long cc = cost(sup, sota, a, b, c);
 				if (cc < bestCost) {
 					bestCost = cc;
@@ -208,44 +242,46 @@ public final class AllocationOptimizer {
 		long[] nodes = { 0 };
 		long lastImproveNode = 0; // node index of the most recent incumbent drop
 		boolean budgetHit = false;
+		final byte[] aDims = uA.dims, bDims = uB.dims, cDims = uC.dims;
+		final int nA = uA.size(), nB = uB.size(), nC = uC.size();
 		outer:
-		for (AxisClass cA : uA) {
+		for (int iA = 0; iA < nA; iA++) {
 			nodes[0]++;
 			if (nodes[0] >= maxNodes
 					|| nodes[0] - lastImproveNode >= maxNodesWithoutImprovement) { budgetHit = true; break outer; }
 			// aDim per product is fixed; b/c at their forced minima (precomputed vector).
-			int[] aDim = cA.dim();
+			final int aOff = iA * r;
 			long lbA = 0;
 			for (int k = 0; k < r; k++) {
-				lbA += sota.getRank(aDim[k], bFull[k] ? ceilB : 1, cFull[k] ? ceilC : 1);
+				lbA += sota.getRank(aDims[aOff + k] & 0xFF, bFull[k] ? ceilB : 1, cFull[k] ? ceilC : 1);
 				if (lbA >= thr) break;
 			}
 			if (lbA >= thr) continue; // prune ALL (B,C) completions under this A
 
-			for (AxisClass cB : uB) {
+			for (int iB = 0; iB < nB; iB++) {
 				nodes[0]++;
 				if (nodes[0] >= maxNodes
 						|| nodes[0] - lastImproveNode >= maxNodesWithoutImprovement) { budgetHit = true; break outer; }
-				int[] bDim = cB.dim();
+				final int bOff = iB * r;
 				long lbAB = 0;
 				for (int k = 0; k < r; k++) {
-					lbAB += sota.getRank(aDim[k], bDim[k], cFull[k] ? ceilC : 1);
+					lbAB += sota.getRank(aDims[aOff + k] & 0xFF, bDims[bOff + k] & 0xFF, cFull[k] ? ceilC : 1);
 					if (lbAB >= thr) break;
 				}
 				if (lbAB >= thr) continue; // prune all C completions under this (A,B)
 
-				for (AxisClass cC : uC) {
+				for (int iC = 0; iC < nC; iC++) {
 					nodes[0]++;
 					if (nodes[0] >= maxNodes
 							|| nodes[0] - lastImproveNode >= maxNodesWithoutImprovement) { budgetHit = true; break outer; }
-					int[] cDim = cC.dim();
+					final int cOff = iC * r;
 					long c = 0;
 					for (int k = 0; k < r; k++) {
-						c += sota.getRank(aDim[k], bDim[k], cDim[k]);
+						c += sota.getRank(aDims[aOff + k] & 0xFF, bDims[bOff + k] & 0xFF, cDims[cOff + k] & 0xFF);
 						if (c >= bestCost) break; // can't beat the incumbent — stop summing
 					}
 					if (c < bestCost) {
-						bestCost = c; bestA = cA.alloc(); bestB = cB.alloc(); bestC = cC.alloc();
+						bestCost = c; bestA = uA.alloc(iA); bestB = uB.alloc(iB); bestC = uC.alloc(iC);
 						thr = Math.min(bestCost, upperBound);
 						lastImproveNode = nodes[0];
 						if (trace != null) trace.onIncumbent(nodes[0], bestCost, bestA, bestB, bestC);
@@ -258,34 +294,218 @@ public final class AllocationOptimizer {
 				nodes[0], reducedSpace, bestCost < upperBound, !budgetHit);
 	}
 
-	/** An axis allocation collapsed to its per-product effective-dim vector plus one
-	 *  representative allocation (the first, balance-first, that induced it). Distinct
-	 *  vectors are the only thing the recombination cost can distinguish. */
-	private record AxisClass(int[] dim, int[] alloc) {}
+	/**
+	 * The DISTINCT per-product effective-dim vectors of one axis, in balance-first order
+	 * (first representative kept). Stored flat: vector {@code i} is
+	 * {@code dims[i·r .. i·r+r)} as unsigned bytes (an effective dim never exceeds the
+	 * target dim, ≤ 255), and {@code rep[i]} is the index of its representative allocation
+	 * in the shared {@link Compositions}. Replaces a {@code List<record(int[] dim, int[]
+	 * alloc)>} + {@code HashSet<String>} dedup — the ~7 GB suspect of the 2026-12-22 sweep
+	 * heap dump (an {@code int[r]}, an {@code Arrays.toString} key of ~4r chars and an
+	 * alloc clone per allocation).
+	 */
+	static final class AxisClasses {
+		final int r;
+		final Compositions comps;
+		byte[] dims;
+		int[] rep;
+		int[] hash;
+		int size;
+
+		AxisClasses(int r, Compositions comps, int capacity) {
+			this.r = r;
+			this.comps = comps;
+			int cap = Math.max(1, capacity);
+			this.dims = new byte[Math.multiplyExact(cap, Math.max(1, r))];
+			this.rep = new int[cap];
+			this.hash = new int[cap];
+		}
+
+		int size() {
+			return size;
+		}
+
+		/** Effective dim of product {@code k} in class {@code i}. */
+		int dim(int i, int k) {
+			return dims[i * r + k] & 0xFF;
+		}
+
+		/** A fresh copy of class {@code i}'s representative allocation. */
+		int[] alloc(int i) {
+			return comps.toArray(rep[i]);
+		}
+	}
 
 	/** The DISTINCT per-product dim vectors over {@code allocs} (balance-first order
 	 *  preserved; first representative kept). Collapses base symmetry + structural
 	 *  degeneracy exactly — two allocations with the same vector are interchangeable
-	 *  for any completion — and precomputes the vectors for the hot loop. */
-	private static List<AxisClass> uniqueAxis(List<int[]> allocs, int[][] supA, int[][] supB) {
-		List<AxisClass> out = new ArrayList<>();
-		java.util.HashSet<String> seen = new java.util.HashSet<>();
-		for (int[] alloc : allocs) {
-			int[] dim = axisDims(alloc, supA, supB);
-			if (seen.add(java.util.Arrays.toString(dim))) out.add(new AxisClass(dim, alloc.clone()));
+	 *  for any completion — and precomputes the vectors for the hot loop. Dedup is an
+	 *  open-addressing table of class indices over the flat byte vectors (equality is
+	 *  byte-wise, so the class set is exactly the one the former String-keyed set
+	 *  produced). */
+	static AxisClasses uniqueAxis(Compositions allocs, int[][] supA, int[][] supB) {
+		int r = supA.length;
+		int count = allocs.size();
+		AxisClasses out = new AxisClasses(r, allocs, Math.min(count, 1024));
+		int[] table = new int[tableSizeFor(out.rep.length)];
+		java.util.Arrays.fill(table, -1);
+		int mask = table.length - 1;
+		byte[] scratch = new byte[r];
+		int[] alloc = new int[allocs.parts()];
+		for (int i = 0; i < count; i++) {
+			allocs.copyInto(i, alloc);
+			for (int k = 0; k < r; k++) {
+				scratch[k] = (byte) Math.min(maxIndexed(alloc, supA[k]), maxIndexed(alloc, supB[k]));
+			}
+			int h = mix(java.util.Arrays.hashCode(scratch));
+			int slot = h & mask;
+			boolean found = false;
+			for (int idx; (idx = table[slot]) >= 0; slot = (slot + 1) & mask) {
+				if (out.hash[idx] == h && java.util.Arrays.equals(
+						out.dims, idx * r, idx * r + r, scratch, 0, r)) {
+					found = true;
+					break;
+				}
+			}
+			if (found) continue;
+			int idx = out.size;
+			if (idx == out.rep.length) {
+				int cap = Math.min(count, Math.max(idx + 1, idx * 2));
+				out.dims = java.util.Arrays.copyOf(out.dims, Math.multiplyExact(cap, Math.max(1, r)));
+				out.rep = java.util.Arrays.copyOf(out.rep, cap);
+				out.hash = java.util.Arrays.copyOf(out.hash, cap);
+			}
+			System.arraycopy(scratch, 0, out.dims, idx * r, r);
+			out.rep[idx] = i;
+			out.hash[idx] = h;
+			out.size++;
+			table[slot] = idx;
+			if (out.size * 2 > table.length) {
+				table = new int[table.length * 2];
+				java.util.Arrays.fill(table, -1);
+				mask = table.length - 1;
+				for (int j = 0; j < out.size; j++) {
+					int sl = out.hash[j] & mask;
+					while (table[sl] >= 0) sl = (sl + 1) & mask;
+					table[sl] = j;
+				}
+			}
 		}
 		return out;
 	}
 
-	/** Per-product effective dim on one axis = min over the two relevant
-	 *  support views of (max block size in that support). Mirrors
-	 *  {@link AnalyticalMaskSearch#shapesAt}. */
-	private static int[] axisDims(int[] alloc, int[][] supA, int[][] supB) {
-		int[] out = new int[supA.length];
-		for (int k = 0; k < supA.length; k++) {
-			out[k] = Math.min(maxIndexed(alloc, supA[k]), maxIndexed(alloc, supB[k]));
+	private static int tableSizeFor(int n) {
+		int t = Integer.highestOneBit(Math.max(2, n) * 2 - 1) << 1;
+		return Math.max(16, t);
+	}
+
+	private static int mix(int h) {
+		h *= 0x9E3779B9;
+		return h ^ (h >>> 16);
+	}
+
+	// ── Shared compositions ────────────────────────────────────────────────────────────
+
+	/**
+	 * All compositions of {@code total} into {@code parts} positive parts, sorted
+	 * balance-first (stable on lex order, exactly as {@link #compositions} +
+	 * {@code List.sort(imbalanceKey)} produce), stored flat as unsigned bytes. Immutable
+	 * once built, so one instance is shared by every call and thread.
+	 */
+	static final class Compositions {
+		private final int parts;
+		private final byte[] flat;
+
+		private Compositions(int parts, byte[] flat) {
+			this.parts = parts;
+			this.flat = flat;
 		}
-		return out;
+
+		int parts() {
+			return parts;
+		}
+
+		int size() {
+			return parts == 0 ? 0 : flat.length / parts;
+		}
+
+		int get(int i, int j) {
+			return flat[i * parts + j] & 0xFF;
+		}
+
+		void copyInto(int i, int[] out) {
+			int off = i * parts;
+			for (int j = 0; j < parts; j++) out[j] = flat[off + j] & 0xFF;
+		}
+
+		int[] toArray(int i) {
+			int[] out = new int[parts];
+			copyInto(i, out);
+			return out;
+		}
+
+		long bytes() {
+			return flat.length;
+		}
+	}
+
+	/** Max total storable as an unsigned byte part. */
+	static final int MAX_COMPOSITION_TOTAL = 255;
+
+	/** Byte budget of the shared composition cache (largest sweep entry, C(31,6)·7 ≈ 5 MB). */
+	static final long COMPOSITIONS_CACHE_BYTES = 256L << 20;
+
+	private static final com.google.common.cache.LoadingCache<Long, Compositions> COMPOSITIONS_CACHE =
+			com.google.common.cache.CacheBuilder.newBuilder()
+					.maximumWeight(COMPOSITIONS_CACHE_BYTES)
+					.weigher((Long k, Compositions v) -> (int) Math.min(Integer.MAX_VALUE, v.bytes()))
+					.build(com.google.common.cache.CacheLoader.from(
+							(Long k) -> buildSortedCompositions((int) (k >>> 32), (int) (long) k)));
+
+	/** The shared, balance-first-sorted compositions of {@code total} into {@code parts}. */
+	static Compositions sortedCompositions(int total, int parts) {
+		if (total > MAX_COMPOSITION_TOTAL) {
+			throw new IllegalArgumentException("Axis total " + total + " > " + MAX_COMPOSITION_TOTAL
+					+ ": allocations are stored as unsigned bytes");
+		}
+		return COMPOSITIONS_CACHE.getUnchecked(((long) total << 32) | (parts & 0xFFFFFFFFL));
+	}
+
+	private static Compositions buildSortedCompositions(int total, int parts) {
+		List<int[]> list = compositions(total, parts);
+		list.sort(java.util.Comparator.comparingLong(AllocationOptimizer::imbalanceKey));
+		byte[] flat = new byte[Math.multiplyExact(list.size(), parts)];
+		int off = 0;
+		for (int[] a : list) {
+			for (int v : a) flat[off++] = (byte) v;
+		}
+		return new Compositions(parts, flat);
+	}
+
+	// ── Memory gate ────────────────────────────────────────────────────────────────────
+
+	private static final long GATE_UNIT_BYTES = 1L << 20;
+
+	/** Gate capacity, in MiB: 40% of the max heap. Calls whose transient estimate exceeds
+	 *  it still run, alone (their request is clamped to the whole gate). */
+	static final int GATE_PERMITS = (int) Math.max(1,
+			Math.min(Integer.MAX_VALUE, Runtime.getRuntime().maxMemory() / 5 * 2 / GATE_UNIT_BYTES));
+
+	/** Fair, so one large call is not starved by a stream of small ones. Bounds the
+	 *  axis-class tables live at once across ALL callers (sweep threads × the per-base
+	 *  parallel stream on the common pool), whatever the thread count. */
+	static final java.util.concurrent.Semaphore GATE = new java.util.concurrent.Semaphore(GATE_PERMITS, true);
+
+	/** Upper estimate of the axis-class tables one call builds: per allocation, an
+	 *  {@code r}-byte vector, a representative index, a hash and two table slots. */
+	static long estimateTransientBytes(Compositions a, Compositions b, Compositions c, int r) {
+		long perClass = (long) r + 4 + 4 + 8;
+		return ((long) a.size() + b.size() + c.size()) * perClass;
+	}
+
+	static int gatePermits(long bytes) {
+		long p = bytes / GATE_UNIT_BYTES + (bytes % GATE_UNIT_BYTES != 0 ? 1 : 0); // no overflow
+		return (int) Math.max(1, Math.min(GATE_PERMITS, p));
 	}
 
 	private static int maxIndexed(int[] alloc, int[] indices) {
