@@ -90,7 +90,7 @@ public final class GeneratePaperTables {
 
 		// ── Read the three layers. ────────────────────────────────────
 		ObjectMapper mapper = JsonMapper.builder().build();
-		JsonNode catalog = mapper.readTree(Path.of("docs/catalog.json").toFile());
+		JsonNode catalog = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		JsonNode cited = mapper.readTree(Path.of("docs/cited-bounds.json").toFile());
 		JsonNode derived = mapper.readTree(Path.of("docs/derived-from-cited-bounds.json").toFile());
 

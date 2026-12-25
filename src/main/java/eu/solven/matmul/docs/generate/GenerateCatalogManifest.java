@@ -31,21 +31,39 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Generates {@code docs/catalog.json} — a flat manifest of every verified
- * scheme on disk, used by the GitHub Pages browser UI ({@code docs/index.html}).
+ * Generates the SPA manifest — a flat list of every verified scheme on disk, used by the GitHub Pages
+ * browser UI ({@code docs/index.html}) and, through {@link eu.solven.matmul.catalog.CatalogManifest}, by
+ * every Java consumer — sharded by {@code max_dim}:
  *
- * <p>Output schema:</p>
  * <pre>
- * {
- *   "generated": "ISO-8601 timestamp",
- *   "schemes": [
- *     { "format": [n, m, p], "max_dim": N, "fields": ["F2","Z","Q","R","C"],
- *       "rank": R, "additions": A|null, "source": "...", "verified": true/false,
- *       "complex": false, "file": "section{N}/{file}.json" },
- *     ...
- *   ]
- * }
+ * docs/catalog.json        (index)
+ * { "manifest_version": 2, "total": N,
+ *   "corrupted_files": [...], "dangling_base_files": [...],      (when non-empty)
+ *   "shards": [ { "max_dim": 2, "file": "catalog/d02.json", "entries": E, "bytes": B, "sha256": "…" }, … ] }
+ *
+ * docs/catalog/dNN.json    (one per max_dim that has entries)
+ * { "max_dim": NN,
+ *   "schemes": [ { "format": [n, m, p], "max_dim": NN, "fields": ["F2","Z","Q","R","C"],
+ *                  "rank": R, "additions": A, "source": "...", "verified": true, "file": "…", … }, … ] }
  * </pre>
+ *
+ * <p>{@code --max-dims=20-25} (or {@code 2,5,20-25}) rebuilds only those shards and the index; a full run
+ * replays stubs for tens of minutes, mostly in the small shards (human-readable forms, hashes). What a
+ * partial run keeps exact, and what it does not:</p>
+ * <ul>
+ * <li>exact — entries of the selected shards (built exactly as a full run builds them); the index's global
+ * lists ({@code corrupted_files}, {@code dangling_base_files}: gathered over every file); {@code used_as_base}
+ * on EVERY shard (the only field computed from other entries: the tally is gathered over every file and
+ * re-stamped onto the kept shards); {@code explicitable} and {@code dangling_base} of kept entries (a kept
+ * shard where either no longer matches the disk is rebuilt too, logged as "stale").</li>
+ * <li>not re-derived — fields of KEPT entries that a replay derives from other shapes' files: the Pan-TA
+ * {@code ta_fusion} (ranks of the fused sub-shapes), lineage-inferred {@code buds}, and, for stubs without
+ * stamped values, the computed {@code hash7} / {@code zt} / {@code additions} / human-readable forms (a bare
+ * lineage leaf follows another shape's catalog-best). They stay as the run that wrote the shard left them.</li>
+ * </ul>
+ * <p>So a partial run is right for "I changed schemes of max_dim 20–25": rebuild those. After changes to
+ * small shapes that large stubs are built from, to the reference catalogs (FMM / Perminov cross-refs) or to
+ * this class, run in full — the scheduled regeneration workflow always does.</p>
  */
 @Slf4j
 public class GenerateCatalogManifest {
@@ -62,6 +80,20 @@ public class GenerateCatalogManifest {
 	private static final int HUMAN_MAX_RANK = 80;
 	private static final int HUMAN_MAX_DIM = 12;
 	public static void main(String[] args) throws IOException {
+		// --max-dims=20-25 (or 2,5,20-25): rebuild only those shards. Every global input (base usage,
+		// corrupted / dangling lists, explicitable DAG, pinned keys) is still computed over ALL files, and
+		// the cross-shape stamp (used_as_base) is re-applied to the kept shards, so a partial run writes
+		// the same bytes a full run would (TestGenerateCatalogManifestShards). See writeShards.
+		java.util.function.IntPredicate selected = d -> true;
+		boolean partial = false;
+		for (String a : args) {
+			if (a.startsWith("--max-dims=")) {
+				selected = parseMaxDims(a.substring("--max-dims=".length()));
+				partial = true;
+			} else {
+				throw new IllegalArgumentException("unknown argument " + a + " (accepted: --max-dims=A-B[,C,…])");
+			}
+		}
 		List<ObjectNode> schemeNodes = new ArrayList<>();
 		// Tally, across every scheme's lineage, how many times each base is USED as a
 		// building block (by recombination / projection / kronecker / …). Stamped onto
@@ -208,7 +240,49 @@ public class GenerateCatalogManifest {
 			return prof;
 		};
 
+		// Partial run: a kept shard whose entries' cross-file flags (explicitable — a DAG over other
+		// shapes' files — or dangling_base — pin resolution against every file) no longer match the disk
+		// is rebuilt too, so these flags never go stale in a shard the run did not select.
+		if (partial) {
+			java.util.function.IntPredicate requested = selected;
+			java.util.BitSet dirty = new java.util.BitSet();
+			for (JsonNode e : eu.solven.matmul.catalog.CatalogManifest.readSchemes(OUTPUT.toPath(),
+					d -> !requested.test(d))) {
+				int d = eu.solven.matmul.catalog.CatalogManifest.maxDimOf(e);
+				if (dirty.get(d)) continue;
+				Path file = SCHEMES_DIR.toPath().resolve(e.path("file").asString());
+				boolean explicitable = explicitableByFile.getOrDefault(file, Boolean.FALSE);
+				boolean dangling = false;
+				try {
+					java.util.Set<String> sink = new java.util.TreeSet<>();
+					dangling = accumulateGlobals(file.toFile(), SchemeIO.parseJson(file.toFile()),
+							new eu.solven.matmul.catalog.BaseUsageStats(), sink, existingPinnedKeys, sink);
+				} catch (IOException | RuntimeException ex) {
+					dirty.set(d); // the file moved or broke: the shard must be rebuilt
+					continue;
+				}
+				if (e.path("explicitable").asBoolean(false) != explicitable
+						|| e.path("dangling_base").asBoolean(false) != dangling) {
+					log.info("partial run: shard d{} is stale ({} explicitable/dangling changed) — rebuilding it",
+							d, e.path("file").asString());
+					dirty.set(d);
+				}
+			}
+			selected = d -> requested.test(d) || dirty.get(d);
+		}
+		java.util.function.IntPredicate selectedDims = selected;
+
+		long loopStart = System.nanoTime();
+		int fileIdx = 0;
 		for (File f : files) {
+			if (++fileIdx % 1000 == 0) {
+				// Linear ETA over files: rough — small-dim stubs (human forms, hash replays) cost
+				// far more than large-dim ones, and files are walked in path order, not by dim.
+				long ms = (System.nanoTime() - loopStart) / 1_000_000;
+				log.info(String.format("[progress] %d/%d files, %d entries built, %ds elapsed, ~%ds remaining",
+						fileIdx, files.length, schemeNodes.size(), ms / 1000,
+						ms * (files.length - fileIdx) / fileIdx / 1000));
+			}
 			// Skip files that don't verify standalone (KNOWN_BROKEN_FILES) — publishing
 			// them would be a correctness bug; they remain on disk for investigation.
 			if (FieldAwareLookup.isKnownBroken(f.getName())) continue;
@@ -228,6 +302,11 @@ public class GenerateCatalogManifest {
 			int rank = root.has("m") ? root.get("m").asInt() : (root.has("rank") ? root.get("rank").asInt() : -1);
 			if (rank < 0) continue;
 			int maxDim = Math.max(n, Math.max(mm, p));
+			// Cross-shape inputs, gathered for EVERY file (selected or not): the base-usage tally, the
+			// corrupted list and the dangling-pin list are global, so a partial run must see them whole.
+			boolean hasDanglingBase = accumulateGlobals(f, root, baseUsage, corruptedFiles,
+					existingPinnedKeys, danglingBaseFiles);
+			if (!selectedDims.test(maxDim)) continue;
 			String source = root.has("source") && !root.get("source").asString().isBlank()
 					? root.get("source").asString() : "unknown";
 			if ("unknown".equals(source) && root.has("lineage_compact")) {
@@ -373,7 +452,6 @@ public class GenerateCatalogManifest {
 			// AxisFlip / …) ⇒ NOT an atom. Lets the catalog (and the FMM comparison)
 			// segment "what we imported/derived-by-formula" from "what we composed".
 			boolean atom = true;
-			boolean hasDanglingBase = false;
 			try {
 				JsonNode raw = mapper.readTree(f);
 				if (raw != null) {
@@ -384,19 +462,6 @@ public class GenerateCatalogManifest {
 						lineageCompact = prettyLineageCompact(raw.get("lineage_compact").asText());
 					}
 					atom = isAtomLineage(raw.get("lineage"));
-					// Flag any pinned base ref ("{shape}@{hash}") that does not resolve
-					// to an on-disk scheme (dangling — see existingPinnedKeys above).
-					java.util.List<String> pinned = new java.util.ArrayList<>();
-					collectPinnedRefs(raw.get("lineage"), pinned);
-					for (String ref : pinned) {
-						int at = ref.indexOf('@');
-						String key = ref.substring(0, at) + "@"
-								+ ref.substring(at + 1, Math.min(at + 8, ref.length()));
-						if (!existingPinnedKeys.contains(key)) {
-							hasDanglingBase = true;
-							danglingBaseFiles.add(f.getName() + "  ⟶  " + key);
-						}
-					}
 				}
 				// Safety net for derived schemes whose lineage field was NOT persisted
 				// (e.g. some Solven_Strassen / Solven_Closure / derived_recursive
@@ -564,7 +629,6 @@ public class GenerateCatalogManifest {
 			// SPA + a one-line summary for displays/logs.
 			try {
 				java.util.Optional<eu.solven.matmul.catalog.Lineage.Node> taLn = SchemeIO.readLineage(root);
-					taLn.ifPresent(baseUsage::accumulate);   // base-usage stats by op
 				if (taLn.isPresent()
 						&& taLn.get() instanceof eu.solven.matmul.catalog.Lineage.RecombinationTaN taNode) {
 					eu.solven.matmul.catalog.TaFusionExplainer
@@ -608,7 +672,6 @@ public class GenerateCatalogManifest {
 			// so FieldAwareLookup can treat it as absent for search gating.
 			if (SchemeIO.isCorrupted(root)) {
 				entry.put("corrupted", true);
-				corruptedFiles.add(f.getName());
 			}
 			// Dangling pinned base (this run): a lineage ref pins a sub-scheme that
 			// is not on disk → the SPA graph can only show ≈ best-known for it.
@@ -764,26 +827,38 @@ public class GenerateCatalogManifest {
 		int paretoBest = markRankBudPareto(schemeNodes);
 		log.info(String.format("registered %d (rank,buds) Pareto-best entries%n", paretoBest));
 
-			// Stamp per-base usage: how many times each scheme is USED as a building block
-			// (by recombination / projection / kronecker / …) across the whole catalog.
-			int usedBases = stampBaseUsage(schemeNodes, baseUsage, mapper);
-			log.info(String.format("stamped used_as_base on %d entries%n", usedBases));
+		// Partial run: the kept shards' entries join the freshly built ones so the cross-shape stamp
+		// below sees the whole catalog. Their own content is per-shape (shave / Pareto / external
+		// cross-refs never look past the entry's shape) and stays as written, except used_as_base.
+		if (partial) {
+			java.util.function.IntPredicate sel = selectedDims;
+			ArrayNode kept = eu.solven.matmul.catalog.CatalogManifest.readSchemes(OUTPUT.toPath(), d -> !sel.test(d));
+			for (JsonNode e : kept) {
+				ObjectNode o = (ObjectNode) e;
+				o.remove("used_as_base");
+				schemeNodes.add(o);
+			}
+			log.info(String.format("partial run: %d entries kept from the unselected shards%n", kept.size()));
+		}
 
-		ObjectNode root = mapper.createObjectNode();
+		// Stamp per-base usage: how many times each scheme is USED as a building block
+		// (by recombination / projection / kronecker / …) across the whole catalog.
+		int usedBases = stampBaseUsage(schemeNodes, baseUsage, mapper);
+		log.info(String.format("stamped used_as_base on %d entries%n", usedBases));
+
+		ObjectNode index = mapper.createObjectNode();
 		// Intentionally no "generated" timestamp — it triggers merge conflicts
 		// every time the file is regenerated; the file's content already
 		// reflects the schemes' on-disk state, which is what matters.
-		root.put("total", schemeNodes.size());
-		ArrayNode schemes = mapper.createArrayNode();
-		schemeNodes.forEach(schemes::add);
-		root.set("schemes", schemes);
+		index.put("manifest_version", 2);
+		index.put("total", schemeNodes.size());
 		// Full list of corrupted (unreplayable) stub basenames, INCLUDING same-shape
 		// siblings the dedup dropped — FieldAwareLookup reads this to treat them as
 		// absent for search gating (so an unverifiable rank can't shadow a fresh one).
 		if (!corruptedFiles.isEmpty()) {
 			ArrayNode corr = mapper.createArrayNode();
 			corruptedFiles.forEach(corr::add);
-			root.set("corrupted_files", corr);
+			index.set("corrupted_files", corr);
 		}
 		log.info(String.format("flagged %d corrupted (unreplayable) stub files%n", corruptedFiles.size()));
 
@@ -793,7 +868,7 @@ public class GenerateCatalogManifest {
 		if (!danglingBaseFiles.isEmpty()) {
 			ArrayNode dang = mapper.createArrayNode();
 			danglingBaseFiles.forEach(dang::add);
-			root.set("dangling_base_files", dang);
+			index.set("dangling_base_files", dang);
 			log.warn("{} schemes reference a base that does NOT resolve (dangling pinned ref); "
 					+ "the SPA shows ≈ best-known for those leaves. Examples: {}",
 					danglingBaseFiles.size(),
@@ -802,15 +877,130 @@ public class GenerateCatalogManifest {
 			log.info("no dangling pinned bases — every lineage ref resolves on disk");
 		}
 
-		OUTPUT.getParentFile().mkdirs();
-		try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(OUTPUT)))) {
+		writeShards(OUTPUT.toPath(), index, schemeNodes, mapper);
+		log.info(String.format("wrote %s + %s/ (%d schemes)%n", OUTPUT,
+				eu.solven.matmul.catalog.CatalogManifest.SHARD_DIR, schemeNodes.size()));
+	}
+
+	/**
+	 * Write {@code entries} as one shard per {@code max_dim} under {@code <index dir>/catalog/dNN.json} plus the
+	 * index at {@code indexPath}: {@code index}'s keys, then {@code shards} = one row
+	 * {@code {max_dim, file, entries, bytes, sha256}} per shard. Each shard keeps the entries in the order given
+	 * (the scheme-path order of the walk). A shard whose bytes are unchanged is not rewritten, and a
+	 * {@code dNN.json} that no longer has entries is deleted, so a stale shard can never linger.
+	 */
+	static void writeShards(Path indexPath, ObjectNode index, List<ObjectNode> entries, JsonMapper mapper)
+			throws IOException {
+		java.util.TreeMap<Integer, List<ObjectNode>> byDim = new java.util.TreeMap<>();
+		for (ObjectNode e : entries) {
+			byDim.computeIfAbsent(eu.solven.matmul.catalog.CatalogManifest.maxDimOf(e), k -> new ArrayList<>()).add(e);
+		}
+		Path dir = indexPath.toAbsolutePath().getParent();
+		Path shardDir = dir.resolve(eu.solven.matmul.catalog.CatalogManifest.SHARD_DIR);
+		Files.createDirectories(shardDir);
+		ArrayNode rows = mapper.createArrayNode();
+		java.util.Set<Path> written = new java.util.HashSet<>();
+		int total = 0;
+		for (Map.Entry<Integer, List<ObjectNode>> en : byDim.entrySet()) {
+			ObjectNode shard = mapper.createObjectNode();
+			shard.put("max_dim", en.getKey());
+			ArrayNode arr = mapper.createArrayNode();
+			en.getValue().forEach(arr::add);
+			shard.set("schemes", arr);
 			// MatrixJsonFormatter (not Jackson's default pretty printer, whose
 			// array indenter is INLINE → multiplications/elements render as one
 			// very wide line). Rule: number arrays inline (format, u-rows),
 			// string arrays one-per-line (multiplications, elements, fields).
-			pw.print(eu.solven.matmul.catalog.MatrixJsonFormatter.format(mapper.writeValueAsString(root)));
+			byte[] bytes = eu.solven.matmul.catalog.MatrixJsonFormatter.format(shard)
+					.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			String rel = eu.solven.matmul.catalog.CatalogManifest.shardRelativePath(en.getKey());
+			Path file = dir.resolve(rel);
+			if (!Files.isRegularFile(file) || !Arrays.equals(Files.readAllBytes(file), bytes)) {
+				Files.write(file, bytes);
+			}
+			written.add(file.normalize());
+			ObjectNode row = mapper.createObjectNode();
+			row.put("max_dim", en.getKey());
+			row.put("file", rel);
+			row.put("entries", en.getValue().size());
+			row.put("bytes", bytes.length);
+			row.put("sha256", sha256(bytes));
+			rows.add(row);
+			total += en.getValue().size();
 		}
-		log.info(String.format("wrote %s (%d schemes)%n", OUTPUT, schemeNodes.size()));
+		try (var s = Files.list(shardDir)) {
+			for (Path stale : s.filter(q -> q.getFileName().toString().matches("d\\d+\\.json"))
+					.filter(q -> !written.contains(q.normalize())).toList()) {
+				log.info("deleting stale shard {}", stale);
+				Files.delete(stale);
+			}
+		}
+		index.put("total", total);
+		index.set("shards", rows);
+		Files.writeString(indexPath, eu.solven.matmul.catalog.MatrixJsonFormatter.format(index));
+	}
+
+	static String sha256(byte[] bytes) {
+		try {
+			return java.util.HexFormat.of()
+					.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** {@code 20-25}, {@code 7}, {@code 2,5,20-25} → membership test on max_dim. */
+	static java.util.function.IntPredicate parseMaxDims(String spec) {
+		java.util.BitSet dims = new java.util.BitSet();
+		for (String part : spec.split(",")) {
+			String t = part.trim();
+			if (t.isEmpty()) continue;
+			int dash = t.indexOf('-');
+			if (dash > 0) {
+				dims.set(Integer.parseInt(t.substring(0, dash).trim()), Integer.parseInt(t.substring(dash + 1).trim()) + 1);
+			} else {
+				dims.set(Integer.parseInt(t));
+			}
+		}
+		if (dims.isEmpty()) throw new IllegalArgumentException("--max-dims selects nothing: " + spec);
+		return dims::get;
+	}
+
+	/**
+	 * The cross-shape facts one scheme file contributes, gathered for every file whatever shard is being
+	 * rebuilt: its lineage's base usage, its corrupted flag, its dangling pinned refs. Returns whether it has a
+	 * dangling pinned base.
+	 */
+	private static boolean accumulateGlobals(File f, JsonNode root,
+			eu.solven.matmul.catalog.BaseUsageStats baseUsage, java.util.Set<String> corruptedFiles,
+			java.util.Set<String> existingPinnedKeys, java.util.Set<String> danglingBaseFiles) {
+		try {
+			SchemeIO.readLineage(root).ifPresent(baseUsage::accumulate); // base-usage stats by op
+		} catch (Exception ignored) {
+			// best-effort, as the Pan-TA highlight it used to share a try with
+		}
+		if (SchemeIO.isCorrupted(root)) {
+			corruptedFiles.add(f.getName());
+		}
+		boolean hasDanglingBase = false;
+		try {
+			// Flag any pinned base ref ("{shape}@{hash}") that does not resolve
+			// to an on-disk scheme (dangling — see existingPinnedKeys above).
+			java.util.List<String> pinned = new java.util.ArrayList<>();
+			collectPinnedRefs(root.get("lineage"), pinned);
+			for (String ref : pinned) {
+				int at = ref.indexOf('@');
+				String key = ref.substring(0, at) + "@"
+						+ ref.substring(at + 1, Math.min(at + 8, ref.length()));
+				if (!existingPinnedKeys.contains(key)) {
+					hasDanglingBase = true;
+					danglingBaseFiles.add(f.getName() + "  ⟶  " + key);
+				}
+			}
+		} catch (RuntimeException ignored) {
+			// unreadable lineage: no dangling verdict, as before
+		}
+		return hasDanglingBase;
 	}
 
 	/**

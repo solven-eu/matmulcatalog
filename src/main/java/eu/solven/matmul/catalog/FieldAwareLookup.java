@@ -138,10 +138,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		synchronized (FieldAwareLookup.class) {
 			if (MANIFEST_BY_FILE != null) return MANIFEST_BY_FILE;
 			Map<String, JsonNode> loaded = new HashMap<>();
-			Path manifest = Path.of("docs", "catalog.json");
+			Path manifest = CatalogManifest.DEFAULT_INDEX;
 			if (Files.isReadable(manifest)) {
 				try {
-					JsonNode schemes = SchemeIO.parseJson(manifest.toFile()).get("schemes");
+					JsonNode schemes = CatalogManifest.readMerged(manifest).get("schemes");
 					if (schemes != null && schemes.isArray()) {
 						for (JsonNode e : schemes) {
 							JsonNode f = e.get("file");
@@ -164,10 +164,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		synchronized (FieldAwareLookup.class) {
 			if (MANIFEST_FIELDS != null) return MANIFEST_FIELDS;
 			Map<String, eu.solven.matmul.algebra.Field> loaded = new HashMap<>();
-			Path manifest = Path.of("docs", "catalog.json");
+			Path manifest = CatalogManifest.DEFAULT_INDEX;
 			if (Files.isReadable(manifest)) {
 				try {
-					JsonNode root = SchemeIO.parseJson(manifest.toFile());
+					JsonNode root = CatalogManifest.readMerged(manifest);
 					JsonNode schemes = root.get("schemes");
 					if (schemes != null && schemes.isArray()) {
 						for (JsonNode e : schemes) {
@@ -203,10 +203,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		synchronized (FieldAwareLookup.class) {
 			if (MANIFEST_MARGIN != null) return MANIFEST_MARGIN;
 			Map<String, Integer> loaded = new HashMap<>();
-			Path manifest = Path.of("docs", "catalog.json");
+			Path manifest = CatalogManifest.DEFAULT_INDEX;
 			if (Files.isReadable(manifest)) {
 				try {
-					JsonNode root = SchemeIO.parseJson(manifest.toFile());
+					JsonNode root = CatalogManifest.readMerged(manifest);
 					JsonNode schemes = root.get("schemes");
 					if (schemes != null && schemes.isArray()) {
 						for (JsonNode e : schemes) {
@@ -269,10 +269,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		synchronized (FieldAwareLookup.class) {
 			if (MANIFEST_CORRUPTED != null) return MANIFEST_CORRUPTED;
 			java.util.Set<String> loaded = new java.util.HashSet<>();
-			Path manifest = Path.of("docs", "catalog.json");
+			Path manifest = CatalogManifest.DEFAULT_INDEX;
 			if (Files.isReadable(manifest)) {
 				try {
-					JsonNode root = SchemeIO.parseJson(manifest.toFile());
+					JsonNode root = CatalogManifest.readMerged(manifest);
 					// Preferred: the top-level corrupted_files array (the COMPLETE set,
 					// including same-shape siblings dropped by the manifest's shape-dedup).
 					JsonNode corr = root.get("corrupted_files");

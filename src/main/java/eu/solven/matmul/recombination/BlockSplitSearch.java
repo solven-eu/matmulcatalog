@@ -1945,12 +1945,7 @@ public class BlockSplitSearch {
 			java.util.function.Predicate<tools.jackson.databind.JsonNode> entryFilter) {
 		Map<String, Integer> best = new HashMap<>();
 		Path catalog = Path.of("docs/catalog.json");
-		tools.jackson.databind.JsonNode root;
-		try (java.io.Reader r = Files.newBufferedReader(catalog)) {
-			root = MAPPER.readTree(r);
-		} catch (IOException e) {
-			throw new RuntimeException("reading " + catalog, e);
-		}
+		tools.jackson.databind.JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged(catalog);
 		for (tools.jackson.databind.JsonNode entry : root.path("schemes")) {
 			if (!entryFilter.test(entry)) {
 				continue;

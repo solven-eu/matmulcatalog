@@ -111,7 +111,7 @@ public class TestBoundsVsLowerBounds {
 	@Test
 	public void catalogued_schemes_never_claim_below_a_published_floor() {
 		List<Violation> violations = new ArrayList<>();
-		JsonNode root = readJson(Path.of("docs/catalog.json"));
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		for (JsonNode s : root.get("schemes")) {
 			Set<Field> fields = EnumSet.noneOf(Field.class);
 			for (JsonNode f : s.get("fields")) fields.add(Field.fromTag(f.asString()));
