@@ -44,7 +44,8 @@
   <label title="Pick a field; schemes valid over a narrower field are included automatically (a Z scheme also satisfies a Q / R / C query). ZT is NOT a field — it is the sub-class of Z (integer) schemes whose coefficients are all in {-1,0,1} ('ternary integer', distinct from F₃'s ternary modular); selecting it shows Z schemes with the ZT flag set. Click 'field implications' for the full inclusion map; see the 'Fields covered' legend below for what each algebra means.">
     Field:
     <select id="f-field">
-      <option value="">all</option>
+      <option value="" title="one row per shape: the best rank, whatever its field">all (best rank per shape)</option>
+      <option value="each" title="one row per field: the best scheme over each field, so the rows together cover every field">each (best per field)</option>
       <option disabled>─────────────</option>
       <option value="F2">Z2/F2 (integer % 2)</option>
       <option value="F3">Z3/F3 (ternary modular — integer % 3)</option>

@@ -282,6 +282,21 @@ public class GenerateCatalogManifest {
 				}
 			}
 
+			// Content hash, for a stable reference to this exact scheme (the SPA's deep link
+			// `#open=<shape>@<hash7>`, the same grammar as a pinned lineage ref): the stamped
+			// `hash` when present, else computed from the matrices (an explicit file never
+			// stamped). Never parsed from the filename, which is a label.
+			String contentHash = SchemeIO.readHash(root);
+			if (contentHash == null && !isComplex) {
+				try {
+					NonCubicBilinearAlgorithm a = realAlg != null ? realAlg
+							: SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+					if (a != null) contentHash = SchemeIO.contentHash(a);
+				} catch (Exception e) {
+					contentHash = null; // a stub without matrices and without a stamped hash: no hash link
+				}
+			}
+
 			// CSE-minimised additive complexity (#189/#190): READ ONLY here — the
 			// minimal SLP is expensive to derive, so it is computed by a dedicated
 			// band-by-band process (MaterialiseAdditionsSlp) that stamps
@@ -661,6 +676,11 @@ public class GenerateCatalogManifest {
 			// Relative path under schemes root, with section{N} prefix.
 			Path rel = SCHEMES_DIR.toPath().relativize(f.toPath());
 			entry.put("file", rel.toString().replace(File.separatorChar, '/'));
+			if (contentHash != null && contentHash.length() >= 7) entry.put("hash7", contentHash.substring(0, 7));
+			// Refuted fields (proven NOT valid), forwarded verbatim: the SPA shows them next to the
+			// valid ones, so "not listed" (unknown) and "refuted" stay distinguishable.
+			JsonNode fieldsNot = root.get("fields_not");
+			if (fieldsNot != null && fieldsNot.isArray() && !fieldsNot.isEmpty()) entry.set("fields_not", fieldsNot);
 			// explicitable: is this a precise EXPLICIT scheme (matrices, or a lineage that
 			// bottoms out entirely in @hash/@naive/named precise leaves) — vs a CITED BOUND
 			// (a best-at-shape @sota/-direct/bare leaf, or a dangling pin). NOT "buildable":
