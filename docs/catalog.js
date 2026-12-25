@@ -1266,6 +1266,16 @@ function render() {
           if (aa !== ba) return aa < ba;
         }
         if (a.rank !== b.rank) return (a.lower && b.lower) ? a.rank > b.rank : a.rank < b.rank;
+        // Rank mode (user 2026-12-25): at equal rank the LINEAGE represents the cell, before any
+        // secondary key — the rank is the construction's, and an import whose only edge is a cheaper
+        // addition schedule belongs to the additions view (⟨10,10,10⟩=651 shows 2x2x2 ⊗ 5x5x5).
+        if (represent !== "additions" && !a.lower && !b.lower) {
+          // A lineage = a real scheme with a construction; formula-only bounds (derived/cited rows,
+          // no scheme) never count, they keep losing to a scheme on disk below.
+          const lin = (x) => isComposedScheme(x) && !x.derived && x.scheme_provided !== false;
+          const aLin = lin(a) ? 0 : 1, bLin = lin(b) ? 0 : 1;
+          if (aLin !== bLin) return aLin < bLin;
+        }
         const as = secondaryRankScore(a, secondary);
         const bs = secondaryRankScore(b, secondary);            // secondary: user choice
         if (as !== bs) return as < bs;
