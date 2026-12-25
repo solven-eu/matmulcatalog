@@ -135,4 +135,24 @@ public class TestFreezeLineageLeaves {
 				.isEqualTo(FreezeLineageLeaves.Outcome.NOT_REPRODUCIBLE);
 		assertThat(Files.readString(f)).isEqualTo(untouched);
 	}
+
+	/**
+	 * A shared node defined inside recombination leaves that the freeze replaces by pins, and referenced
+	 * elsewhere ({@code @ref}), is put back at the reference — otherwise the reference replays as the
+	 * unresolvable {@code @ref?:L0} (⟨9,23,23⟩ derived-be10f6b in the 2026-12-25 dry run).
+	 */
+	@Test
+	public void a_shared_definition_dropped_with_replaced_leaves_is_restored_at_its_reference() throws Exception {
+		tools.jackson.databind.json.JsonMapper m = tools.jackson.databind.json.JsonMapper.builder().build();
+		JsonNode original = m.readTree("{\"op\":\"ConcatCols\",\"left\":{\"op\":\"Recombination\",\"leaves\":["
+				+ "{\"op\":\"Atom\",\"ref\":\"2x2x2\",\"id\":\"L0\"}]},\"right\":{\"op\":\"@ref\",\"id\":\"L0\"}}");
+		java.util.IdentityHashMap<JsonNode, JsonNode> leaves = new java.util.IdentityHashMap<>();
+		leaves.put(original.get("left"), m.readTree("[{\"op\":\"Atom\",\"ref\":\"naive-2x2x2\"}]"));
+		JsonNode rewritten = FreezeLineageLeaves.restoreDroppedDefs(original,
+				FreezeLineageLeaves.replace(original, java.util.Map.of(), new java.util.IdentityHashMap<>(), leaves));
+		assertThat(rewritten.get("left").get("leaves").get(0).get("ref").asString()).isEqualTo("naive-2x2x2");
+		assertThat(rewritten.get("right").get("op").asString()).isEqualTo("Atom");
+		assertThat(rewritten.get("right").get("ref").asString()).isEqualTo("2x2x2");
+		assertThat(rewritten.toString()).doesNotContain("@ref");
+	}
 }
