@@ -24,7 +24,9 @@ name: Replay snapshot (monthly, cold pin cache)
 #
 # Outputs: one artifact per shard (manifest + bundle part), then a release `replay-snapshot-YYYY-MM`
 # with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle of
-# replayed matrices split in <2 GB parts. LICENCE: the bundle holds only schemes whose every pin
+# replayed matrices: one solid `bundle-<shard>.tar.xz` per shard (plain JSON inside; xz -9e on plain
+# JSON measured 21.7 MB vs 36.0 MB per-file gzip on the dim<=16 bundle), split in <2 GB parts if larger.
+# LICENCE: the bundle holds only schemes whose every pin
 # resolves to a publisher with a licence in references/catalogs/upstream-repositories.json (and not
 # under review); a scheme resting on an unlicensed source (Canli, Shukla, the vendored LITA
 # archives, Zortex until its late licence is reviewed) is in the manifest by hash only.
@@ -111,9 +113,12 @@ jobs:
           if [ -f target/replay-snapshot/summary.json ]; then
             { echo "### Replay shard ${{ matrix.name }}"; echo '```json'; cat target/replay-snapshot/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
-          # The bundle travels to the publish job as one archive (thousands of small files upload slowly).
+          # The bundle travels as one solid xz archive per shard (plain JSON inside: one solid stream
+          # compresses far better than per-file gzip). The publish job releases it as is.
           if [ -d target/replay-snapshot/bundle ]; then
-            tar -C target/replay-snapshot -cf target/replay-snapshot/bundle.tar bundle && rm -rf target/replay-snapshot/bundle
+            tar -C target/replay-snapshot -cf - bundle | xz -9e -T0 > "target/replay-snapshot/bundle-${{ matrix.name }}.tar.xz"
+            rm -rf target/replay-snapshot/bundle
+            ls -la target/replay-snapshot/bundle-*.tar.xz
           fi
 
       - name: Upload shard results
@@ -124,6 +129,7 @@ jobs:
           path: target/replay-snapshot/
           if-no-files-found: warn
           retention-days: 30
+          compression-level: 0    # the bundle is already xz
 
       - name: Upload heap dump (on OOM)
         if: failure()
@@ -195,17 +201,18 @@ jobs:
             echo
             cat ../shards/replay-*/notice.tsv 2>/dev/null | sort -u | awk -F'\t' '{printf "- **%s** (%s): %s\n", $1, $2, $3}'
           } > NOTICE.md
-          gzip -9 -k manifest.jsonl
-          mkdir -p bundle
-          for t in ../shards/replay-*/bundle.tar; do [ -f "$t" ] && tar -C bundle -xf "$t"; done
-          if [ -n "$(ls -A bundle 2>/dev/null)" ]; then
-            tar -C bundle -cf - . | zstd -T0 -19 -q -o bundle.tar.zst
-            # Release assets are capped at 2 GiB each.
-            split -b 1900m -d -a 2 bundle.tar.zst bundle.tar.zst.part-
-            rm -f bundle.tar.zst
-          fi
-          rm -rf bundle
-          sha256sum manifest.jsonl.gz summary.json failures.tsv NOTICE.md bundle.tar.zst.part-* 2>/dev/null > SHA256SUMS
+          xz -9e -T0 -k manifest.jsonl
+          # One solid xz per shard, released as is; release assets are capped at 2 GiB each.
+          for t in ../shards/replay-*/bundle-*.tar.xz; do
+            [ -f "$t" ] || continue
+            b=$(basename "$t")
+            if [ "$(stat -c %s "$t")" -gt $((1900 * 1024 * 1024)) ]; then
+              split -b 1900m -d -a 2 "$t" "$b.part-"
+            else
+              cp "$t" .
+            fi
+          done
+          sha256sum manifest.jsonl.xz summary.json failures.tsv NOTICE.md bundle-*.tar.xz* 2>/dev/null > SHA256SUMS
           ls -la
 
       - name: Publish the release
@@ -215,11 +222,11 @@ jobs:
           notes=$(printf '%s\n\n%s\n\n%s\n' \
             "Monthly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
-            "Reassemble the bundle: \`cat bundle.tar.zst.part-* | zstd -d | tar -x\`; check: \`sha256sum -c SHA256SUMS\`.")
+            "Extract the bundle (plain JSON, one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Replay snapshot $(date -u +%Y-%m) (${{ steps.merge.outputs.failures }} failure(s))" \
-            --notes "$notes" out/manifest.jsonl.gz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
-            $(ls out/bundle.tar.zst.part-* 2>/dev/null)
+            --notes "$notes" out/manifest.jsonl.xz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
+            $(ls out/bundle-*.tar.xz* 2>/dev/null)
 
       - name: Open / update the replay-snapshot issue on failure
         if: always() && (steps.merge.outputs.failures != '0' || steps.merge.outputs.missing != '0')

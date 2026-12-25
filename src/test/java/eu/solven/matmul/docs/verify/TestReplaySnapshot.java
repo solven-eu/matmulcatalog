@@ -91,4 +91,24 @@ class TestReplaySnapshot {
 		assertThat(ReplaySnapshot.redistributable(reg, new UpstreamPin("dronperminov/FastMatrixMultiplication", "ZT",
 				COMMIT, "schemes/results/ZT/x.json", SHA))).isTrue();
 	}
+
+	/** The bundle is plain JSON (the workflow xz-compresses the shard once); its recorded hash is of those bytes. */
+	@Test
+	void bundle_holds_plain_json_hashed_as_written() throws Exception {
+		Path file = root.resolve("strassen.json");
+		SchemeIO.write(NonCubicBilinearAlgorithm.naive(2, 2, 2), file.toFile());
+		byte[] bytes = Files.readAllBytes(file);
+		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(file, "known/section2/naive.json",
+				new int[] { 2, 2, 2 }, 8, List.of("Q"), List.of("Q"));
+		Path bundleDir = root.resolve("bundle");
+		tools.jackson.databind.node.ObjectNode row = tools.jackson.databind.json.JsonMapper.builder().build()
+				.createObjectNode();
+
+		String rel = ReplaySnapshot.writeBundle(sel, null, null, bundleDir, row);
+
+		assertThat(rel).isEqualTo("known/section2/naive.json");
+		assertThat(Files.readAllBytes(bundleDir.resolve(rel))).isEqualTo(bytes);
+		assertThat(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)).startsWith("{");
+		assertThat(row.path("bundle_sha256").asString()).isEqualTo(UpstreamPin.sha256(bytes));
+	}
 }

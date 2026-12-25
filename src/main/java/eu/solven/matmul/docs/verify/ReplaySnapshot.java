@@ -2,7 +2,6 @@ package eu.solven.matmul.docs.verify;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,7 +22,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import java.util.zip.GZIPOutputStream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.FieldAwareLookup;
@@ -74,8 +72,9 @@ import tools.jackson.databind.node.ObjectNode;
  *       replayed hash, the pins its build reached (repo, commit, path, sha256, which source served them
  *       — {@code ORIGIN} / {@code MIRROR} / {@code CACHE} — publisher and licence), status, time;</li>
  *   <li>{@code summary.json}, {@code failures.txt};</li>
- *   <li>with {@code --bundle}: {@code bundle/<catalog path>.gz}, the replayed matrices as canonical
- *       JSON, for REDISTRIBUTABLE schemes only — every pin its build reached has a licence in the
+ *   <li>with {@code --bundle}: {@code bundle/<catalog path>}, the replayed matrices as plain canonical
+ *       JSON (the workflow compresses each shard's bundle once, as a solid {@code .tar.xz}: about 40 %
+ *       smaller than per-file gzip on this content), for REDISTRIBUTABLE schemes only — every pin its build reached has a licence in the
  *       registry, and is not under review ({@link #LICENCE_UNDER_REVIEW}). A scheme resting on an
  *       unlicensed repository (Canli, Shukla, the vendored LITA archives) appears in the manifest with
  *       its hash only; we never redistribute its coefficients ({@code references/EXTERNAL_SCHEME_REPOSITORIES.md} §5).
@@ -570,12 +569,16 @@ public final class ReplaySnapshot {
 		}
 	}
 
-	/** The replayed matrices, gzipped canonical JSON, at {@code bundle/<catalog path>.gz}. Returns its path. */
-	private static String writeBundle(Selected s, JsonNode root, NonCubicBilinearAlgorithm alg, Path bundleDir,
+	/**
+	 * The replayed matrices, plain canonical JSON, at {@code bundle/<catalog path>}. Returns its path.
+	 * Not compressed here: a solid archive of the whole shard compresses far better than per-file
+	 * gzip (the matrices of neighbouring formats share most of their structure).
+	 */
+	static String writeBundle(Selected s, JsonNode root, NonCubicBilinearAlgorithm alg, Path bundleDir,
 			ObjectNode row) throws IOException {
 		// The catalog's own relative path: unique, and a reader finds the file where the catalog has it.
-		Path gz = bundleDir.resolve(s.rel() + ".gz");
-		Path dir = gz.getParent();
+		Path out = bundleDir.resolve(s.rel());
+		Path dir = out.getParent();
 		Files.createDirectories(dir);
 		byte[] json;
 		if (alg == null || !SchemeIO.isStub(root)) {
@@ -589,11 +592,9 @@ public final class ReplaySnapshot {
 				Files.deleteIfExists(tmp);
 			}
 		}
-		try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(gz), 1 << 16)) {
-			o.write(json);
-		}
-		row.put("bundle_sha256", UpstreamPin.sha256(Files.readAllBytes(gz)));
-		return bundleDir.relativize(gz).toString();
+		Files.write(out, json);
+		row.put("bundle_sha256", UpstreamPin.sha256(json));
+		return bundleDir.relativize(out).toString();
 	}
 
 	/** Above ~70 % heap, drop the lookup's decoded-scheme cache (big pins decoded once stay there). */
