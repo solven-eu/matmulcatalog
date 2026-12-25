@@ -73,7 +73,7 @@ public final class NarrowFields {
 					if (expanded.isEmpty()) { errors.incrementAndGet(); return; }
 					mechanical.incrementAndGet();
 					if (!sameSet(cur, expanded)) {
-						if (apply) rewriteFields(file, expanded);
+						if (apply) rewriteFields(file, expanded, null);
 						changed.incrementAndGet();
 					}
 					return;
@@ -92,7 +92,11 @@ public final class NarrowFields {
 				if (fields.isEmpty()) { errors.incrementAndGet(); return; }
 
 				if (!sameSet(cur, fields) && apply) {
-					rewriteFields(file, fields);
+					// Verified from the coefficients: fields_not is what they refute. Mechanically
+					// expanded (no verification): an existing fields_not only loses what fields now holds.
+					rewriteFields(file, fields, maxDim <= MAX_VERIFY_DIM
+							? eu.solven.matmul.catalog.FieldRefutation.refute(alg, fields, false).fieldsNot(fields)
+							: null);
 					changed.incrementAndGet();
 				} else if (!sameSet(cur, fields)) {
 					changed.incrementAndGet();
@@ -170,18 +174,30 @@ public final class NarrowFields {
 	private static final Pattern FIELDS = Pattern.compile("\"fields\"\\s*:\\s*\\[[^\\]]*\\]");
 	private static final Pattern FIELDS_NOT = Pattern.compile("\"fields_not\"\\s*:\\s*\\[[^\\]]*\\]");
 
-	/** Textual patch of fields[] / fields_not[] — minimal diff, preserves formatting. */
-	private static void rewriteFields(Path file, List<String> fields) throws java.io.IOException {
+	/**
+	 * Textual patch of fields[] / fields_not[] — minimal diff, preserves formatting. {@code not} is
+	 * the proven {@code fields_not} ({@link eu.solven.matmul.catalog.FieldRefutation}); null keeps
+	 * the existing one minus what {@code fields} now claims (never the complement of fields: a field
+	 * left unverified is "not established", not refuted).
+	 */
+	private static void rewriteFields(Path file, List<String> fields, List<String> not) throws java.io.IOException {
 		String s = Files.readString(file);
 		String fieldsArr = "\"fields\": [" + quoteJoin(fields) + "]";
-		java.util.List<String> not = new java.util.ArrayList<>();
-		for (String f : ALL) if (!fields.contains(f)) not.add(f);
-		String notArr = "\"fields_not\": [" + quoteJoin(not) + "]";
 
 		Matcher mf = FIELDS.matcher(s);
 		if (mf.find()) s = s.substring(0, mf.start()) + fieldsArr + s.substring(mf.end());
 		Matcher mn = FIELDS_NOT.matcher(s);
-		if (mn.find()) s = s.substring(0, mn.start()) + notArr + s.substring(mn.end());
+		if (mn.find()) {
+			java.util.List<String> next = not;
+			if (next == null) {
+				next = new java.util.ArrayList<>();
+				for (String t : mn.group().replaceAll("^[^\\[]*\\[|\\]$", "").split(",")) {
+					String tag = t.trim().replace("\"", "");
+					if (!tag.isEmpty() && !fields.contains(tag)) next.add(tag);
+				}
+			}
+			s = s.substring(0, mn.start()) + "\"fields_not\": [" + quoteJoin(next) + "]" + s.substring(mn.end());
+		}
 		// Route through the single shared formatter so the on-disk file stays
 		// canonical (and is validated as JSON before being written).
 		Files.writeString(file, eu.solven.matmul.catalog.MatrixJsonFormatter.format(s));

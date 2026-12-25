@@ -226,7 +226,8 @@ public final class ImportContributedSchemes {
 
 		Map<String, Object> meta = new LinkedHashMap<>();
 		meta.put("fields", g.fields());
-		meta.put("fields_not", List.of());
+		// What the coefficients refute (FieldRefutation), never an empty placeholder.
+		meta.put("fields_not", eu.solven.matmul.catalog.FieldRefutation.refute(alg, g.fields(), false).fieldsNot(g.fields()));
 		meta.put("commutative", false);
 		meta.put("source", opts.source());
 		if (opts.year() != null) meta.put("year", opts.year());

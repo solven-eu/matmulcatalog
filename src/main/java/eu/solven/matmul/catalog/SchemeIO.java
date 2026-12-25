@@ -36,7 +36,8 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>{@code "m": int} — rank (number of multiplications).</li>
  *   <li>{@code "fields": string[]} — the algebras the scheme is valid over
  *       (e.g. {@code ["F2","F3","Z","Q","R","C"]}); {@code "fields_not": string[]}
- *       lists explicitly-excluded algebras. These supersede the retired
+ *       lists the algebras the coefficients are PROVEN invalid over ({@link FieldRefutation});
+ *       a field in neither list is not established. These supersede the retired
  *       {@code "z2"} boolean — field membership is read from {@code fields[]},
  *       never from a per-field flag.</li>
  *   <li>{@code "u": int[m][n_1·n_2]} — coefficients of A-entries in each multiplication (row-major: position {@code i·n_2 + j}).</li>
@@ -1682,7 +1683,8 @@ public final class SchemeIO {
 	 * treats it as ABSENT — so the materialiser passes the lineage-inferred field
 	 * set here ({@link FieldAwareLookup#fieldNamesFromLineage}) to avoid writing a
 	 * silently-invisible stub. {@code fields == null/empty} omits the property
-	 * (back-compat path).
+	 * (back-compat path). With {@code fields}, {@code fields_not[]} is stamped too, from
+	 * {@code alg}'s coefficients ({@link FieldRefutation}).
 	 */
 	public static void writeStub(NonCubicBilinearAlgorithm alg, File f, Lineage.Node lineage,
 			java.util.List<String> fields) throws IOException {
@@ -1691,7 +1693,11 @@ public final class SchemeIO {
 		}
 		String fieldsLine = (fields == null || fields.isEmpty()) ? ""
 				: "  \"fields\": [" + fields.stream().map(s -> "\"" + s + "\"")
-						.collect(java.util.stream.Collectors.joining(", ")) + "],\n";
+						.collect(java.util.stream.Collectors.joining(", ")) + "],\n"
+						// Born right: the stub's own coefficients are in hand, so the fields they refute
+						// are stamped now (a matrix-less stub cannot be content-stamped later).
+						+ "  \"fields_not\": [" + FieldRefutation.refute(alg, fields, false).fieldsNot(fields).stream()
+								.map(s -> "\"" + s + "\"").collect(java.util.stream.Collectors.joining(", ")) + "],\n";
 		// Stamp the content hash of the (built) scheme even though we don't store
 		// its matrices — so a stub is still content-addressable and other lineages
 		// can reference it precisely by hash.
