@@ -59,6 +59,39 @@ public final class UpstreamRepositoryRegistry {
 
 	public record Author(String name, List<Link> links) {}
 
+	/** The layouts an {@link ExtraIndex} may be written in; each has a reader, so none is silently ignored. */
+	public enum IndexFormat {
+		/**
+		 * A tab-separated file with the header {@code shape rank field file sha256}: one scheme per row,
+		 * {@code shape} as {@code NxMxP}, {@code field} the coefficient algebra ({@code GF(2)}, …),
+		 * {@code sha256} of the raw file bytes ({@link ShapeRankFieldTsvIndex}). MetaFlip's
+		 * {@code index.tsv} (issue #70).
+		 */
+		SHAPE_RANK_FIELD_TSV("shape-rank-field-tsv");
+
+		public final String json;
+
+		IndexFormat(String json) {
+			this.json = json;
+		}
+
+		static IndexFormat of(String s) {
+			for (IndexFormat f : values()) if (f.json.equals(s)) return f;
+			throw new IllegalArgumentException("unknown index format '" + s + "': add a reader before declaring it");
+		}
+	}
+
+	/**
+	 * An index the importer reads besides the {@code matmulcatalog-index/1} file ({@link Entry#index}):
+	 * another listing of the repository's schemes, in its own layout.
+	 *
+	 * @param path   repo-relative path of the index file
+	 * @param format its layout ({@link IndexFormat})
+	 * @param field  the class every row must declare ({@code F2}: GF(2) certificates, pinned with
+	 *               {@code class=F2} and gated mod 2 only); a row stating another one is refused
+	 */
+	public record ExtraIndex(String path, IndexFormat format, String field) {}
+
 	/** A Perminov {@code schemes/known/<sub>} folder that is not a scheme-file repository we register. */
 	public record NonRepoSubtree(String subtree, String source, String reason) {}
 
@@ -67,10 +100,12 @@ public final class UpstreamRepositoryRegistry {
 	 *
 	 * @param explicitMaxDim null: no cap (every dimension is imported as an explicit file)
 	 * @param licence        SPDX id of the repository we read ({@code repo}), or {@code none}
+	 * @param extraIndexes   further indexes, each in its own layout, read on top of {@code index}
+	 *                       (MetaFlip's GF(2) {@code index.tsv}); empty for most repositories
 	 */
 	public record Entry(String key, String constant, String repo, String branch, String pathPattern, String note,
 			String source, int year, String citation, Integer explicitMaxDim, boolean rankRows, int slpGroup,
-			String index, ReadVia readVia, String origin, String perminovMirror, String mirror, String sameNetworkAs,
+			String index, List<ExtraIndex> extraIndexes, ReadVia readVia, String origin, String perminovMirror, String mirror, String sameNetworkAs,
 			int referenceNumber, String referenceAnchor, String licence, String licenceNote, List<Author> authors,
 			String notes) {
 
@@ -136,13 +171,17 @@ public final class UpstreamRepositoryRegistry {
 				authors.add(new Author(text(a, "name"), List.copyOf(links)));
 			}
 			JsonNode ref = e.path("reference");
+			List<ExtraIndex> extra = new ArrayList<>();
+			for (JsonNode x : e.path("extraIndexes")) {
+				extra.add(new ExtraIndex(required(x, "path"), IndexFormat.of(required(x, "format")), required(x, "field")));
+			}
 			entries.add(new Entry(required(e, "key"), required(e, "constant"), required(e, "repo"),
 					required(e, "branch"), required(e, "pathPattern"), required(e, "note"), required(e, "source"),
 					e.path("year").asInt(), required(e, "citation"),
 					e.path("explicitMaxDim").isNull() || e.path("explicitMaxDim").isMissingNode() ? null
 							: e.path("explicitMaxDim").asInt(),
 					e.path("rankRows").asBoolean(false), e.path("slpGroup").asInt(0), text(e, "index"),
-					ReadVia.of(required(e, "readVia")), text(e, "origin"), text(e, "perminovMirror"),
+					List.copyOf(extra), ReadVia.of(required(e, "readVia")), text(e, "origin"), text(e, "perminovMirror"),
 					required(e, "mirror"), text(e, "sameNetworkAs"), ref.path("number").asInt(),
 					text(ref, "anchor"), required(e, "licence"), text(e, "licenceNote"), List.copyOf(authors),
 					text(e, "notes")));

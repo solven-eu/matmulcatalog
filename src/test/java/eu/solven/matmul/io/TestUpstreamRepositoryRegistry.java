@@ -31,7 +31,7 @@ public class TestUpstreamRepositoryRegistry {
 
 	/** The key order every repository object is written in (stable diffs). */
 	static final List<String> KEY_ORDER = List.of("key", "constant", "repo", "branch", "pathPattern", "note", "source",
-			"year", "citation", "explicitMaxDim", "rankRows", "slpGroup", "index", "readVia", "origin",
+			"year", "citation", "explicitMaxDim", "rankRows", "slpGroup", "index", "extraIndexes", "readVia", "origin",
 			"perminovMirror", "mirror", "sameNetworkAs", "reference", "licence", "licenceNote", "authors", "notes");
 
 	@Test

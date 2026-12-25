@@ -89,7 +89,7 @@ In short:
 
 ### Scheme file layouts we read
 
-All three layouts use the same conventions:
+Layouts 1 to 3 use the same conventions:
 - `n = [n, m, p]` and `m = rank`;
 - A has n×m entries `a_ij`, flattened **row-major**, `a_ij → i·m + j` (0-based);
 - B has m×p entries, flattened row-major, `b_jk → j·p + k`;
@@ -166,6 +166,27 @@ files use above dimension 16 (README, "JSON scheme format"). Used by Aviv Orly's
 Your own metadata keys (`ring`, `omega`, certificates, …) are welcome in any layout. We
 ignore what we don't read and derive fields, ZT-ness and additions ourselves from the
 coefficients.
+
+#### Layout 4: GF(2) certificates (hex masks, valid over F₂ only)
+
+A scheme that only computes the product **mod 2** (coefficients 0/1, read in GF(2)) is
+welcome too: the catalog keeps F₂ ranks on their own axis (`fields: ["F2"]`), never mixed
+with ℤ / ℚ ranks. MetaFlip publishes its 38 GF(2) certificates this way
+(`tungsten-lang/metaflip-gf2`, issue #70):
+
+- one file per scheme, named `{n}x{m}x{p}.txt` or `.txt.gz` (the name is the only place the
+  format is stated; the rank is the line count);
+- one product per line, three lowercase hexadecimal masks `u v w`;
+- bit `i·m + j` of `u` selects A[i,j], bit `j·p + k` of `v` selects B[j,k], bit `i·p + k` of
+  `w` selects C[i,k] (all **row-major**, bit 0 = top-left);
+- the product of the two XORed selections is XORed into every selected C entry.
+
+List these files in a tab-separated index (`shape rank field file sha256`, `field` =
+`GF(2)`, `sha256` of the raw file) next to — or instead of — the `matmulcatalog-index/1`
+file, and ask us to declare it under `extraIndexes` (format `shape-rank-field-tsv`,
+`field: "F2"`) in the registry entry. Each certificate is pinned with `class=F2` and gated by
+the exact identity mod 2 (`Verifier.residualNonCubicFp(alg, 2)`); we also record, in
+`fields_not`, which other algebras the coefficients refute as written (mod 3, over ℤ).
 
 ### The index file
 

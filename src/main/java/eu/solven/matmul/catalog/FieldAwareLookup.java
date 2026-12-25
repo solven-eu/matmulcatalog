@@ -713,7 +713,11 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// Pinned external file: its coefficient class is part of the ref (verified at import).
 		Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
 		if (pin.isPresent()) {
-			return Optional.of(pin.get().cls().equals("Q") ? Field.Q : Field.Z);
+			return Optional.of(switch (pin.get().cls()) {
+				case "Q" -> Field.Q;
+				case "F2" -> Field.F2; // a GF(2) certificate (issue #70): no characteristic-0 claim
+				default -> Field.Z;
+			});
 		}
 		// Shape ref: resolve to a file via the catalog lookup by shape.
 		Matcher m = LEAF_SHAPE_REF.matcher(ref);

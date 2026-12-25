@@ -31,6 +31,7 @@ import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.docs.migrate.UpstreamSchemeRepos.UpstreamSchemeRepo;
 import eu.solven.matmul.io.RankRowSchemeJson;
 import eu.solven.matmul.io.SchemeRepositoryIndex;
+import eu.solven.matmul.io.ShapeRankFieldTsvIndex;
 import eu.solven.matmul.io.UpstreamPin;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.verifiers.Verifier;
@@ -158,7 +159,12 @@ public final class ImportUpstreamSchemeRepos {
 			String indexUrl = repo.index() == null ? null
 					: "https://raw.githubusercontent.com/" + repo.repo() + "/" + ref + "/" + repo.index();
 			SchemeRepositoryIndex idx = loadIndex(repo, indexUrl, paths);
-			Function<String, Optional<Candidate>> parser = p -> repo.parse(p, idx);
+			// Every further index the registry declares (MetaFlip's GF(2) index.tsv, issue #70): read
+			// them all, or say loudly which one could not be.
+			String rawAtRef = "https://raw.githubusercontent.com/" + repo.repo() + "/" + ref + "/";
+			UpstreamExtraIndexes extras = UpstreamExtraIndexes.load(repo.repo(), UpstreamExtraIndexes.declared(repo.key()),
+					path -> download(rawAtRef + path, false), paths);
+			Function<String, Optional<Candidate>> parser = parser(repo, idx, extras);
 			int cap = repo.explicitMaxDim(idx);
 			if (cap != repo.explicitMaxDim()) {
 				log.warn("{}: the index declares no licence - pinned only, no coefficient is copied", repo.key());
@@ -193,7 +199,7 @@ public final class ImportUpstreamSchemeRepos {
 					dryRunSummary(repo, "pin", large, have, held, hashes, dryRunContent ? rawAtRef(repo, commit) : null);
 					continue;
 				}
-				int[] counts = pinAll(repo, commit, large, held, hashes, lookup, limit, idx, indexUrl, run);
+				int[] counts = pinAll(repo, commit, large, held, hashes, lookup, limit, idx, indexUrl, extras, run);
 				totalWrote += counts[0];
 				totalFail += counts[1];
 				continue;
@@ -221,6 +227,18 @@ public final class ImportUpstreamSchemeRepos {
 		log.info("ImportUpstreamSchemeRepos: {} imported, {} failed. Next: GenerateCatalogManifest.", totalWrote, totalFail);
 	}
 
+	/**
+	 * How a path of {@code repo} reads as a candidate: a row of an extra index first (its class is the
+	 * index's, e.g. {@code F2}), then the {@code matmulcatalog-index/1} entry, then the path pattern.
+	 */
+	static Function<String, Optional<Candidate>> parser(UpstreamSchemeRepo repo, SchemeRepositoryIndex idx,
+			UpstreamExtraIndexes extras) {
+		return p -> {
+			Optional<Candidate> x = extras.candidate(p);
+			return x.isPresent() ? x : repo.parse(p, idx);
+		};
+	}
+
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
 	static int[] importAll(UpstreamSchemeRepo repo, List<Candidate> todo, KnownSchemeKeys.Held held,
 			Map<Path, String> hashes, Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit,
@@ -232,6 +250,11 @@ public final class ImportUpstreamSchemeRepos {
 			if (run.outOfTime()) {
 				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
 				break;
+			}
+			if (KnownSchemeKeys.F2.equals(c.cls())) {
+				// A GF(2) certificate is never copied (and the explicit gate is over Q): pinned only.
+				log.warn("[SKIP] {} is a GF(2) certificate: pinned only (--pin-large)", c.path());
+				continue;
 			}
 			if (!c.reduced() && KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), repo.source())) {
 				// Held since the plan was drawn: an earlier file of this run was the same (sorted
@@ -557,7 +580,7 @@ public final class ImportUpstreamSchemeRepos {
 	 */
 	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, KnownSchemeKeys.Held held,
 			Map<Path, String> hashes, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl,
-			Run run) throws IOException, InterruptedException {
+			UpstreamExtraIndexes extras, Run run) throws IOException, InterruptedException {
 		Set<String> have = held.keys();
 		int wrote = 0, fail = 0, already = 0, sameContent = 0;
 		long t0 = System.nanoTime();
@@ -577,6 +600,8 @@ public final class ImportUpstreamSchemeRepos {
 				if (entry != null) {
 					SchemeRepositoryIndex.checkBytes(entry, raw, UpstreamPin.decompress(raw, c.path()));
 				}
+				var extraRow = extras.entry(c.path());
+				if (extraRow.isPresent()) ShapeRankFieldTsvIndex.checkBytes(extraRow.get(), raw);
 				String sha = UpstreamPin.sha256(raw);
 				NonCubicBilinearAlgorithm alg = UpstreamPin.decode(raw, c.path());
 				if (!KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, "")
@@ -587,9 +612,21 @@ public final class ImportUpstreamSchemeRepos {
 					continue;
 				}
 				Path twin = sameContentAsAnotherSource(repo, c, alg, held, hashes);
+				if (twin == null && KnownSchemeKeys.F2.equals(c.cls())) {
+					// A GF(2) certificate keys its own class: compare with every held file at its
+					// (shape, rank), any class and any source — identical matrices are never duplicated.
+					twin = KnownSchemeKeys.sameContent(held, alg, hashes);
+				}
 				if (twin != null) {
 					run.refuse(c, sameContentReason(twin));
 					sameContent++;
+					continue;
+				}
+				if (KnownSchemeKeys.F2.equals(c.cls())) {
+					String indexUrl2 = extras.indexOf(c.path()).map(x -> rawAtCommit + x.path()).orElse(null);
+					if (pinF2(repo, commit, c, raw, sha, alg, indexUrl2, held, run)) wrote++;
+					else fail++;
+					if (limit > 0 && wrote >= limit) break;
 					continue;
 				}
 				ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(alg, lookup);
@@ -671,6 +708,114 @@ public final class ImportUpstreamSchemeRepos {
 		log.info("{}: {} pinned, {} already held, {} identical to another source's file, {} failed ({}ms)",
 				repo.key(), wrote, already, sameContent, fail, (System.nanoTime() - t0) / 1_000_000L);
 		return new int[] { wrote, fail };
+	}
+
+	/**
+	 * The gate of a GF(2) certificate (class {@code F2}, issue #70): the exact identity mod 2 decides;
+	 * the same exact residual mod 3 and in characteristic 0 says which other fields the coefficients, as
+	 * written, refute ({@code fields_not}). Nothing is claimed over ℤ / ℚ from a mod-2 certificate.
+	 *
+	 * @param wrongMod2 cells of the mod-2 residual that are not zero (0 = passed)
+	 * @param fields    fields verified on the coefficients as written ({@code F2}, plus {@code F3} or the
+	 *                  characteristic-0 chain if those identities happen to hold too)
+	 * @param fieldsNot the refuted ones, canonical order: a nonzero residual mod 3 refutes F₃; a nonzero
+	 *                  integer residual refutes Z, and Q, R, C with it (the coefficients are integers)
+	 */
+	record F2Gate(int wrongMod2, int wrongMod3, int wrongChar0, List<String> fields, List<String> fieldsNot) {
+		boolean passed() {
+			return wrongMod2 == 0;
+		}
+
+		String verification(String sha) {
+			return "exact identity mod 2 (Verifier.residualNonCubicFp, p = 2) on the pinned bytes (sha256 " + sha
+					+ "), run by ImportUpstreamSchemeRepos --pin-large. The same residual, as written: "
+					+ (wrongMod3 == 0 ? "zero mod 3" : "nonzero mod 3 at " + wrongMod3 + " tensor cells") + "; "
+					+ (wrongChar0 == 0 ? "zero over Z" : "nonzero over Z at " + wrongChar0 + " tensor cells")
+					+ " (computed mod " + CHAR0_PRIME + ", exact for 0/1 coefficients: every integer entry has"
+					+ " absolute value at most rank + 1)";
+		}
+	}
+
+	/** A prime above any residual entry of a 0/1 scheme of rank below it (|entry| ≤ rank + 1). */
+	static final int CHAR0_PRIME = 1_000_003;
+
+	/** {@link F2Gate} of a decoded GF(2) certificate (0/1 coefficients). */
+	static F2Gate gateF2(NonCubicBilinearAlgorithm alg) {
+		Verifier.FpReduction mod2 = Verifier.residualNonCubicFp(alg, 2);
+		int wrong2 = mod2.representable() ? mod2.wrong() : Integer.MAX_VALUE;
+		if (wrong2 != 0) return new F2Gate(wrong2, -1, -1, List.of(), List.of());
+		if (alg.r + 1 >= CHAR0_PRIME) throw new IllegalArgumentException("rank " + alg.r + " too large for the char-0 residual");
+		Verifier.FpReduction mod3 = Verifier.residualNonCubicFp(alg, 3);
+		Verifier.FpReduction big = Verifier.residualNonCubicFp(alg, CHAR0_PRIME);
+		int wrong3 = mod3.representable() ? mod3.wrong() : Integer.MAX_VALUE;
+		int wrong0 = big.representable() ? big.wrong() : Integer.MAX_VALUE;
+		List<String> fields = new ArrayList<>(List.of("F2"));
+		List<String> not = new ArrayList<>();
+		if (wrong3 == 0) fields.add("F3");
+		else not.add("F3");
+		if (wrong0 == 0) fields.addAll(List.of("Z", "Q", "R", "C"));
+		else not.addAll(List.of("Z", "Q", "R", "C"));
+		return new F2Gate(0, wrong3, wrong0, List.copyOf(fields), List.copyOf(not));
+	}
+
+	/**
+	 * Gate a GF(2) certificate mod 2 and write its pinned stub ({@code class=F2}). No {@code zt}: ZT is a
+	 * sub-class of ℤ (CLAUDE.md), and a mod-2 certificate claims nothing over ℤ. Returns whether a stub
+	 * was written.
+	 */
+	static boolean pinF2(UpstreamSchemeRepo repo, String commit, Candidate c, byte[] raw, String sha,
+			NonCubicBilinearAlgorithm alg, String indexUrl, KnownSchemeKeys.Held held, Run run) throws IOException {
+		long t0 = System.nanoTime();
+		F2Gate g = gateF2(alg);
+		if (!g.passed()) {
+			log.warn("[FAIL] {} does not compute matmul mod 2 ({} residual cells)", c.path(), g.wrongMod2());
+			run.refuse(c, "gate: identity mod 2 fails at " + g.wrongMod2() + " tensor cells");
+			return false;
+		}
+		UpstreamPin pin = new UpstreamPin(repo.repo(), KnownSchemeKeys.F2, commit, c.path(), sha);
+		Files.createDirectories(UpstreamPin.cacheDir());
+		Files.write(UpstreamPin.cacheDir().resolve(sha), raw);
+		List<String> fields = pin.stubFields(g.fields());
+		int maxd = Math.max(alg.n, Math.max(alg.m, alg.p));
+		Path dir = KNOWN.resolve("section" + maxd);
+		Files.createDirectories(dir);
+		File out = dir.resolve(SchemeIO.canonicalName(alg, repo.note())).toFile();
+		if (out.isFile()) return false;
+		SchemeIO.writeStub(alg, out, new Lineage.Atom(pin.ref()), fields);
+		String today = LocalDate.now(ZoneOffset.UTC).toString();
+		Map<String, Object> meta = new LinkedHashMap<>();
+		meta.put("fields", fields);
+		meta.put("fields_not", g.fieldsNot());
+		meta.put("commutative", false);
+		meta.put("source", repo.source());
+		meta.put("year", repo.year());
+		meta.put("source_paper_url", "https://github.com/" + repo.repo());
+		meta.put("source_scheme_url", pin.blobUrl());
+		meta.put("original_source_path", c.path());
+		meta.put("upstream_mirror", "https://github.com/" + pin.mirror());
+		meta.put("discovery", "TBD");
+		meta.put("discovery_note", repo.citation() + ". Auto-imported " + today + " by ImportUpstreamSchemeRepos"
+				+ " --pin-large as a GF(2) certificate (class F2: exact identity mod 2 on the pinned bytes). Record"
+				+ " status over F₂ not yet audited against the other F₂ ranks — `discovery` stays TBD until it is.");
+		meta.put("verified", true);
+		meta.put("verification", g.verification(sha));
+		meta.put("notes", "Held upstream, not here: pin-only repository (no licence we read as covering its"
+				+ " coefficients, so none is copied). A GF(2) certificate in the hex-mask layout (io.Gf2MaskScheme:"
+				+ " one product per line, masks u v w over A row-major, B row-major, C row-major; coefficients 0/1)."
+				+ " Valid over F₂ only as written: " + (g.fieldsNot().isEmpty() ? "no other field is refuted"
+						: "refuted over " + String.join(", ", g.fieldsNot()))
+				+ ". The lineage atom pins commit " + commit + " and the sha256 of the raw file; replay fetches it"
+				+ " from the origin or the solven-eu mirror fork and refuses any other bytes. " + repo.citation() + ".");
+		if (indexUrl != null) meta.put("upstream_index", indexUrl);
+		meta.put("upstream_licence", eu.solven.matmul.io.UpstreamRepositoryRegistry.get().byKey(repo.key())
+				.map(eu.solven.matmul.io.UpstreamRepositoryRegistry.Entry::licence).orElse("none"));
+		meta.put("upstream_sha256", sha);
+		meta.putAll(seenStamp(repo, commit));
+		SchemeIO.addFields(out, meta, /* apply */ true);
+		held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, KnownSchemeKeys.F2, repo.source());
+		log.info("[progress] {} pinned GF(2) {} r={} fields={} fields_not={} ({}ms)", repo.key(), out.getName(), alg.r,
+				fields, g.fieldsNot(), (System.nanoTime() - t0) / 1_000_000L);
+		return true;
 	}
 
 	/** Does any source hold the candidate's {@code (shape, rank, class)}? (Asked after the per-source rule.) */

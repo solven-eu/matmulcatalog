@@ -7,6 +7,25 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-25 — MetaFlip's 38 GF(2) certificates pinned (issue #70; follow-ups OPEN)
+
+- **Claim:** 38 F₂ ranks from `tungsten-lang/metaflip-gf2` `index.tsv` (pinned at 4c7404c, `class=F2`,
+  exact identity mod 2 each); 37 below every F₂ rank known from another source (17 formats had none),
+  F₂⟨3,21,21⟩=972 above our ℤ 969. Each `fields_not: [F3, Z, Q, R, C]`. Audit in each stub's `discovery_note`.
+- **Repro:** `ImportUpstreamSchemeRepos --repo=metaflip --pin-large` (about 1 min; ⟨23,31,32⟩:11988 gates in 6 s).
+- **Open 1 — under-claimed ℚ pins:** MetaFlip's ℚ⟨2,22,29⟩=899 (`8dc0506`) and ℚ⟨3,28,31⟩=1826 (`0158d53`) carry
+  `fields: [Q, R, C]`, yet every denominator is odd and their image mod 2 is, term by term, the F₂ certificate
+  at the same rank: they are F₂-valid (F₃ not checked). Likely cause: the modular residual reads the
+  coefficients as doubles (`Verifier.residualNonCubicFp` → `denseU()`), which a 41-digit integer defeats.
+  Fix with an exact-rational modular residual, then `RestampPinModularFields`.
+- **Open 2 — F₂ neighbours:** `PinNeighbours` now skips `class=F2` pins (an F₂ rank is no ℚ bound); projecting
+  them onto their F₂ neighbours (and the F₂ closure in general) is not wired.
+- **Open 3 — `upstream_seen` stringified:** 4611 pin stubs carry `"upstream_seen": "{no_later_than=…}"` (a
+  string; `SchemeIO.putValue` stringified maps until this branch). `StampReproductions` reads
+  `upstream_seen.no_later_than` and finds nothing on them. Needs a one-shot repair.
+
+---
+
 ## 2026-12-22 — Aviv's ⟨2,m,n⟩ bases in the ⟨4,m,n⟩ band: 100 + 184 Q records (DIGESTED, schemes#11, #12)
 
 - **Claim:** 100 strictly better Q ranks among the 351 shapes ⟨4,m,n⟩, 7 ≤ m ≤ n ≤ 32;

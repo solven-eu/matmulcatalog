@@ -380,6 +380,31 @@ Common keys:
 Schemes are end-to-end Java-verified (`Verifier` residual check; small shapes
 fully residual-checked, larger load-checked and sampled).
 
+#### Schemes valid over F₂ only (GF(2) certificates)
+
+A scheme that computes the product only mod 2 is a first-class entry: `fields: ["F2"]`,
+and `fields_not` lists what its coefficients, as written, refute (typically
+`["F3", "Z", "Q", "R", "C"]`: a 0/1 certificate rarely holds mod 3 or over ℤ). It is
+never stamped `zt` (ZT is a sub-class of ℤ) and never counts as a ℚ rank. To contribute
+such schemes from a repository:
+
+1. Publish them in a layout we read. For 0/1 certificates the compact one is the **hex-mask
+   text** (`{n}x{m}x{p}.txt[.gz]`, one product per line, masks `u v w`, A, B and C
+   row-major), read by [`Gf2MaskScheme`](src/main/java/eu/solven/matmul/io/Gf2MaskScheme.java);
+   [PUBLISHING_SCHEMES.md](PUBLISHING_SCHEMES.md) "Layout 4" has the bit conventions.
+2. List them in an index whose rows state their field, e.g. a `shape rank field file sha256`
+   TSV with `field` = `GF(2)`.
+3. The registry entry (`references/catalogs/upstream-repositories.json`) declares that index
+   under `extraIndexes`: `{"path": "index.tsv", "format": "shape-rank-field-tsv", "field": "F2"}`.
+   Every declared index is read (`UpstreamExtraIndexes`; an unreadable one is a sync warning,
+   never "nothing new"), and every row must state the declared field.
+4. `ImportUpstreamSchemeRepos --pin-large` pins each file as
+   `Upstream(repo=…,class=F2,commit=…,path=…,sha256=…)` after the exact identity **mod 2**
+   (no ℚ gate for this class); the stub's `verification` states the mod-3 and ℤ residuals too.
+
+An integer or rational scheme whose denominators are odd already counts over F₂ (its
+`fields[]` holds `F2`); the F₂ axis of the catalog is the union of both.
+
 ## Quick-start commands
 
 ```bash

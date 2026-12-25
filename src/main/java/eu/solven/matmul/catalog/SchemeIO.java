@@ -1867,9 +1867,16 @@ public final class SchemeIO {
 	/** Type-dispatching {@link ObjectNode} setter for {@link #addFields}. A
 	 *  {@link java.util.Collection} becomes a JSON ARRAY (element-wise typed) —
 	 *  it used to be silently stringified ({@code "[F2, F3]"}), which made a
-	 *  stamped {@code fields} list invisible to the content-driven index. */
+	 *  stamped {@code fields} list invisible to the content-driven index. A
+	 *  {@link Map} becomes a JSON OBJECT: it was stringified too
+	 *  ({@code "upstream_seen": "{no_later_than=2026-12-13, …}"} on every pin stub
+	 *  of 2026-12). */
 	private static void putValue(ObjectNode o, String k, Object v) {
-		if (v instanceof Boolean b) {
+		if (v instanceof Map<?, ?> map) {
+			o.set(k, MAPPER.valueToTree(map));
+		} else if (v instanceof tools.jackson.databind.JsonNode node) {
+			o.set(k, node);
+		} else if (v instanceof Boolean b) {
 			o.put(k, b);
 		} else if (v instanceof Integer i) {
 			o.put(k, i);

@@ -60,7 +60,9 @@ public final class UpstreamRepoRanks {
 		Map<CanonicalShape, String> paths = new TreeMap<>(ORDER);
 		for (String path : upstreamPaths) {
 			Candidate c = parser.apply(path).orElse(null);
-			if (c == null) continue;
+			// A GF(2) certificate's rank is no claim over Q: the scan compares this digest with the Q
+			// catalog, so an F2 rank here would read as an upstream gap (issue #70).
+			if (c == null || KnownSchemeKeys.F2.equals(c.cls())) continue;
 			CanonicalShape sh = Shape.of(c.n(), c.m(), c.p()).canonical();
 			Integer held = ranks.get(sh);
 			if (held == null || c.rank() < held) {
