@@ -1452,7 +1452,8 @@ public final class SchemeIO {
 
 	/**
 	 * Write a lineage-only <strong>stub</strong> (no factor matrices) — the
-	 * on-disk form for derived schemes above {@link CatalogPolicy#MATERIALISE_MAX_DIM}.
+	 * on-disk form of every scheme that has a lineage, whatever its size (2026-12-25; until then only
+	 * above {@link CatalogPolicy#MATERIALISE_MAX_DIM}, now the lookup's replay-cache cap).
 	 * Carries only {@code {n=[n,m,p], m=rank, lineage_compact, lineage,
 	 * scheme_type="stub"}}; the explicit U/V/W are reproduced on demand by
 	 * {@link eu.solven.matmul.search.LineageReplayer}. Keeps the catalog small

@@ -219,17 +219,7 @@ public class AuditLineageRefs {
 
 	/** Collect every {@code {"op":"Atom","ref":…}} ref in a lineage JSON tree. */
 	public static void collectAtomRefs(JsonNode node, List<String> out) {
-		if (node == null) return;
-		if (node.isObject()) {
-			JsonNode op = node.get("op");
-			JsonNode ref = node.get("ref");
-			if (op != null && "Atom".equals(op.asString()) && ref != null && ref.isTextual()) {
-				out.add(ref.asString());
-			}
-			node.properties().forEach(e -> collectAtomRefs(e.getValue(), out));
-		} else if (node.isArray()) {
-			node.forEach(child -> collectAtomRefs(child, out));
-		}
+		eu.solven.matmul.search.LineageGraph.collectAtomRefs(node, out);
 	}
 
 	/**

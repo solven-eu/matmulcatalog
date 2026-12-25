@@ -861,7 +861,20 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * full {@link NonCubicBilinearAlgorithm} only at the use site.
 	 */
 	private static final int PARSE_CACHE_CAPACITY = 16*4096;
-	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder().maximumSize(PARSE_CACHE_CAPACITY).build();
+
+	/**
+	 * Byte budget of {@link #PARSE_CACHE}: an eighth of the heap. A count bound alone let a run
+	 * that resolves many large pinned leaves (each a decoded ⟨25..28⟩ upstream scheme, tens to
+	 * hundreds of MB even compacted) keep all of them: VerifyAllSchemes at -Xmx3g held ~2 GB
+	 * after its first OutOfMemoryError and failed 34 stubs in a row (2026-12-22).
+	 */
+	static final long PARSE_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
+	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder()
+			.maximumWeight(PARSE_CACHE_BYTE_BUDGET)
+			// Bytes, plus a per-entry floor so the count bound of the small-scheme working set holds.
+			.weigher((Path k, CompactScheme c) -> (int) Math.min(Integer.MAX_VALUE,
+					Math.max(PARSE_CACHE_BYTE_BUDGET / PARSE_CACHE_CAPACITY, c.byteSize())))
+			.build();
 
 	private record FileEntry(Path path, eu.solven.matmul.algebra.Field field, int rank,
 			boolean commutative) {}
@@ -979,23 +992,40 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 	}
 
-	private static NonCubicBilinearAlgorithm parseCached(Path path) {
+	/**
+	 * The matrices of {@code path}: explicit content, a decoded pin stub, or — for a derived stub
+	 * whose shape fits under {@link #stubReplayCap()} — its lineage replayed through the replay cache
+	 * (memory: {@link #PARSE_CACHE}; disk: {@link ReplayCache}). Null when the file has no matrices
+	 * this lookup can serve (a derived stub above the cap, a replay that fails or does not reproduce
+	 * the stub's stamped hash, an unreadable file): the candidate is skipped, as before.
+	 *
+	 * <p>Explicit-only callers ({@link #findExplicitWithSource}, the replayer's own stub-descent
+	 * decision) pass {@code serveDerivedStubs = false}: they need the old "matrices on disk" view.</p>
+	 */
+	private NonCubicBilinearAlgorithm parseCached(Path path, boolean serveDerivedStubs) {
 		CompactScheme hit = PARSE_CACHE.getIfPresent(path);
-		if (hit != null) return hit.expand();
+		if (hit != null) {
+			if (serveDerivedStubs || !REPLAYED_PATHS.contains(path)) {
+				if (REPLAYED_PATHS.contains(path)) STATS.memHits.incrementAndGet();
+				STATS.maybeLog();
+				return hit.expand();
+			}
+			return null; // a replayed stub, but the caller asked for files with matrices on disk
+		}
 		File f = path.toFile();
 		NonCubicBilinearAlgorithm alg;
 		try {
-			// Parse once; stubs (lineage-only) are not yet handled by the
-			// runtime materialiser — return null so they're transparently
-			// skipped (the catalog still contains the scheme as a derivable
-			// artifact; on-demand materialisation lands in a follow-up).
 			tools.jackson.databind.JsonNode root = SchemeIO.parseJson(f);
 			if (SchemeIO.isStub(root)) {
 				// A pinned upstream scheme IS explicit content, only stored elsewhere: decode it, so
 				// turning a copy into a pin never silently drops it from find()/findWithSource (the
-				// sub-block resolver of every search). Other stubs stay skipped (lineage replays).
+				// sub-block resolver of every search).
 				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
-				if (alg == null) return null;
+				if (alg == null) {
+					// A derived stub: its matrices are a cache, rebuilt from the lineage on demand up to
+					// the cap (user decision 2026-12-25 — a scheme with a lineage is stored as a stub).
+					return serveDerivedStubs ? replayDerivedStub(path, root) : null;
+				}
 			} else {
 				alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
 			}
@@ -1004,6 +1034,218 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 		PARSE_CACHE.put(path, CompactScheme.of(alg));
 		return alg;  // return the just-loaded expanded form to avoid double-allocation
+	}
+
+	// ── derived stubs served through the replay cache (2026-12-25) ─────────────────────────
+
+	/**
+	 * Largest {@code max(n,m,p)} at which a derived stub's matrices are served by {@link #find} /
+	 * {@link #findWithSource}: {@link CatalogPolicy#MATERIALISE_MAX_DIM} (16), read as the CACHE cap
+	 * (how large a scheme any procedure rebuilds and keeps in memory/on disk), no longer as a storage
+	 * rule. {@code -Dmatmul.lookup.stubReplayCap=N} overrides it; {@code 0} restores the pre-2026-12-25
+	 * behaviour (derived stubs never served).
+	 */
+	public static int stubReplayCap() {
+		return Integer.getInteger("matmul.lookup.stubReplayCap", CatalogPolicy.MATERIALISE_MAX_DIM);
+	}
+
+	/** Paths whose PARSE_CACHE entry came from a replayed derived stub (not from matrices on disk). */
+	private static final java.util.Set<Path> REPLAYED_PATHS = ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Derived stubs whose replay failed outside any replay descent: not retried until
+	 * {@link #invalidateCache} / {@link #onSchemeWritten}. A failure seen inside a descent may come
+	 * from the outer replay's cycle guard, so it is not memoised.
+	 */
+	private static final java.util.Set<Path> FAILED_REPLAYS = ConcurrentHashMap.newKeySet();
+
+	/** Derived stubs already reported as failing inside another replay (the WARN is logged once). */
+	private static final java.util.Set<Path> NESTED_FAILURE_LOGGED = ConcurrentHashMap.newKeySet();
+
+	/** Replay hit/miss counters, logged periodically so a cold cache is never a silent stall. */
+	static final class Stats {
+		final java.util.concurrent.atomic.AtomicLong memHits = new java.util.concurrent.atomic.AtomicLong();
+		final java.util.concurrent.atomic.AtomicLong replayed = new java.util.concurrent.atomic.AtomicLong();
+		final java.util.concurrent.atomic.AtomicLong replayMillis = new java.util.concurrent.atomic.AtomicLong();
+		final java.util.concurrent.atomic.AtomicLong rejected = new java.util.concurrent.atomic.AtomicLong();
+		final java.util.concurrent.atomic.AtomicLong lastLog = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+
+		void maybeLog() {
+			long now = System.nanoTime();
+			long last = lastLog.get();
+			if (now - last > 60_000_000_000L && lastLog.compareAndSet(last, now)) log();
+		}
+
+		void log() {
+			LOG.info("[replay-cache] memory hits {}, disk hits {} / misses {} / dropped {} / writes {},"
+					+ " lineage replays {} ({} ms), refused {}", memHits.get(), ReplayCache.DISK_HITS.get(),
+					ReplayCache.DISK_MISSES.get(), ReplayCache.DISK_REJECTED.get(), ReplayCache.DISK_WRITES.get(),
+					replayed.get(), replayMillis.get(), rejected.get());
+		}
+	}
+
+	static final Stats STATS = new Stats();
+
+	/** Logs the replay-cache counters now (drivers call it at the end of a run). */
+	public static void logReplayStats() {
+		STATS.log();
+	}
+
+	/** The replayer this lookup uses for its derived stubs, built on first use. */
+	private volatile eu.solven.matmul.search.LineageReplayer stubReplayer;
+
+	private eu.solven.matmul.search.LineageReplayer stubReplayer() {
+		eu.solven.matmul.search.LineageReplayer r = stubReplayer;
+		if (r == null) {
+			synchronized (this) {
+				r = stubReplayer;
+				if (r == null) {
+					r = eu.solven.matmul.search.LineageReplayer.withDefaultPool(this);
+					stubReplayer = r;
+				}
+			}
+		}
+		return r;
+	}
+
+	/**
+	 * A derived stub's matrices: the disk cache under its stamped hash, else a replay of its lineage
+	 * accepted only when it reproduces the stamped hash (or, for a stub without a full stamped hash,
+	 * its recorded rank). Everything else — above the cap, a replay that throws (a cycle included),
+	 * different content — returns null with a WARN: the candidate is skipped, never replaced by
+	 * whatever the lineage happens to give today.
+	 */
+	private NonCubicBilinearAlgorithm replayDerivedStub(Path path, JsonNode root) {
+		int[] dims = declaredDims(root);
+		if (dims == null || Math.max(dims[0], Math.max(dims[1], dims[2])) > stubReplayCap()) return null;
+		if (FAILED_REPLAYS.contains(path)) return null;
+		String stamped = SchemeIO.readHash(root);
+		int recorded = root.path("m").asInt(-1);
+		Optional<NonCubicBilinearAlgorithm> cached = ReplayCache.get(stamped);
+		if (cached.isPresent()) {
+			rememberReplayed(path, cached.get());
+			return cached.get();
+		}
+		// Inside another replay descent, a failure may be that descent's cycle guard tripping (the
+		// outer stub reaches this one, which reaches the outer one back): not held against this file.
+		boolean nested = eu.solven.matmul.search.LineageReplayer.replayInProgress();
+		long t0 = System.nanoTime();
+		NonCubicBilinearAlgorithm alg;
+		try {
+			alg = stubReplayer().replayFromFile(path.toFile());
+		} catch (RuntimeException | StackOverflowError e) {
+			STATS.rejected.incrementAndGet();
+			if (nested) {
+				// Logged once per file (a cycle re-trips on every outer replay that crosses it).
+				if (NESTED_FAILURE_LOGGED.add(path)) {
+					LOG.warn("lookup: derived stub {} not replayable inside another replay ({}) — skipped there"
+							+ " (further such skips of this file: DEBUG)", path.getFileName(), e.toString());
+				} else {
+					LOG.debug("lookup: derived stub {} not replayable inside another replay ({})", path.getFileName(),
+							e.toString());
+				}
+			} else {
+				LOG.warn("lookup: derived stub {} not replayable ({}) — skipped", path.getFileName(), e.toString());
+				FAILED_REPLAYS.add(path);
+			}
+			return null;
+		} finally {
+			STATS.replayed.incrementAndGet();
+			STATS.replayMillis.addAndGet((System.nanoTime() - t0) / 1_000_000L);
+			STATS.maybeLog();
+		}
+		boolean ok;
+		String why;
+		if (ReplayCache.isKey(stamped)) {
+			String got = SchemeIO.contentHash(alg);
+			ok = got.equals(stamped);
+			why = "replays to hash " + got.substring(0, 7) + " (r=" + alg.r + "), stamped " + stamped.substring(0, 7)
+					+ " (r=" + recorded + ")";
+		} else {
+			ok = recorded < 0 || alg.r == recorded;
+			why = "replays to r=" + alg.r + ", recorded r=" + recorded + " (no full stamped hash)";
+		}
+		if (!ok) {
+			STATS.rejected.incrementAndGet();
+			if (!nested || NESTED_FAILURE_LOGGED.add(path)) {
+				LOG.warn("lookup: derived stub {} {} — skipped{} (its lineage moved or crosses a cycle;"
+						+ " FreezeLineageLeaves / RestampStubRanks repair it)", path.getFileName(), why,
+						nested ? " inside another replay" : "");
+			} else {
+				LOG.debug("lookup: derived stub {} {} — skipped inside another replay", path.getFileName(), why);
+			}
+			if (!nested) FAILED_REPLAYS.add(path);
+			return null;
+		}
+		if (ReplayCache.isKey(stamped)) ReplayCache.put(stamped, alg);
+		rememberReplayed(path, alg);
+		return alg;
+	}
+
+	private static void rememberReplayed(Path path, NonCubicBilinearAlgorithm alg) {
+		REPLAYED_PATHS.add(path);
+		PARSE_CACHE.put(path, CompactScheme.of(alg));
+	}
+
+	/**
+	 * Seed the caches with matrices a writer just built for the derived stub at {@code path} (whose
+	 * stamped hash is {@code alg}'s content hash), so the next lookup needs no replay. No-op above
+	 * {@link #stubReplayCap()}.
+	 */
+	public static void seedReplayed(File stub, NonCubicBilinearAlgorithm alg) {
+		if (Math.max(alg.n, Math.max(alg.m, alg.p)) > stubReplayCap()) return;
+		ReplayCache.put(SchemeIO.contentHash(alg), alg);
+		rememberReplayed(stub.toPath(), alg);
+	}
+
+	private static int[] declaredDims(JsonNode root) {
+		JsonNode n = root.get("n");
+		if (n == null || !n.isArray() || n.size() != 3) return null;
+		return new int[] { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
+	}
+
+	/**
+	 * The matrices of one catalog file, in its declared orientation, for the search's pool and base
+	 * loaders (which used to call {@link SchemeIO#read} and so skipped every derived stub): explicit
+	 * content, a pin stub, or a derived stub under {@link #stubReplayCap()} replayed through the
+	 * replay cache. Empty when none applies.
+	 */
+	public Optional<NonCubicBilinearAlgorithm> readScheme(Path path) {
+		return Optional.ofNullable(parseCached(path, true));
+	}
+
+	/** Per-(root, field) lookups {@link #readSchemeFile} replays through (shares their replayer). */
+	private static final Map<String, FieldAwareLookup> FILE_LOOKUPS = new ConcurrentHashMap<>();
+
+	/**
+	 * {@link #readScheme} for a file reached without a lookup (pool walkers): the derived stub is
+	 * replayed over its own narrowest field, against the schemes root that contains it (the nearest
+	 * ancestor named {@code schemes}, else the default root). Explicit files and pin stubs read as
+	 * {@link SchemeIO#read} does.
+	 */
+	public static Optional<NonCubicBilinearAlgorithm> readSchemeFile(File f) throws IOException {
+		JsonNode root = SchemeIO.parseJson(f);
+		if (!SchemeIO.isStub(root)) {
+			return Optional.of(SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root));
+		}
+		Optional<NonCubicBilinearAlgorithm> pin = eu.solven.matmul.io.UpstreamPinStubs.decode(root);
+		if (pin.isPresent()) return pin;
+		int[] dims = declaredDims(root);
+		if (dims == null || Math.max(dims[0], Math.max(dims[1], dims[2])) > stubReplayCap()) return Optional.empty();
+		List<String> tags = SchemeIO.fieldTags(root);
+		if (tags.isEmpty()) return Optional.empty();
+		Path schemesRoot = Path.of("src/main/resources/catalog/schemes");
+		for (Path a = f.toPath().toAbsolutePath().getParent(); a != null; a = a.getParent()) {
+			if (a.getFileName() != null && a.getFileName().toString().equals("schemes")) {
+				schemesRoot = a;
+				break;
+			}
+		}
+		Field fld = fieldFromTags(tags);
+		Path rootKey = schemesRoot;
+		FieldAwareLookup lookup = FILE_LOOKUPS.computeIfAbsent(rootKey + "#" + fld,
+				k -> new FieldAwareLookup(fld, rootKey));
+		return lookup.readScheme(f.toPath());
 	}
 
 	@Override
@@ -1133,6 +1375,21 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * {@code lineage} field to recursively reconstruct deep lineage trees).
 	 */
 	public Optional<WithSource> findWithSource(int n, int m, int p) {
+		return findWithSource(n, m, p, true);
+	}
+
+	/**
+	 * {@link #findWithSource} over files that hold matrices on disk (explicit, or pin stubs) — the
+	 * view before 2026-12-25, when derived stubs were never served. {@link
+	 * eu.solven.matmul.search.LineageReplayer#shapeTarget} needs it: it decides whether a replay
+	 * descends into a stub file (an edge of the lineage DAG {@code LineageGraph} checks), which must
+	 * not depend on whether that stub happens to be in the replay cache.
+	 */
+	public Optional<WithSource> findExplicitWithSource(int n, int m, int p) {
+		return findWithSource(n, m, p, false);
+	}
+
+	private Optional<WithSource> findWithSource(int n, int m, int p, boolean serveDerivedStubs) {
 		int[] sorted = { n, m, p };
 		Arrays.sort(sorted);
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
@@ -1145,7 +1402,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// even when the field nominally matches. Keeps find() consistent
 			// with findRank's fast-path filter.
 			if (e.commutative) continue;
-			NonCubicBilinearAlgorithm alg = parseCached(e.path);
+			NonCubicBilinearAlgorithm alg = parseCached(e.path, serveDerivedStubs);
 			if (alg == null) continue;
 			Optional<NonCubicBilinearAlgorithm> oriented = alg.orientAs(n, m, p);
 			if (oriented.isPresent()) {
@@ -1257,10 +1514,43 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * further by property — pass a longer hash to make it exact). Empty if nothing
 	 * matches, so the caller can fall back to the shape-ref.
 	 */
+	/**
+	 * Content hashes {@link #findByHash} computed, per file (stored form) and per file and
+	 * orientation: a file's matrices never change under a lookup ({@link #parseCached} holds
+	 * them), and re-hashing every candidate on every pin resolution made a catalog-wide lineage
+	 * scan take minutes.
+	 */
+	private final java.util.concurrent.ConcurrentHashMap<String, String> hashMemo = new java.util.concurrent.ConcurrentHashMap<>();
+
 	public Optional<WithSource> findByHash(int n, int m, int p, String hash) {
+		Optional<WithSource> explicit = findByHash(n, m, p, hash, false);
+		if (explicit.isPresent()) return explicit;
+		// Derived stubs under the cap: a ref pinning a stub's STAMPED hash is left to the caller's stub
+		// branch (LineageReplayer.classifyLeaf → PINNED_STUB, an edge LineageGraph walks); what only
+		// a replay reveals is an ORIENTED-form hash (a SerendipitousProduct base hashed in its product
+		// frame), which explicit files matched and a stub must keep matching once the migration has
+		// turned them into stubs. A stamped match anywhere at the shape settles it without a replay.
+		for (Path path : findFiles(n, m, p)) {
+			try {
+				String stamped = SchemeIO.readHash(SchemeIO.parseJson(path.toFile()));
+				if (stamped != null && stamped.startsWith(hash)) return Optional.empty();
+			} catch (Exception e) {
+				// unreadable: not this one
+			}
+		}
+		return findByHash(n, m, p, hash, true);
+	}
+
+	private Optional<WithSource> findByHash(int n, int m, int p, String hash, boolean stubPass) {
 		WithSource prefixHit = null;
 		for (Path path : findFiles(n, m, p)) {
-			NonCubicBilinearAlgorithm alg = parseCached(path);
+			NonCubicBilinearAlgorithm alg;
+			if (stubPass) {
+				if (!REPLAYED_PATHS.contains(path) && !isDerivedStubUnderCap(path, hash)) continue;
+				alg = parseCached(path, true);
+			} else {
+				alg = parseCached(path, false);
+			}
 			if (alg == null) {
 				continue;  // stub — no matrices to hash
 			}
@@ -1275,8 +1565,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// ref still resolves to the EXACT (bud-rich) base, not the rank-best bud-free
 			// sibling — which is what made ⟨18,20,30⟩/⟨24,24,27⟩ unreplayable (NoSuchElement
 			// in productViaBuds) and blocked the fill. Backward-compatible (stored still wins).
-			String storedHash = SchemeIO.contentHash(alg);
-			String orientedHash = SchemeIO.contentHash(oriented.get());
+			String storedHash = hashMemo.computeIfAbsent(path + "#stored", k -> SchemeIO.contentHash(alg));
+			String orientedHash = hashMemo.computeIfAbsent(path + "#" + n + "x" + m + "x" + p,
+					k -> SchemeIO.contentHash(oriented.get()));
 			boolean exact = storedHash.equals(hash) || orientedHash.equals(hash);
 			boolean prefix = storedHash.startsWith(hash) || orientedHash.startsWith(hash);
 			if (exact || prefix) {
@@ -1292,6 +1583,20 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		return Optional.ofNullable(prefixHit);
 	}
 
+	/** A derived (non-pin) stub under the cap whose stamped hash does NOT already match {@code hash}. */
+	private static boolean isDerivedStubUnderCap(Path path, String hash) {
+		try {
+			JsonNode root = SchemeIO.parseJson(path.toFile());
+			if (!SchemeIO.isStub(root) || eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) return false;
+			int[] d = declaredDims(root);
+			if (d == null || Math.max(d[0], Math.max(d[1], d[2])) > stubReplayCap()) return false;
+			String stamped = SchemeIO.readHash(root);
+			return stamped == null || !stamped.startsWith(hash);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	/**
 	 * Clears the global index + parse cache. Use as the heavy hammer
 	 * after schemes/ has been mutated in bulk (manual edits, file
@@ -1301,6 +1606,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	public static void invalidateCache() {
 		INDEX_CACHE.clear();
 		PARSE_CACHE.invalidateAll();
+		REPLAYED_PATHS.clear();
+		FAILED_REPLAYS.clear();
 		// Drop the manifest-derived caches too — a bulk catalog mutation may have
 		// regenerated docs/catalog.json, so the next buildIndex must re-read it.
 		MANIFEST_BY_FILE = null;
@@ -1330,6 +1637,10 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// (in case it was loaded before the overwrite).
 		PARSE_CACHE.invalidate(file.toPath());
 		PARSE_CACHE.invalidate(file.toPath().toAbsolutePath());
+		REPLAYED_PATHS.remove(file.toPath());
+		REPLAYED_PATHS.remove(file.toPath().toAbsolutePath());
+		FAILED_REPLAYS.remove(file.toPath());
+		FAILED_REPLAYS.remove(file.toPath().toAbsolutePath());
 
 		// CONTENT-DRIVEN (mirrors buildIndex): shape (n), rank (m), field
 		// (fields[]) and commutativity are read from the just-written JSON —

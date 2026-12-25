@@ -606,9 +606,10 @@ public final class ImportUpstreamSchemeRepos {
 				Files.createDirectories(UpstreamPin.cacheDir());
 				Files.write(UpstreamPin.cacheDir().resolve(sha), raw);
 				// A stub claims what its lineage proves (the PR field check): the verified fields
-				// of these bytes, capped by what the atom's class proves as a formula leaf.
-				List<String> fields = new ArrayList<>(g.fields());
-				fields.retainAll(pin.fields());
+				// of these bytes, capped by what the atom's class proves as a formula leaf on the
+				// characteristic-0 side; the gate's exact F2/F3 residuals stand (a Q scheme with
+				// denominators coprime to 3 reduces mod 3 — UpstreamPin.stubFields).
+				List<String> fields = pin.stubFields(g.fields());
 				int maxd = Math.max(alg.n, Math.max(alg.m, alg.p));
 				Path dir = KNOWN.resolve("section" + maxd);
 				Files.createDirectories(dir);

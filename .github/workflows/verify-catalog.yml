@@ -92,7 +92,10 @@ jobs:
       # (bare / legacy refs follow the catalog-best of the day, serendipitous nodes
       # re-derive, a pinned stub pins a lineage not matrices — so a projection's
       # rank can drift AFTER the stub was written: 2026-10-14 found two false
-      # claims this way). Replays every stub → scheduled/manual runs only.
+      # claims this way). The same replay checks a stub's declared Z/F2/F3 against its
+      # replayed coefficients (43 F2/F3 over-claims went unseen until 2026-12-22: the
+      # coefficients check reads raw tokens, and a stub has none). Replays every stub →
+      # scheduled/manual runs only.
       - name: Verify rank claims (stub replay vs recorded m)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:

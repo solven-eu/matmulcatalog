@@ -21,6 +21,7 @@ import java.util.zip.GZIPInputStream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.verifiers.Verifier;
 
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
@@ -183,6 +184,34 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	 */
 	public List<String> fields() {
 		return cls.equals("Q") ? List.of("Q", "R", "C") : List.of("F2", "F3", "Z", "Q", "R", "C");
+	}
+
+	/**
+	 * Fields a pin STUB claims: the {@code verified} fields of the pinned bytes, capped on the
+	 * characteristic-0 side by the class ({@link #fields()}), but keeping a verified F₂ / F₃. A
+	 * rational scheme whose denominators are coprime to p reduces mod p (CLAUDE.md "Field
+	 * discipline"), and that is a property of the scheme, not of its class: capping by
+	 * {@link #fields()} alone dropped F₃ from Perminov's ⟨4,12,13⟩:422 and ⟨4,12,14⟩:452 (powers of
+	 * 2 in the denominators; stamped by hand in schemes#8, 2026-12-22). Canonical order.
+	 */
+	public List<String> stubFields(List<String> verified) {
+		List<String> out = new ArrayList<>();
+		for (String t : List.of("F2", "F3", "Z", "Q", "R", "C")) {
+			if (verified.contains(t) && (t.equals("F2") || t.equals("F3") || fields().contains(t))) out.add(t);
+		}
+		return out;
+	}
+
+	/**
+	 * The modular fields (F₂, F₃) a decoded scheme computes matmul over, each by the exact residual
+	 * mod p ({@link Verifier#residualNonCubicFp}): a denominator divisible by p is refused before
+	 * any product is formed, so a rational scheme with even denominators costs one pass for F₂.
+	 */
+	public static List<String> modularFields(NonCubicBilinearAlgorithm alg) {
+		List<String> out = new ArrayList<>();
+		if (Verifier.residualNonCubicFp(alg, 2).exact()) out.add("F2");
+		if (Verifier.residualNonCubicFp(alg, 3).exact()) out.add("F3");
+		return out;
 	}
 
 	/** Cache directory: {@code -Dmatmul.upstream.cache}, else {@code ~/.cache/matmulcatalog/upstream}. */

@@ -75,6 +75,40 @@ human-readable function-call form (e.g.\
 \code{ConcatRight(KronProduct(strassen, winograd), SAME0)})\, and as
 a machine-readable JSON DAG with shared-subtree references.
 
+\paragraph{Leaves, and the catalog as a DAG of files.}
+A leaf of a lineage is one of: a \emph{content pin}
+\code{\(n\)x\(m\)x\(p\)@\(h\)}, naming the file whose matrices hash to \(h\); a
+\emph{stub pin}, the same syntax naming a stub's stamped hash, whose lineage is then replayed
+in turn (it pins a recipe, not matrices); an \emph{upstream pin}
+\code{Upstream(repo, commit, path, sha256)}, the author's own file at a fixed commit,
+checked byte for byte; or a scheme built in code (a naive block, a named base such as
+Strassen, a parametric constructor such as \code{DIS09Lemma4(n)}). One function,
+\code{LineageReplayer.classifyLeaf}, defines this grammar; the replay, the audits and the
+cycle check below all call it, so they cannot disagree about what a leaf means.
+
+Stubs used to carry \emph{bare shape} leaves (\code{4x4x4}), resolved to the catalog's best
+scheme of that shape at replay time. Such a leaf moves with the catalog: a recorded rank is a
+snapshot of one replay, and in October~2026 we found stubs whose lineage had since moved
+three or four products below their recorded rank, and 510 that had moved above. In
+December~2026 every moving leaf of every stub (5\,234 stubs, 12\,906 leaves) was frozen
+into the pin of the exact content it replayed to that day, keeping a stub only if its
+content hash was unchanged. Replay is now a pure function of the files.
+
+Across files the lineages form a directed graph: an edge \(A \to B\) whenever replaying
+\(A\) descends into the stub \(B\) (a stub pin, or a shape leaf whose best is a stub).
+The invariant is that this graph is \textbf{acyclic}. A cycle never terminates, and the
+replayer's fallback for an unreplayable best stub then substitutes a worse scheme without
+failing (we observed \nmpshape{28}{28}{28} replayed at rank 10\,550 instead of 9\,846).
+Cycles also hide behind orientations: a stub for \nmpshape{26}{29}{28} referenced
+\nmpshape{26}{28}{29}, which the lookup resolves to the \emph{same} file, so the graph must
+be built through the lookup rather than from the strings. Acyclicity is enforced four times:
+the materialiser refuses to write a stub that would close a cycle; the replayer throws on
+re-entering a file already on its replay path; a test builds the whole graph
+(\code{LineageGraph}, edges computed by the replayer's own leaf grammar) and fails on any
+cycle; and a scheduled job replays every stub and compares the result with its recorded rank.
+Upstream pins are sinks of this graph: their recipe is an external file, which never refers
+back into the catalog.
+
 The lineage is load-bearing for three reasons:
 \begin{enumerate}[itemsep=2pt]
   \item \textbf{Independent audit.} Because replay is independent of
@@ -107,9 +141,11 @@ Four verification modes run independently of the search loop.
   \item[Symbolic.] \code{SymbolicVerifier} checks the trilinear
     identity \emph{exactly} (an algebraic equality, no floating-point
     epsilon) and additionally rejects any coefficient outside the
-    declared field. Conclusive, but \(O(r\,nm\,mp\,np)\) --- the full
-    tensor, \(O(r\,n^6)\) in the cubic case --- so it is reserved for
-    the small-dimension schemes where that is affordable.
+    declared field. Coefficients are scaled to integers over their common
+    denominator; small schemes accumulate the rank-one terms exactly, large
+    ones decide the same identity by residues modulo enough primes to exceed
+    the coefficient bound, slab by slab, so the check stays exact at every
+    catalogued size (\nmpshape{22}{24}{24} of rank 6\,294 included).
   \item[Lineage replay.] \code{LineageReplayer} re-constructs the
     scheme from its lineage record, requiring the same
     \((U, V, W)\). Catches divergence between the on-disk scheme and

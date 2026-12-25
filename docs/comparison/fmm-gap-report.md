@@ -3,20 +3,20 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 461** (import/derive targets)
-- we tie or beat FMM: 4965
+- **FMM strictly better than us: 449** (import/derive targets)
+- we tie or beat FMM: 4977
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 461 FMM-better gaps by FMM provenance
+### split of the 449 FMM-better gaps by FMM provenance
 - with a published REFERENCE (real import/cite targets): **2**
-- NO reference = FMM-derived composition (re-derivable by us): **459**
+- NO reference = FMM-derived composition (re-derivable by us): **447**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
 | shape | FMM | ours | gap | reference |
 | --- | ---: | ---: | ---: | --- |
-| ⟨2,13,13⟩ | 245 | 258 | 13 | Orly:2026aa |
+| ⟨2,13,13⟩ | 245 | 254 | 9 | Orly:2026aa |
 | ⟨13,14,15⟩ | 1643 | 1644 | 1 | Sidebottom:2026aa |
 
 ## (B) FMM-better with NO reference — FMM-derived, re-derivable by us (sorted by gap)
@@ -201,7 +201,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,13,22⟩ | 419 | 440 | 21 |
 | ⟨2,18,28⟩ | 739 | 760 | 21 |
 | ⟨2,20,26⟩ | 762 | 783 | 21 |
-| ⟨14,14,17⟩ | 1989 | 2010 | 21 |
 | ⟨16,17,27⟩ | 4249 | 4270 | 21 |
 | ⟨19,20,28⟩ | 5834 | 5855 | 21 |
 | ⟨20,22,31⟩ | 7450 | 7471 | 21 |
@@ -260,7 +259,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨25,27,29⟩ | 10146 | 10161 | 15 |
 | ⟨2,16,24⟩ | 558 | 572 | 14 |
 | ⟨14,14,28⟩ | 3172 | 3186 | 14 |
-| ⟨14,15,17⟩ | 2144 | 2158 | 14 |
 | ⟨16,22,26⟩ | 5159 | 5173 | 14 |
 | ⟨19,22,26⟩ | 6120 | 6134 | 14 |
 | ⟨23,23,31⟩ | 8545 | 8559 | 14 |
@@ -346,7 +344,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨20,20,26⟩ | 5482 | 5491 | 9 |
 | ⟨21,28,32⟩ | 10134 | 10143 | 9 |
 | ⟨22,26,32⟩ | 9815 | 9824 | 9 |
-| ⟨23,29,30⟩ | 10705 | 10714 | 9 |
 | ⟨2,8,32⟩ | 384 | 392 | 8 |
 | ⟨2,12,25⟩ | 438 | 446 | 8 |
 | ⟨8,26,26⟩ | 3199 | 3207 | 8 |
@@ -399,7 +396,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,13,27⟩ | 516 | 520 | 4 |
 | ⟨2,14,31⟩ | 630 | 634 | 4 |
 | ⟨2,15,22⟩ | 489 | 493 | 4 |
-| ⟨5,21,27⟩ | 1845 | 1849 | 4 |
 | ⟨8,22,23⟩ | 2432 | 2436 | 4 |
 | ⟨20,20,28⟩ | 5904 | 5908 | 4 |
 | ⟨20,22,24⟩ | 5710 | 5714 | 4 |
@@ -436,9 +432,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,15,24⟩ | 534 | 536 | 2 |
 | ⟨2,16,22⟩ | 514 | 516 | 2 |
 | ⟨2,19,19⟩ | 537 | 539 | 2 |
-| ⟨3,17,17⟩ | 645 | 647 | 2 |
 | ⟨4,28,30⟩ | 2077 | 2079 | 2 |
-| ⟨5,12,27⟩ | 1074 | 1076 | 2 |
 | ⟨6,10,20⟩ | 776 | 778 | 2 |
 | ⟨8,8,22⟩ | 901 | 903 | 2 |
 | ⟨10,10,28⟩ | 1706 | 1708 | 2 |
@@ -447,7 +441,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨18,20,26⟩ | 5212 | 5214 | 2 |
 | ⟨19,22,24⟩ | 5590 | 5592 | 2 |
 | ⟨23,25,29⟩ | 8899 | 8901 | 2 |
-| ⟨2,5,17⟩ | 133 | 134 | 1 |
+| ⟨23,29,30⟩ | 10705 | 10707 | 2 |
 | ⟨2,5,22⟩ | 172 | 173 | 1 |
 | ⟨2,5,23⟩ | 180 | 181 | 1 |
 | ⟨2,5,28⟩ | 219 | 220 | 1 |
@@ -456,12 +450,10 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,6,28⟩ | 258 | 259 | 1 |
 | ⟨2,6,31⟩ | 286 | 287 | 1 |
 | ⟨2,8,21⟩ | 252 | 253 | 1 |
-| ⟨2,9,17⟩ | 229 | 230 | 1 |
 | ⟨2,9,32⟩ | 428 | 429 | 1 |
 | ⟨2,11,22⟩ | 355 | 356 | 1 |
 | ⟨2,11,25⟩ | 403 | 404 | 1 |
 | ⟨2,11,27⟩ | 441 | 442 | 1 |
-| ⟨2,12,14⟩ | 252 | 253 | 1 |
 | ⟨2,12,22⟩ | 386 | 387 | 1 |
 | ⟨2,13,28⟩ | 536 | 537 | 1 |
 | ⟨2,14,26⟩ | 532 | 533 | 1 |
@@ -469,11 +461,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,16,17⟩ | 398 | 399 | 1 |
 | ⟨2,16,27⟩ | 629 | 630 | 1 |
 | ⟨2,18,21⟩ | 562 | 563 | 1 |
-| ⟨3,9,17⟩ | 341 | 342 | 1 |
-| ⟨3,13,27⟩ | 781 | 782 | 1 |
-| ⟨3,17,21⟩ | 795 | 796 | 1 |
 | ⟨4,18,21⟩ | 974 | 975 | 1 |
-| ⟨5,13,27⟩ | 1178 | 1179 | 1 |
 | ⟨6,12,32⟩ | 1391 | 1392 | 1 |
 | ⟨7,7,17⟩ | 572 | 573 | 1 |
 | ⟨7,8,17⟩ | 635 | 636 | 1 |

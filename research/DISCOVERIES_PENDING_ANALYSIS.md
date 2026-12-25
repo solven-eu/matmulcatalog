@@ -27,8 +27,31 @@ materialised scheme JSON), move it from here to its permanent home.
   ⟨3,28,32⟩ ≤ 1910 < 1920); ⟨5..8,m,n⟩ with the same bases; re-run after #10's restamp so pins over F3
   can carry F3 into these stubs.
 
+---
 
-## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (PENDING)
+## 2026-12-22 — catalog repair: field claims of pins and stubs, closure, OOM (follow-ups OPEN)
+
+**Done (branch `catalog-repair`, schemes + code PRs).** Q pin stubs re-stamped from their bytes
+(`RestampPinModularFields`: 1,422 of 2,148 gain F₃ and/or F₂; the importer now keeps a verified F₂/F₃,
+`UpstreamPin.stubFields`). `VerifySchemes --check=rank` also tests a stub's Z/F₂/F₃ against its replayed
+coefficients: 239 derived stubs over-claimed (423 claims), narrowed by `RestampStubFields --narrow-only`.
+4 loose stub ranks restamped. Max-dim ≤ 17 one-level closure: 32 stubs; 3 pin neighbours projected.
+
+**Open.**
+- *Who wrote the 239 over-claims?* Not traced. The write-time narrowing
+  (`SchemeIO.narrowFieldsToCoefficients`) exists, so either a writer skips it or a stub's lineage moved
+  after the write (bare / pinned-stub leaves re-resolving). The daily `--check=rank` now catches both.
+- *Lineage field inference under-claims over F₃-valid Q pins.* `FieldAwareLookup.atomFields` gives an
+  `Upstream(...)` leaf its class (`Q → [Q,R,C]`), not its stub's stamped F₂/F₃, so stubs composed of
+  Orly's F₃-valid pins are stamped `[Q,R,C]` (honest, but F₃ is lost). Reading the pin stub's own
+  `fields[]` (it is now coefficient-verified) would recover it; then `RestampStubFields` over the
+  stubs standing on those pins.
+- *Closure beyond max-dim 17.* The new 17-band stubs (e.g. ⟨2,13,17⟩ 338 → 323, ⟨14,14,17⟩
+  2010 → 1989) were not propagated to 18–32: run the playbook's step 4 sweep on that band.
+
+---
+
+## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (DONE)
 
 **Claim.** ℚ⟨2,22,29⟩=899 and ℚ⟨3,28,31⟩=1826 from `tungsten-lang/metaflip-gf2` (commit 4c7404c,
 REFERENCES [108]), below every rank we know (Orly's index: 904 and 1828; this catalog: 972 and 1879).
@@ -39,6 +62,10 @@ identity passes for ⟨3,28,31⟩. Ledgered in `references/catalogs/upstream-ref
 "pending exact-rationals". **Repro / next.** Once the exact-rationals reader lands: delete the two
 ledger entries, then `ImportUpstreamSchemeRepos --repo=metaflip --pin-large` (or `--retry-refused`)
 and stamp `discovery` as for the other 11.
+**Done 2026-12-22** (branch `metaflip-exact-import`, stacked on #93): `--retry-refused` pinned both
+(`2x22x29-r899-metaflip_2026-8dc0506`, `3x28x31-r1826-metaflip_2026-0158d53`), exact gate passed,
+`VerifyAllSchemes` 2/2. FMM Lille's live pages list 972 and 1894, so both are records (−5 vs Orly's 904,
+−2 vs Orly's 1828); `discovery: true`. Ledger entries removed.
 
 ---
 
