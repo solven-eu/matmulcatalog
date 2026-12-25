@@ -152,7 +152,27 @@ public final class LineageVerifier {
 		};
 	}
 
+	/**
+	 * Verdicts of content-pinned atoms, by ref: an upstream pin names its bytes (commit + sha256), a
+	 * {@code shape@hash7} ref its content, so the verdict never changes. Without this every stub
+	 * standing on a large pin re-downloaded / re-decoded it (a Sidebottom ⟨27,28,28⟩ is hundreds of MB
+	 * once decoded) before {@link #atomCache}, keyed by the replayed content, could answer.
+	 */
+	private final Map<String, Result> pinVerdicts = new ConcurrentHashMap<>();
+
 	private Result verifyAtom(Lineage.Atom a) {
+		if (eu.solven.matmul.io.UpstreamPin.isRef(a.ref()) || a.ref().indexOf('@') > 0) {
+			Result known = pinVerdicts.get(a.ref());
+			if (known != null) return known;
+			Result r = verifyAtomUncached(a);
+			// An unreachable pin (network) is not a property of its bytes: not cached.
+			if (r.certified() || !r.detail().contains("unresolvable")) pinVerdicts.put(a.ref(), r);
+			return r;
+		}
+		return verifyAtomUncached(a);
+	}
+
+	private Result verifyAtomUncached(Lineage.Atom a) {
 		NonCubicBilinearAlgorithm alg;
 		try {
 			alg = replayer.replay(a);  // resolves the ref → concrete (small) primitive

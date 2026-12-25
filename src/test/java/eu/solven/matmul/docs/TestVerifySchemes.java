@@ -123,6 +123,32 @@ public class TestVerifySchemes {
 				EnumSet.of(VerifySchemes.Check.RANK), lookup)).hasSize(1);
 	}
 
+	/**
+	 * 2026-12-22: 43 derived stubs claimed F2/F3 (most of them Z too) that their replayed
+	 * coefficients' denominators refuse (#88's cold replay); {@code --check=coefficients} reads raw
+	 * tokens only, and a stub has none. The rank check, which replays every stub anyway, must
+	 * flag the fields the replay contradicts and pass the honest ones.
+	 */
+	@Test
+	void rank_check_flags_fields_a_stub_replay_contradicts(@TempDir Path dir) throws Exception {
+		NonCubicBilinearAlgorithm rational = SchemeIO.read(DERIVED_338.toFile()); // 1/8 coefficients
+		Lineage.Node lineage = new Lineage.Atom("3x3x8@" + SchemeIO.contentHash(rational).substring(0, 7));
+
+		Path over = dir.resolve("3x3x8-over.json");
+		SchemeIO.writeStub(rational, over.toFile(), lineage, List.of("F2", "F3", "Z", "Q", "R", "C"));
+		JsonNode overRoot = SchemeIO.parseJson(over.toFile());
+		List<String> failures = VerifySchemes.checkOne(over, overRoot, SchemeIO.fieldTags(overRoot),
+				EnumSet.of(VerifySchemes.Check.RANK), lookup);
+		assertThat(failures).anySatisfy(f -> assertThat(f).contains("replayed coefficients").contains("F2"))
+				.anySatisfy(f -> assertThat(f).contains("replayed coefficients").contains("Z"));
+
+		Path honest = dir.resolve("3x3x8-honest.json");
+		SchemeIO.writeStub(rational, honest.toFile(), lineage, List.of("F3", "Q", "R", "C"));
+		JsonNode honestRoot = SchemeIO.parseJson(honest.toFile());
+		assertThat(VerifySchemes.checkOne(honest, honestRoot, SchemeIO.fieldTags(honestRoot),
+				EnumSet.of(VerifySchemes.Check.RANK), lookup)).isEmpty();
+	}
+
 	@Test
 	void lineage_check_has_teeth_against_a_fabricated_Z_claim() throws Exception {
 		// Take the real (Q-floor) lineage but FABRICATE a Z over-claim in fields[].

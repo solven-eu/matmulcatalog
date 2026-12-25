@@ -27,6 +27,29 @@ materialised scheme JSON), move it from here to its permanent home.
   ⟨3,28,32⟩ ≤ 1910 < 1920); ⟨5..8,m,n⟩ with the same bases; re-run after #10's restamp so pins over F3
   can carry F3 into these stubs.
 
+---
+
+## 2026-12-22 — catalog repair: field claims of pins and stubs, closure, OOM (follow-ups OPEN)
+
+**Done (branch `catalog-repair`, schemes + code PRs).** Q pin stubs re-stamped from their bytes
+(`RestampPinModularFields`: 1,422 of 2,148 gain F₃ and/or F₂; the importer now keeps a verified F₂/F₃,
+`UpstreamPin.stubFields`). `VerifySchemes --check=rank` also tests a stub's Z/F₂/F₃ against its replayed
+coefficients: 239 derived stubs over-claimed (423 claims), narrowed by `RestampStubFields --narrow-only`.
+4 loose stub ranks restamped. Max-dim ≤ 17 one-level closure: 32 stubs; 3 pin neighbours projected.
+
+**Open.**
+- *Who wrote the 239 over-claims?* Not traced. The write-time narrowing
+  (`SchemeIO.narrowFieldsToCoefficients`) exists, so either a writer skips it or a stub's lineage moved
+  after the write (bare / pinned-stub leaves re-resolving). The daily `--check=rank` now catches both.
+- *Lineage field inference under-claims over F₃-valid Q pins.* `FieldAwareLookup.atomFields` gives an
+  `Upstream(...)` leaf its class (`Q → [Q,R,C]`), not its stub's stamped F₂/F₃, so stubs composed of
+  Orly's F₃-valid pins are stamped `[Q,R,C]` (honest, but F₃ is lost). Reading the pin stub's own
+  `fields[]` (it is now coefficient-verified) would recover it; then `RestampStubFields` over the
+  stubs standing on those pins.
+- *Closure beyond max-dim 17.* The new 17-band stubs (e.g. ⟨2,13,17⟩ 338 → 323, ⟨14,14,17⟩
+  2010 → 1989) were not propagated to 18–32: run the playbook's step 4 sweep on that band.
+
+---
 
 ## 2026-12-22 — MetaFlip (issue #71): two exact Q schemes wait for an exact rank-row reader (DONE)
 

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
@@ -86,6 +87,36 @@ public class TestUpstreamPin {
 		assertThat(new UpstreamPin("a/b", "Q", COMMIT, "x", sha).fields()).containsExactly("Q", "R", "C");
 		assertThat(new UpstreamPin("a/b", "Z", COMMIT, "x", sha).fields()).contains("F2", "F3", "Z", "Q");
 		assertThat(new UpstreamPin("a/b", "ZT", COMMIT, "x", sha).fields()).contains("Z");
+	}
+
+	/**
+	 * Strassen with product 0 rescaled (U column ×½, W column ×2): still exact, rational, its
+	 * denominators powers of 2, so it reduces mod 3 but cannot be written mod 2.
+	 */
+	public static NonCubicBilinearAlgorithm halfScaledStrassen() throws Exception {
+		NonCubicBilinearAlgorithm s = eu.solven.matmul.catalog.SchemeIO.readBilinear(FIXTURE.toFile());
+		double[][] u = s.denseU(), v = s.denseV(), w = s.denseW();
+		for (double[] row : u) row[0] *= 0.5;
+		for (double[] row : w) row[0] *= 2;
+		return new NonCubicBilinearAlgorithm(s.n, s.m, s.p, u, v, w);
+	}
+
+	/**
+	 * Regression (schemes#8, 2026-12-22): a Q pin whose scheme reduces mod 3 must be stamped F3. The
+	 * importer capped a stub's fields by its class ({@code Q → [Q,R,C]}), silently dropping the F3
+	 * its own exact gate had verified.
+	 */
+	@Test
+	public void a_q_pin_that_reduces_mod_3_keeps_f3() throws Exception {
+		NonCubicBilinearAlgorithm alg = halfScaledStrassen();
+		assertThat(Verifier.isExactNonCubic(alg)).isTrue();
+		assertThat(UpstreamPin.modularFields(alg)).containsExactly("F3");
+
+		UpstreamPin q = new UpstreamPin("a/b", "Q", COMMIT, "x", "0".repeat(64));
+		assertThat(q.stubFields(List.of("F3", "Q", "R", "C"))).containsExactly("F3", "Q", "R", "C");
+		// The class still caps the characteristic-0 side: a Q pin never claims Z.
+		assertThat(q.stubFields(List.of("F2", "F3", "Z", "Q", "R", "C"))).containsExactly("F2", "F3", "Q", "R", "C");
+		assertThat(q.stubFields(List.of("Q", "R", "C"))).containsExactly("Q", "R", "C");
 	}
 
 	@Test
