@@ -64,8 +64,9 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Safety: per file, the whole lineage is replayed before and after; a stub is written only if the
  * two content hashes are equal, an explicit file only if the frozen replay equals its matrices. Run right after
  * {@code RestampStubRanks --direction=all --execute}, so every recorded rank equals its replay and
- * the freeze locks in verified state; a stub whose replay rank differs from its recorded {@code m}
- * is skipped and reported.</p>
+ * the freeze locks in verified state; a stub that replays ABOVE its recorded {@code m} is skipped and
+ * reported ({@link Outcome#RANK_DRIFT}), one that replays below it is frozen as it replays today
+ * ({@link Outcome#FROZEN_LOOSE}).</p>
  *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.FreezeLineageLeaves
  *     [-Dexec.args="--execute --limit=N --sample=N --shape=NxMxP --files=list.txt"]</pre>
@@ -81,7 +82,17 @@ public final class FreezeLineageLeaves {
 
 	/** Outcome per file. */
 	public enum Outcome {
-		NO_LINEAGE, ALREADY_FROZEN, FROZEN, RANK_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
+		NO_LINEAGE, ALREADY_FROZEN, FROZEN,
+		/**
+		 * Stub frozen while its replay is BELOW its recorded {@code m} (honest but loose: the catalog moved under
+		 * its moving parts since it was stamped). What it replays today is locked in; {@code m} stays an upper
+		 * bound until {@code RestampStubRanks --direction=all} tightens it. Not freezing it is worse: its
+		 * recombinations would then honour stale leaves, which can replay ABOVE {@code m} (a false claim — 19
+		 * stubs on 2026-12-25).
+		 */
+		FROZEN_LOOSE,
+		/** Stub whose replay is ABOVE its recorded {@code m} (a false claim): never locked in. */
+		RANK_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
 		/** Explicit file: the frozen lineage does not replay to the file's own matrices (left as is). */
 		NOT_REPRODUCIBLE,
 		/** The frozen lineage leads back to the file itself: circular provenance (left as is). */
@@ -139,7 +150,7 @@ public final class FreezeLineageLeaves {
 				recombFrozen.addAndGet(r.recombinations());
 				loopsBroken.addAndGet(r.loopsBroken());
 				if (r.loopsBroken() > 0) problems.add("LOOP-BROKEN " + f + ": " + r.loopsBroken() + " leaf(s) re-pointed at a source twin");
-				if (r.outcome() == Outcome.FROZEN) {
+				if (r.outcome() == Outcome.FROZEN || r.outcome() == Outcome.FROZEN_LOOSE) {
 					frozenFiles.incrementAndGet();
 					changed.add(f.toString());
 				}
@@ -252,13 +263,17 @@ public final class FreezeLineageLeaves {
 					"current lineage does not replay: " + e);
 		}
 		String target;
+		String loose = null;
 		if (explicit) {
 			target = SchemeIO.contentHash(SchemeIO.read(root));
 		} else {
 			int recorded = root.path("m").asInt(-1);
-			if (before.r != recorded) {
+			if (before.r > recorded) {
 				return new Result(Outcome.RANK_DRIFT, 0, "recorded m=" + recorded + " replays r=" + before.r
 						+ " (run RestampStubRanks first)");
+			}
+			if (before.r < recorded) {
+				loose = "loose: recorded m=" + recorded + " replays r=" + before.r + " (RestampStubRanks --direction=all)";
 			}
 			target = SchemeIO.contentHash(before);
 		}
@@ -370,8 +385,9 @@ public final class FreezeLineageLeaves {
 			Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
 					java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 		}
-		return new Result(Outcome.FROZEN, frozen.size(), pinsBySp.size(), leavesByRecomb.size(), repairs.size(), explicit,
-				inertNote);
+		return new Result(loose == null ? Outcome.FROZEN : Outcome.FROZEN_LOOSE, frozen.size(), pinsBySp.size(),
+				leavesByRecomb.size(), repairs.size(), explicit,
+				loose == null ? inertNote : inertNote == null ? loose : loose + "; " + inertNote);
 	}
 
 	private static JsonNode atomJson(String ref) {

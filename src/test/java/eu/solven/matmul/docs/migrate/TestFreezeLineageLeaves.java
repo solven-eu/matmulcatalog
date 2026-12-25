@@ -88,6 +88,24 @@ public class TestFreezeLineageLeaves {
 	}
 
 	/**
+	 * A stub replaying BELOW its recorded rank (loose) is frozen as it replays today: left unfrozen, its
+	 * recombinations would honour stale leaves, which replayed ABOVE the record for 19 stubs (2026-12-25).
+	 */
+	@Test
+	public void a_loose_stub_is_frozen_as_it_replays(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		NonCubicBilinearAlgorithm alg = replayer.replay(lineage);
+		Path stub = writeStub(dir, lineage, alg.r + 1);
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.FROZEN_LOOSE);
+		assertThat(r.detail()).contains("loose");
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		assertThat(root.get("m").asInt()).as("the record is not touched (RestampStubRanks tightens it)").isEqualTo(alg.r + 1);
+		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
+				.isEqualTo(SchemeIO.contentHash(alg));
+	}
+
+	/**
 	 * An explicit file (matrices AND a lineage) with moving leaves: the lineage is frozen, the matrices
 	 * are not touched, and the frozen lineage replays to the file's own matrices. (Before 2026-12-25 only
 	 * stubs were frozen; ~1,270 explicit files kept refs that follow the catalog-best, one of them into a
