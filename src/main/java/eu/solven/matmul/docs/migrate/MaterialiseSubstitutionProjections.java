@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
-import eu.solven.matmul.catalog.CatalogPolicy;
 import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.catalog.SchemeIO;
@@ -269,20 +268,12 @@ public final class MaterialiseSubstitutionProjections {
 			log.info("{} already on disk", out.getName());
 			return;
 		}
-		if (maxDim > CatalogPolicy.MATERIALISE_MAX_DIM) {
-			// A stub claims what its atoms prove: integer coefficients out of a parent that declares
-			// only Q must not be stamped Z (VerifySchemes --check=lineage refuses it).
-			fields = eu.solven.matmul.docs.verify.VerifyLineageFieldCompat.cappedAtLineageFloor(fields, w.lineage(),
-					lookup);
-			SchemeIO.writeStub(alg, out, w.lineage(), fields);
-		} else {
-			SchemeIO.write(alg, out, w.lineage());
-			Map<String, Object> meta = new LinkedHashMap<>();
-			meta.put("fields", fields);
-			meta.put("source", "derived");
-			meta.put("verified", true);
-			SchemeIO.updateFields(out, meta, List.of(), true);
-		}
+		// A scheme with a lineage is a stub whatever its size (2026-12-25): its matrices are a cache.
+		// A stub claims what its atoms prove: integer coefficients out of a parent that declares
+		// only Q must not be stamped Z (VerifySchemes --check=lineage refuses it).
+		fields = eu.solven.matmul.docs.verify.VerifyLineageFieldCompat.cappedAtLineageFloor(fields, w.lineage(),
+				lookup);
+		SchemeIO.writeStub(alg, out, w.lineage(), fields);
 		FieldAwareLookup.onSchemeWritten(out);
 		NonCubicBilinearAlgorithm back = replayer.replayFromFile(out);
 		if (back.r != alg.r || !SchemeIO.contentHash(back).equals(SchemeIO.contentHash(alg))) {

@@ -12,7 +12,6 @@ import java.util.Map;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.verifiers.Verifier;
 import eu.solven.matmul.algebra.Field;
-import eu.solven.matmul.catalog.CatalogPolicy;
 import eu.solven.matmul.catalog.Compose;
 import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
@@ -205,7 +204,8 @@ public class MaterialiseCubeCascade {
 			int maxDim = Math.max(n, Math.max(m, p));
 			File dir = new File("src/main/resources/catalog/schemes/derived/section" + maxDim);
 			dir.mkdirs();
-			boolean stub = maxDim > CatalogPolicy.MATERIALISE_MAX_DIM;
+			// A scheme with a lineage is a stub whatever its size (2026-12-25): its matrices are a cache.
+			boolean stub = true;
 			int adds = stub ? 0 : Verifier.additionCount(alg);
 			String fn = String.format("derived_cascade-%dx%dx%d_m%d%s.json",
 					n, m, p, alg.r, stub ? "" : "_a" + adds);

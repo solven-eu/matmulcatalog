@@ -53,7 +53,12 @@ public final class SerendipitousSweep {
 		int scanned = 0, budRich = 0;
 		for (Path f : files) {
 			NonCubicBilinearAlgorithm a;
-			try { a = SchemeIO.read(f.toFile()); } catch (Exception e) { continue; }
+			try {
+				a = FieldAwareLookup.readSchemeFile(f.toFile()).orElse(null);
+			} catch (Exception e) {
+				continue;
+			}
+			if (a == null) continue;
 			scanned++;
 			if (Math.max(a.n, Math.max(a.m, a.p)) > baseCap) continue;
 			var dec = SerendipitousBudProduct.findBuds(a);
