@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
-import eu.solven.matmul.catalog.CatalogPolicy;
 import eu.solven.matmul.catalog.Compose;
 import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
@@ -310,8 +309,8 @@ public final class MaterialiseVectorProjections {
 		return out;
 	}
 
-	/** Write the win's rebased factors (if any), then the win as a pinned stub (or dense file below the
-	 *  materialise cap), and prove the disk artifact replays to the built scheme. */
+	/** Write the win's rebased factors (if any), then the win as a pinned stub (whatever its size: its
+	 *  matrices are a cache), and prove the disk artifact replays to the built scheme. */
 	private static void persist(Win w, FieldAwareLookup lookup) throws IOException {
 		for (Rep r : w.reps()) {
 			if (r.file == null) {
@@ -331,16 +330,8 @@ public final class MaterialiseVectorProjections {
 			return;
 		}
 		List<String> fields = lookup.fieldNamesFromLineage(w.lineage());
-		if (maxDim > CatalogPolicy.MATERIALISE_MAX_DIM) {
-			SchemeIO.writeStub(alg, out, w.lineage(), fields);
-		} else {
-			SchemeIO.write(alg, out, w.lineage());
-			Map<String, Object> meta = new LinkedHashMap<>();
-			meta.put("fields", fields);
-			meta.put("source", "derived");
-			meta.put("verified", true);
-			SchemeIO.updateFields(out, meta, List.of(), true);
-		}
+		// A scheme with a lineage is a stub whatever its size (2026-12-25): its matrices are a cache.
+		SchemeIO.writeStub(alg, out, w.lineage(), fields);
 		FieldAwareLookup.onSchemeWritten(out);
 		NonCubicBilinearAlgorithm back = LineageReplayer.withDefaultPool(lookup).replayFromFile(out);
 		if (back.r != alg.r || !SchemeIO.contentHash(back).equals(SchemeIO.contentHash(alg))) {

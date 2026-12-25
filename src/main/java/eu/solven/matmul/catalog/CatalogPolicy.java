@@ -19,35 +19,38 @@ package eu.solven.matmul.catalog;
  *       eu.solven.matmul.search.LineageReplayer} replaying the lineage
  *       against the atom set.</li>
  *   <li><strong>Materialised</strong> — explicit factor matrices for a
- *       lineage stub. Either inlined in the JSON (small shapes) or
- *       deferred to runtime replay (large shapes). Whether a stub gets
- *       materialised on disk is governed by {@link #MATERIALISE_MAX_DIM}
- *       below.</li>
+ *       lineage stub: a CACHE, never stored in the catalog (since 2026-12-25).
+ *       The search lookup rebuilds them on demand up to
+ *       {@link #MATERIALISE_MAX_DIM} and keeps them in memory and in
+ *       {@link ReplayCache} on disk; larger ones are replayed when a
+ *       consumer needs them.</li>
  * </ol>
  *
  * <h2>Why bother</h2>
  *
- * <p>Above {@link #MATERIALISE_MAX_DIM} the bilinear factor matrices grow
- * to multi-megabyte JSON files that bloat the catalog and slow every
- * checkout / clone / load. Lineage stubs are tiny (~100 bytes each) and
- * fully reproducible. The trade-off is one extra replay step at load
- * time for above-cap shapes, which is much cheaper than carrying the
- * data.</p>
+ * <p>Explicit factor matrices of derived schemes are reproducible from
+ * their lineage, so storing them duplicates data (1.3k explicit ≤16 derived
+ * files held ~230&nbsp;MB in December 2026) and lets the two copies drift.
+ * Lineage stubs are tiny and fully reproducible; the replay cache pays the
+ * replay once per machine.</p>
  */
 public final class CatalogPolicy {
 
 	private CatalogPolicy() {}
 
 	/**
-	 * Maximum maxDim (= max axis) for which derived schemes get their
-	 * factor matrices materialised on disk. Above this dim, derived
-	 * schemes live as lineage-only stubs and the materialisation step
-	 * is deferred to runtime replay via
-	 * {@link eu.solven.matmul.search.LineageReplayer}.
+	 * The REPLAY-CACHE cap (since 2026-12-25; before, a storage rule): the largest maxDim
+	 * (= max axis) at which the search lookup ({@link FieldAwareLookup#find} /
+	 * {@code findWithSource}) serves a derived stub's matrices, replayed through the replay
+	 * cache (memory, then {@link ReplayCache} on disk). Storage no longer depends on it: a
+	 * scheme with a lineage is ALWAYS written as a lineage-only stub (user decision
+	 * 2026-12-25 — "we should not store explicit schemes even on small matrices if there is a
+	 * lineage, and any procedure may build a cache up to the relevant size it needs"). Above
+	 * the cap, stubs are replayed only on demand by
+	 * {@link eu.solven.matmul.search.LineageReplayer}, as before.
 	 *
-	 * <p>Default {@code 16}: keeps the on-disk catalog roughly the
-	 * current size while letting larger shapes (⟨17,17,17⟩, ⟨32,32,32⟩,
-	 * etc.) stay as stubs.</p>
+	 * <p>Default {@code 16}; {@code -Dmatmul.lookup.stubReplayCap} overrides the lookup's
+	 * use of it ({@link FieldAwareLookup#stubReplayCap()}).</p>
 	 *
 	 * <p>Atoms are unconditionally materialised (they ARE the
 	 * factor-matrix data the stubs reference) — this cap applies only

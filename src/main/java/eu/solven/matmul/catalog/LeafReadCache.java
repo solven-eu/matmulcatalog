@@ -48,7 +48,10 @@ public final class LeafReadCache {
 		if (e != null && e.lastModified() == lastModified && e.length() == length) {
 			return e.leaf();
 		}
-		NonCubicBilinearAlgorithm alg = SchemeIO.read(f);
+		// Stub-aware: a derived stub under the cache cap reads as its replayed matrices (the pool
+		// walkers would otherwise drop it, as they dropped every stub before 2026-12-25).
+		NonCubicBilinearAlgorithm alg = FieldAwareLookup.readSchemeFile(f)
+				.orElseThrow(() -> new IOException("no matrices to read in " + f));
 		Leaf leaf = new Leaf(alg, SchemeIO.contentHash(alg));
 		CACHE.put(key, new SoftReference<>(new Entry(lastModified, length, leaf)));
 		return leaf;

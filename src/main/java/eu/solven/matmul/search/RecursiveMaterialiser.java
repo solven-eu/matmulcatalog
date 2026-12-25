@@ -789,10 +789,10 @@ public final class RecursiveMaterialiser {
 	private List<BudBase> loadBudBases(int n, int m, int p) {
 		List<BudBase> out = new java.util.ArrayList<>();
 		for (Path path : diskLookup.findFiles(n, m, p)) {
-			NonCubicBilinearAlgorithm a;
-			try {
-				a = SchemeIO.read(path.toFile());
-			} catch (Exception e) {
+			// Through the lookup, not SchemeIO.read: a derived stub under the cache cap is a bud base
+			// like the explicit file it replaced (its matrices come from the replay cache).
+			NonCubicBilinearAlgorithm a = diskLookup.readScheme(path).orElse(null);
+			if (a == null) {
 				continue;
 			}
 			// Offer EVERY distinct S₃ orientation reaching ⟨n,m,p⟩, not just
@@ -1267,6 +1267,11 @@ public final class RecursiveMaterialiser {
 	}
 
 	private boolean replaysConsistently(Lineage.Node tree, NonCubicBilinearAlgorithm expected) {
+		return replayChecked(tree, expected) != null;
+	}
+
+	/** {@link #replaysConsistently}, returning the replayed scheme (null when the check fails). */
+	private NonCubicBilinearAlgorithm replayChecked(Lineage.Node tree, NonCubicBilinearAlgorithm expected) {
 		NonCubicBilinearAlgorithm rep;
 		try {
 			if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
@@ -1280,7 +1285,7 @@ public final class RecursiveMaterialiser {
 			} else {
 				log.warn("lineage replay check failed: {}", e.toString());
 			}
-			return false;
+			return null;
 		}
 		boolean shapeOk = rep.n == expected.n && rep.m == expected.m && rep.p == expected.p;
 		if (!shapeOk || !verifies(rep)) {
@@ -1288,7 +1293,7 @@ public final class RecursiveMaterialiser {
 					+ " (shapeOk={}, spotcheck={}) — discarding to keep the catalog replay-clean.",
 					expected.n, expected.m, expected.p, expected.r,
 					rep.n, rep.m, rep.p, rep.r, shapeOk, verifies(rep));
-			return false;
+			return null;
 		}
 		if (rep.r > expected.r) {
 			log.error("[divergence-diag] ⟨{},{},{}⟩ evaluated r={} replayed r={} (+{}); top-node={}; lineage={}",
@@ -1333,7 +1338,7 @@ public final class RecursiveMaterialiser {
 					+ " (projection DCE) — accepting.",
 					expected.n, expected.m, expected.p, expected.r, rep.r);
 		}
-		return true;
+		return rep;
 	}
 
 	/**
@@ -2339,12 +2344,12 @@ public final class RecursiveMaterialiser {
 		// the schemes root; we inject derived/ here so no caller can misplace output.
 		File dir = writeRoot.resolve("derived").resolve("section" + maxDim).toFile();
 		dir.mkdirs();
-		// Above the materialise cap, write a lineage-only stub (no factor
-		// matrices) per CatalogPolicy — the explicit U/V/W are reproduced on
-		// demand by LineageReplayer. Keeps the catalog small for large derived
-		// shapes while still recording construction + rank.
-		boolean stub = maxDim > eu.solven.matmul.catalog.CatalogPolicy.MATERIALISE_MAX_DIM
-				&& r.lineage != null;
+		// A scheme with a lineage is stored as a lineage-only stub WHATEVER its size (user decision
+		// 2026-12-25): explicit U/V/W are a cache, rebuilt on demand — by the lookup's replay cache up
+		// to CatalogPolicy.MATERIALISE_MAX_DIM, by LineageReplayer above. Explicit matrices only when
+		// there is no lineage (or, below the cap, when the lineage does not replay to the exact
+		// content: the lookup serves a small stub only if it reproduces its stamped hash).
+		boolean stub = r.lineage != null;
 		// Canonical filename via the shared helper (2026-06 convention). Addition
 		// count and bud-score live in JSON content, never the name. The content hash
 		// dedups: identical (shape, rank, U/V/W) → identical name → exists()-skip below.
@@ -2364,11 +2369,25 @@ public final class RecursiveMaterialiser {
 		// materialise on 2026-06-04, but ~150 phantom stubs were already written). The
 		// projection paths already discard un-replayable results before persist; this
 		// extends the same discipline to the compose path (concat / Kron / recombination).
-		if (stub && r.lineage != null && !replaysConsistently(r.lineage, r.alg)) {
-			log.warn("REFUSING un-replayable STUB {} — lineage {} does not reconstruct ⟨{},{},{}⟩=r{};"
-					+ " discarding rather than write a phantom catalog entry.",
-					fn, Lineage.prettyString(r.lineage), n, m, p, r.alg.r);
-			return;
+		if (stub) {
+			NonCubicBilinearAlgorithm rep = replayChecked(r.lineage, r.alg);
+			if (rep == null) {
+				log.warn("REFUSING un-replayable STUB {} — lineage {} does not reconstruct ⟨{},{},{}⟩=r{};"
+						+ " discarding rather than write a phantom catalog entry.",
+						fn, Lineage.prettyString(r.lineage), n, m, p, r.alg.r);
+				return;
+			}
+			if (maxDim <= FieldAwareLookup.stubReplayCap()
+					&& !SchemeIO.contentHash(rep).equals(SchemeIO.contentHash(r.alg))) {
+				// Same rank (or better) but different content: the lookup would refuse such a stub
+				// (it serves a small stub only when the replay reproduces the stamped hash), so the
+				// scheme would vanish from every search. Keep its matrices instead — loud, because
+				// it means the lineage does not pin what the build used.
+				log.warn("⟨{},{},{}⟩=r{}: lineage replays to different content (r={}) — writing {} with"
+						+ " explicit matrices instead of a stub; lineage={}", n, m, p, r.alg.r, rep.r, fn,
+						Lineage.prettyString(r.lineage));
+				stub = false;
+			}
 		}
 		// WRITE-TIME DAG GUARD: replaysConsistently passes even for a lineage whose @hash
 		// refs DANGLE (resolveLeaf silently falls back to shape-best) or form a cross-file
@@ -2413,6 +2432,26 @@ public final class RecursiveMaterialiser {
 		try {
 			if (stub) {
 				SchemeIO.writeStub(r.alg, out, r.lineage, fields);
+				if (stubReachesItself(out)) {
+					// Its moving (shape-best) leaves descend through other stubs back to this file —
+					// e.g. A = Project(⟨B⟩) and B = Concat(⟨A⟩, …): harmless while either holds matrices,
+					// a replay cycle once both are stubs (the lookup would refuse them on a cold cache,
+					// TestLineageDagAcyclic would fail). Below the cap keep the matrices: an explicit file
+					// is a sink of the lineage graph. Above it, as before: written, and reported.
+					if (maxDim <= FieldAwareLookup.stubReplayCap()) {
+						log.warn("⟨{},{},{}⟩=r{}: stub {} would close a replay cycle through other stubs —"
+								+ " writing it with explicit matrices instead", n, m, p, r.alg.r, out.getName());
+						stub = false;
+					} else {
+						log.warn("⟨{},{},{}⟩=r{}: stub {} closes a replay cycle through other stubs"
+								+ " (DetectCyclicStubs / TestLineageDagAcyclic will report it)", n, m, p, r.alg.r,
+								out.getName());
+					}
+				}
+			}
+			if (stub) {
+				// The matrices are in hand: seed the replay cache so the next lookup needs no replay.
+				FieldAwareLookup.seedReplayed(out, r.alg);
 				log.info("wrote STUB {} (r={}, fields={}, lineage={})", out.getName(), r.alg.r,
 						fields, Lineage.prettyString(r.lineage));
 			} else {
@@ -2426,6 +2465,43 @@ public final class RecursiveMaterialiser {
 		} catch (IOException e) {
 			log.warn("write failed for ⟨{},{},{}⟩: {}", n, m, p, e.getMessage());
 		}
+	}
+
+	/**
+	 * Whether the replay of the stub just written at {@code out} can descend, through the stub files
+	 * its leaves resolve to ({@link LineageReplayer#stubDescent}, the edges {@link LineageGraph}
+	 * walks), back to {@code out}. Bounded walk (the descent set is small: explicit files are sinks).
+	 */
+	boolean stubReachesItself(File out) {
+		if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
+		Path self = out.toPath().toAbsolutePath().normalize();
+		java.util.Deque<Path> todo = new java.util.ArrayDeque<>(List.of(self));
+		java.util.Set<Path> seen = new java.util.HashSet<>(List.of(self));
+		for (int budget = 10_000; !todo.isEmpty() && budget > 0; budget--) {
+			Path f = todo.pop();
+			tools.jackson.databind.JsonNode root;
+			try {
+				root = SchemeIO.parseJson(f.toFile());
+			} catch (IOException e) {
+				continue;
+			}
+			if (!root.has("lineage") || root.has("u") || root.has("u_sparse")) continue;
+			List<String> refs = new ArrayList<>();
+			LineageGraph.collectAtomRefs(root.get("lineage"), refs);
+			for (String ref : refs) {
+				Optional<Path> next;
+				try {
+					next = replayer.stubDescent(ref);
+				} catch (RuntimeException e) {
+					continue; // unresolvable: the replay-consistency guard already judged this lineage
+				}
+				if (next.isEmpty()) continue;
+				Path k = next.get().toAbsolutePath().normalize();
+				if (k.equals(self)) return true;
+				if (seen.add(k)) todo.push(k);
+			}
+		}
+		return false;
 	}
 
 	/**

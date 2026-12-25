@@ -137,6 +137,15 @@ public final class LineageReplayer {
 	private final FieldAwareLookup lookup;
 	private final Map<String, NonCubicBilinearAlgorithm> namedBases;
 
+	/**
+	 * Whether this thread is inside a {@link #replayFromFile} descent. A failure seen there may be
+	 * the cycle guard tripping on the OUTER descent, so callers must not hold it against the inner
+	 * file ({@code FieldAwareLookup} memoises only failures seen outside any descent).
+	 */
+	public static boolean replayInProgress() {
+		return !ACTIVE_REPLAYS.get().isEmpty();
+	}
+
 	public LineageReplayer(FieldAwareLookup lookup,
 			Map<String, NonCubicBilinearAlgorithm> namedBases) {
 		this.lookup = lookup;
@@ -510,7 +519,7 @@ public final class LineageReplayer {
 		int[] sh = leaf.shape();
 		return switch (leaf.cls()) {
 			case PINNED -> leaf.pinned().alg();
-			case PINNED_STUB -> replayFromFile(leaf.stubFile().toFile());
+			case PINNED_STUB -> replayStub(leaf.stubFile());
 			// Hash gone → THROW. A pin records exact content; substituting the shape-best
 			// sibling replays DIFFERENT content under the same lineage — the phantom-replay
 			// mechanism behind task #91's ⟨17,22,29⟩ 6129→6138. (Historically this fell
@@ -660,7 +669,10 @@ public final class LineageReplayer {
 	}
 
 	public ShapeTarget shapeTarget(int n, int mm, int p) {
-		Optional<FieldAwareLookup.WithSource> hit = lookup.findWithSource(n, mm, p);
+		// Files with matrices ON DISK only (explicit / pin stubs): whether the replay descends into a
+		// stub is a property of the catalog, not of what the lookup's replay cache holds today — the
+		// lineage DAG (LineageGraph) walks exactly these edges.
+		Optional<FieldAwareLookup.WithSource> hit = lookup.findExplicitWithSource(n, mm, p);
 		// NON-COMMUTATIVE entries only: findFile ranks commutative schemes too, and at
 		// ⟨2,2,n⟩ it handed Rosowski's commutative 3n+1 file to resolveStubFile — unreplayable
 		// (non-bilinear), so the fallback below rescued it with a warning; a commutative
@@ -712,12 +724,22 @@ public final class LineageReplayer {
 	 */
 	private NonCubicBilinearAlgorithm resolveStubFile(Path path, int n, int mm, int p) {
 		NonCubicBilinearAlgorithm cached = STUB_CACHE.getIfPresent(path);
-		NonCubicBilinearAlgorithm alg = (cached != null) ? cached : replayFromFile(path.toFile());
+		NonCubicBilinearAlgorithm alg = (cached != null) ? cached : replayStub(path);
 		if (cached == null) STUB_CACHE.put(path, alg);
 		if (alg.n == n && alg.m == mm && alg.p == p) return alg;
 		return alg.orientAs(n, mm, p).orElseThrow(() -> new IllegalStateException(
 				"LineageReplayer: cannot orient ⟨" + alg.n + "," + alg.m + "," + alg.p
 				+ "⟩ as ⟨" + n + "," + mm + "," + p + "⟩"));
+	}
+
+	/**
+	 * A stub's matrices for a replay that descends into it: the lookup's replay cache first (a
+	 * derived stub under {@link FieldAwareLookup#stubReplayCap()}, verified against its stamped hash,
+	 * memory then disk), else a replay of its lineage as before.
+	 */
+	private NonCubicBilinearAlgorithm replayStub(Path path) {
+		Optional<NonCubicBilinearAlgorithm> cached = lookup.readScheme(path);
+		return cached.isPresent() ? cached.get() : replayFromFile(path.toFile());
 	}
 
 	/**
