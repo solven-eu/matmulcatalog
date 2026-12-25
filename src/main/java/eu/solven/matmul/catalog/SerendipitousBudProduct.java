@@ -715,6 +715,21 @@ public final class SerendipitousBudProduct {
 	 *  replaying resolver so stub-only fusion targets stay buildable. */
 	public static NonCubicBilinearAlgorithm productViaBudsBest(
 			NonCubicBilinearAlgorithm t1, InnerResolver resolver, int n2, int m2, int p2) {
+		return productViaBudsBest(t1, resolver, n2, m2, p2, null);
+	}
+
+	/**
+	 * {@link #productViaBudsBest(NonCubicBilinearAlgorithm, InnerResolver, int, int, int)}, also
+	 * reporting the inner blocks the returned build used: every {@code "NxMxP"} the successful
+	 * {@link #productFromDecomposition} asked the resolver for (the second factor and the enlarged
+	 * fusion targets; pricing-only and failed-candidate lookups are not reported). A resolver that
+	 * answers exactly these shapes, the same way, and nothing else rebuilds the same scheme — what a
+	 * {@code SerendipitousProduct} node's {@code innerPins} record.
+	 *
+	 * @param usedOut receives the used shapes (oriented, as asked) and what they resolved to; may be null
+	 */
+	public static NonCubicBilinearAlgorithm productViaBudsBest(NonCubicBilinearAlgorithm t1, InnerResolver resolver,
+			int n2, int m2, int p2, java.util.Map<String, NonCubicBilinearAlgorithm> usedOut) {
 		java.util.Set<BudType> allow = java.util.EnumSet.allOf(BudType.class);
 		// A built product's rank IS its priced cost (the parts' ranks add up), so price
 		// every candidate with what the resolver can build and build cheapest-first —
@@ -735,15 +750,31 @@ public final class SerendipitousBudProduct {
 		}
 		cands.sort(java.util.Comparator.comparingLong(price::get));
 		for (BudDecomposition dec : cands) {
+			java.util.Map<String, NonCubicBilinearAlgorithm> used = new java.util.LinkedHashMap<>();
 			try {
-				return productFromDecomposition(t1, dec, resolver, n2, m2, p2, allow);
+				NonCubicBilinearAlgorithm built = productFromDecomposition(t1, dec, recording(resolver, used), n2, m2, p2,
+						allow);
+				if (usedOut != null) usedOut.putAll(used);
+				return built;
 			} catch (RuntimeException e) {
 				// Priced but not buildable after all — fall through to the next cheapest.
 			}
 		}
 		// No candidate yielded a buildable bud decomposition → default (term-by-term Kron).
-		return productFromDecomposition(
-				t1, findBuds(t1), resolver, n2, m2, p2, java.util.EnumSet.noneOf(BudType.class));
+		java.util.Map<String, NonCubicBilinearAlgorithm> used = new java.util.LinkedHashMap<>();
+		NonCubicBilinearAlgorithm built = productFromDecomposition(
+				t1, findBuds(t1), recording(resolver, used), n2, m2, p2, java.util.EnumSet.noneOf(BudType.class));
+		if (usedOut != null) usedOut.putAll(used);
+		return built;
+	}
+
+	/** {@code resolver}, noting every non-empty answer in {@code used} (keyed {@code "NxMxP"}). */
+	private static InnerResolver recording(InnerResolver resolver, java.util.Map<String, NonCubicBilinearAlgorithm> used) {
+		return (n, m, p) -> {
+			java.util.Optional<NonCubicBilinearAlgorithm> found = resolver.find(n, m, p);
+			found.ifPresent(a -> used.put(n + "x" + m + "x" + p, a));
+			return found;
+		};
 	}
 
 	/**

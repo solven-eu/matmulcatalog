@@ -68,7 +68,7 @@ public class TestLineageNoSameShapeAtom {
 	private static boolean hasSameShapeAtom(JsonNode node, int[] root) {
 		if (node == null) return false;
 		if (node.isObject()) {
-			if ("Atom".equals(node.path("op").asText())) {
+			if ("Atom".equals(node.path("op").asText(""))) {
 				Matcher m = SHAPE.matcher(node.path("ref").asText());
 				if (m.find() && Integer.parseInt(m.group(1)) == root[0]
 						&& Integer.parseInt(m.group(2)) == root[1]

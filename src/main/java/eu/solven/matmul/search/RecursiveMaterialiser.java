@@ -703,7 +703,18 @@ public final class RecursiveMaterialiser {
 		}
 		Lineage.Node baseNode = durableLeafRef(basePath, h.base().n, h.base().m, h.base().p,
 				basePerms.get(h.base()));
-		Lineage.Node tree = new Lineage.SerendipitousProduct(baseNode, h.n2(), h.m2(), h.p2());
+		Lineage.SerendipitousProduct tree = new Lineage.SerendipitousProduct(baseNode, h.n2(), h.m2(), h.p2());
+		// Born frozen: record the inner blocks the replay builds from as exact pins, so the stub keeps
+		// replaying the same scheme when a better scheme appears at an inner shape (a legacy node
+		// re-resolves them to the catalog-best of the day). freezeSerendipitousInners checks the
+		// pinned replay is bit-identical; if pinning fails the legacy node is kept (it still replays).
+		try {
+			if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
+			tree = replayer.freezeSerendipitousInners(tree);
+		} catch (RuntimeException e) {
+			log.warn("⟨{},{},{}⟩ serendipitous: inner blocks not pinned ({}); keeping the moving node", n, m, p,
+					e.toString());
+		}
 		return new Result(h.scheme(), tree, false);
 	}
 
