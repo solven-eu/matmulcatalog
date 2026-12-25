@@ -182,6 +182,17 @@ public final class VerifySchemes {
 				out.add(name + " coefficients: " + why);
 			}
 		}
+		// (2b) a pin stub's coefficients live upstream (a copy turned into a pin, 2026-12): check them
+		// from the local pin cache when it holds the bytes - never a download from here, so a CI run
+		// with an empty cache costs nothing; without this the conversion silently removed ~3k schemes
+		// from the coefficients and slp checks.
+		NonCubicBilinearAlgorithm pinned = (checks.contains(Check.COEFFICIENTS) || checks.contains(Check.SLP))
+				? cachedPin(root) : null;
+		if (checks.contains(Check.COEFFICIENTS) && pinned != null && !declared.isEmpty()) {
+			for (String why : SchemeIO.fieldsContradictedByCoefficients(pinned, declared)) {
+				out.add(name + " coefficients (pinned upstream bytes): " + why);
+			}
+		}
 		// (3) full identity verification per declared field (dense, expensive).
 		if (checks.contains(Check.FULL) && bilinear) {
 			NonCubicBilinearAlgorithm alg;
@@ -211,7 +222,7 @@ public final class VerifySchemes {
 		// own matrices and cost what it claims (issue #20): until 2026-11-02 a program was
 		// write-only, so a wrong schedule or count could sit in the catalog unchallenged.
 		if (checks.contains(Check.SLP) && root.has("slp") && root.get("slp").isObject()) {
-			String why = slpViolation(root);
+			String why = slpViolation(root, pinned);
 			if (why != null) out.add(name + " slp: " + why);
 		}
 		return out;
@@ -219,14 +230,22 @@ public final class VerifySchemes {
 
 	/** A stored object-layout program vs the file's matrices and counts. Returns a reason or null. */
 	static String slpViolation(JsonNode root) {
+		return slpViolation(root, null);
+	}
+
+	/** {@link #slpViolation(JsonNode)}, the matrices of a pin stub given ({@code pinned}, else null). */
+	static String slpViolation(JsonNode root, NonCubicBilinearAlgorithm pinned) {
 		Optional<eu.solven.matmul.additions.SlpJson.SchemeSlp> prog = eu.solven.matmul.additions.SlpJson.readScheme(root.get("slp"));
 		if (prog.isEmpty()) return "object-layout slp without a/b/out sides";
-		if (!(root.has("u") || root.has("u_sparse")) || SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return null;
-		NonCubicBilinearAlgorithm alg;
-		try {
-			alg = SchemeIO.read(root);
-		} catch (Exception e) {
-			return "cannot read matrices: " + e;
+		if (SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return null;
+		NonCubicBilinearAlgorithm alg = pinned;
+		if (alg == null) {
+			if (!(root.has("u") || root.has("u_sparse"))) return null;
+			try {
+				alg = SchemeIO.read(root);
+			} catch (Exception e) {
+				return "cannot read matrices: " + e;
+			}
 		}
 		if (!prog.get().reconstructs(alg)) return "the stored program does not replay to the file's U/V/W";
 		int claimed = root.path("slp").path("additions").asInt(-1);
@@ -238,6 +257,19 @@ public final class VerifySchemes {
 			return String.format("min_additions=%d below the stored program's %d (unbacked claim)", min, prog.get().additions());
 		}
 		return null;
+	}
+
+	/** The matrices of a pin stub whose bytes the local pin cache holds, else null (never downloads). */
+	static NonCubicBilinearAlgorithm cachedPin(JsonNode root) {
+		Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPinStubs.pinOf(root);
+		if (pin.isEmpty() || !Files.isRegularFile(eu.solven.matmul.io.UpstreamPin.cacheDir().resolve(pin.get().sha256()))) {
+			return null;
+		}
+		try {
+			return pin.get().build();
+		} catch (Exception e) {
+			return null;
+		}
 	}
 
 	/** Recorded rank/shape vs replayed (stub) or stored (explicit) content. Returns a reason or null. */

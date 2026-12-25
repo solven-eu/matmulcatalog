@@ -548,6 +548,7 @@ public class BlockSplitSearch {
 			try {
 				log.debug("Loading {}", f);
 				if (!isFieldValidLeafNC(f, maxBaseDim, fieldTag)) continue;
+				if (pinStubAboveCapNotProven(f, maxBaseDim, proven)) continue;
 				eu.solven.matmul.catalog.LeafReadCache.Leaf leaf = eu.solven.matmul.catalog.LeafReadCache.read(f);
 				NonCubicBilinearAlgorithm alg = leaf.alg();
 				String contentHash = leaf.contentHash();
@@ -612,6 +613,29 @@ public class BlockSplitSearch {
 	 * and Z/Q/ZT field. We grep the file header rather than fully parsing
 	 * to skip the heavy expansion on schemes we'll drop anyway.
 	 */
+	/**
+	 * A pin stub (third-party scheme held upstream, docs.migrate.PinCopies) above the cap that no
+	 * lineage stands on: skipped on its stamped shape and hash, before any decode. Reading it to
+	 * compute the hash would download it: with ~2.7k copies turned into pins (2026-12-21) one
+	 * {@code extendedPool(5)} call fetched the whole set (~1 GB) into an empty cache.
+	 */
+	static boolean pinStubAboveCapNotProven(java.io.File f, int maxBaseDim,
+			eu.solven.matmul.search.ProvenOuterBases proven) {
+		if (f.length() > 256 * 1024) return false; // a stub is small; explicit files are read as before
+		try {
+			tools.jackson.databind.JsonNode root = eu.solven.matmul.catalog.SchemeIO.parseJson(f);
+			if (eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isEmpty()) return false;
+			tools.jackson.databind.JsonNode n = root.path("n");
+			if (!n.isArray() || n.size() != 3) return false;
+			int dim = Math.max(n.get(0).asInt(), Math.max(n.get(1).asInt(), n.get(2).asInt()));
+			if (dim <= maxBaseDim) return false;
+			String hash = eu.solven.matmul.catalog.SchemeIO.readHash(root);
+			return hash == null || proven == null || !proven.admits(hash);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	static boolean isFieldValidLeafNC(java.io.File f, int maxBaseDim, String fieldTag) {
 		try {
 			// Read the header (everything before the u/v/w payload, which the
@@ -1158,7 +1182,14 @@ public class BlockSplitSearch {
 		java.util.concurrent.atomic.AtomicLong bestRank =
 				new java.util.concurrent.atomic.AtomicLong(upperBound);
 		record Scored(int idx, NamedBase nb, AllocationOptimizer.Result r) {}
-		Scored best = java.util.stream.IntStream.range(0, basePool.size()).parallel()
+		// Fan out on the common pool only at the top level: nested inside another
+		// optimize call (a recursive SotaResolver) the loop stays on this thread, which
+		// already holds AllocationOptimizer's memory gate (no permit holder may wait on a
+		// pool worker that waits on the gate). Concurrency of the per-base B&B, across this
+		// stream AND the sweep's own threads, is bounded by that gate.
+		java.util.stream.IntStream baseIdx = java.util.stream.IntStream.range(0, basePool.size());
+		if (!AllocationOptimizer.insideGate()) baseIdx = baseIdx.parallel();
+		Scored best = baseIdx
 				.mapToObj(i -> {
 					NamedBase nb = basePool.get(i);
 					NonCubicBilinearAlgorithm b = nb.base();

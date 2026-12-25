@@ -28,6 +28,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `weihaoyang` | [weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication) `codex-additions-2510-3310` | direct | MIT | 0 | Perminov + SLP | weihaoyang 2026 | [\[105\]](../REFERENCES.md#105-weihaoyang-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) (shared: fork of dronperminov/FastMatrixMultiplication) |
 | `ybkim` | [ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) `main` | index | MIT | 0 | rank rows | Kim 2026 | [\[106\]](../REFERENCES.md#106-kim-2026-world1-records) | [solven-eu/world1-math-records-2026](https://github.com/solven-eu/world1-math-records-2026) |
 | `riorio3` | [riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) `main` | index | CC-BY-4.0 | 0 | rank rows | Zelaya 2026 | [\[107\]](../REFERENCES.md#107-zelaya-2026-fmm-records) | [solven-eu/fmm-records-2026](https://github.com/solven-eu/fmm-records-2026) |
+| `metaflip` | [tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) `main` | index | none | 0 | rank rows | MetaFlip 2026 | [\[108\]](../REFERENCES.md#108-metaflip-2026) | [solven-eu/metaflip-gf2](https://github.com/solven-eu/metaflip-gf2) |
 
 ## Entries
 
@@ -185,6 +186,14 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 - **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
 - **Licence note**: GitHub reports NOASSERTION; the LICENSE file and the index say CC-BY-4.0.
 - **Notes**: Issue #78. Read through its matmulcatalog-index/1 file only. 38 schemes (20 Z, 18 Q), all with a side of 18 to 32, so all pinned. Multi-bud serendipitous products of Perminov's bases (built_from in the index).
+
+### `metaflip` — MetaFlip 2026
+
+- **Authors**: MetaFlip ([GitHub](https://github.com/tungsten-lang))
+- **Citation**: MetaFlip, Exact matrix multiplication certificates over the rationals, 2026, github.com/tungsten-lang/metaflip-gf2 — no licence (pinned only)
+- **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
+- **Licence note**: No licence file; the index declares licence none. The README credits modified data from Aviv Orly's matmul-explicit-schemes (CC BY 4.0), this catalog and Perminov's FastMatrixMultiplication (MIT). Pinned, never copied.
+- **Notes**: Issue #71. Read through its matmulcatalog-index/1 file only: the 13 exact schemes over Q under schemes/ (2 ZT, 3 Z, 8 Q). The 38 GF(2) certificates under coefficients/ (index.tsv, mask format) are not read here (issue #70).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 

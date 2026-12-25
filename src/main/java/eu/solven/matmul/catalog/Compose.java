@@ -4,6 +4,7 @@ import java.util.List;
 
 import eu.solven.matmul.BilinearAlgorithm;
 import eu.solven.matmul.ComplexNonCubicBilinearAlgorithm;
+import eu.solven.matmul.ExactColumnsBuilder;
 import eu.solven.matmul.FactorMatrix;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.SparseFactorMatrix;
@@ -76,72 +77,50 @@ public final class Compose {
 		return NonCubicBilinearAlgorithm.fromFactors(n, m, p, U, V, W);
 	}
 
-	/** Snapshot of a factor's non-zeros grouped by column (product), each column
-	 *  in ascending row order. */
-	private record ColSnapshot(int[][] rows, double[][] vals) {}
-
-	private static ColSnapshot snapshot(FactorMatrix f) {
-		int cols = f.cols();
-		int[] cnt = new int[cols];
-		f.forEachNonZero((row, col, val) -> cnt[col]++);
-		int[][] rows = new int[cols][];
-		double[][] vals = new double[cols][];
-		for (int c = 0; c < cols; c++) {
-			rows[c] = new int[cnt[c]];
-			vals[c] = new double[cnt[c]];
-		}
-		int[] w = new int[cols];
-		// forEachNonZero is column-major for the sparse backing, so rows land sorted.
-		f.forEachNonZero((row, col, val) -> {
-			int i = w[col]++;
-			rows[col][i] = row;
-			vals[col][i] = val;
-		});
-		return new ColSnapshot(rows, vals);
-	}
-
 	/**
-	 * One factor of {@code outer ⊗ inner}, built sparse. {@code colsOuter} /
+	 * One factor of {@code outer ⊗ inner}, built sparse and EXACT. {@code colsOuter} /
 	 * {@code colsInner} are the factor's inner-dim on each operand (e.g. {@code m}
 	 * for U); the result row {@code a = i·cols + j} with {@code i = Ib·rowsInner+ib},
-	 * {@code j = Jb·colsInner+jb} is the standard Kronecker row mapping.
+	 * {@code j = Jb·colsInner+jb} is the standard Kronecker row mapping. Each product's value is
+	 * {@code (uo/do)·(ui/di) = (uo·ui)/(do·di)}: numerators below 2³¹ multiply within a
+	 * {@code long}; a denominator product that overflows, or a big-layout operand, goes through
+	 * {@link eu.solven.matmul.Rational}.
 	 */
 	private static FactorMatrix kronFactor(FactorMatrix oF, FactorMatrix iF,
 			int colsOuter, int colsInner, int rOuter, int rInner) {
-		ColSnapshot O = snapshot(oF);
-		ColSnapshot I = snapshot(iF);
 		int rowsInner = iF.rows() / colsInner;
 		int cols = colsOuter * colsInner;          // result factor inner-dim
 		int resultRows = oF.rows() * iF.rows();
-		int[][] colRows = new int[rOuter * rInner][];
-		double[][] colVals = new double[rOuter * rInner][];
+		ExactColumnsBuilder out = new ExactColumnsBuilder(resultRows, rOuter * rInner);
+		ExactColumnsBuilder.Snapshot O = ExactColumnsBuilder.snapshot(oF), I = ExactColumnsBuilder.snapshot(iF);
+		int[][] oR = O.rows(), iR = I.rows();
+		long[][] oN = O.nums(), iN = I.nums();
+		long dOI = O.scaled() && I.scaled() ? ExactColumnsBuilder.denominatorProduct(O.den(), I.den()) : 0L;
+		boolean fast = dOI != 0L;
 		for (int ko = 0; ko < rOuter; ko++) {
-			int[] oR = O.rows()[ko];
-			double[] oV = O.vals()[ko];
 			for (int ki = 0; ki < rInner; ki++) {
-				int[] iR = I.rows()[ki];
-				double[] iV = I.vals()[ki];
-				int len = oR.length * iR.length;
+				int len = oR[ko].length * iR[ki].length;
 				int[] cr = new int[len];
-				double[] cv = new double[len];
+				long[] cn = fast ? new long[len] : null;
+				eu.solven.matmul.Rational[] cq = fast ? null : new eu.solven.matmul.Rational[len];
 				int w = 0;
-				for (int oi = 0; oi < oR.length; oi++) {
-					int aOuter = oR[oi];
+				for (int oi = 0; oi < oR[ko].length; oi++) {
+					int aOuter = oR[ko][oi];
 					int Ib = aOuter / colsOuter, Jb = aOuter % colsOuter;
-					double uo = oV[oi];
-					for (int ii = 0; ii < iR.length; ii++) {
-						int aInner = iR[ii];
+					for (int ii = 0; ii < iR[ki].length; ii++) {
+						int aInner = iR[ki][ii];
 						int ib = aInner / colsInner, jb = aInner % colsInner;
 						cr[w] = (Ib * rowsInner + ib) * cols + (Jb * colsInner + jb);
-						cv[w] = uo * iV[ii];
+						if (fast) cn[w] = oN[ko][oi] * iN[ki][ii]; // |each| < 2³¹: no overflow
+						else cq[w] = O.value(ko, oi).multiply(I.value(ki, ii));
 						w++;
 					}
 				}
-				colRows[ko * rInner + ki] = cr;
-				colVals[ko * rInner + ki] = cv;
+				if (fast) out.scaled(ko * rInner + ki, cr, cn, dOI);
+				else out.exact(ko * rInner + ki, cr, cq);
 			}
 		}
-		return SparseFactorMatrix.fromColumns(resultRows, colRows, colVals);
+		return out.build();
 	}
 
 	/**
@@ -171,29 +150,25 @@ public final class Compose {
 		// keep iff both survive, re-encode); DCE the product if ANY of U/V/W restricts to
 		// empty. invN/invM/invP map an old axis index to its new position (or -1 if dropped).
 		int[] invN = invMap(keepN, a.n), invM = invMap(keepM, a.m), invP = invMap(keepP, a.p);
-		java.util.List<int[]> uR = new java.util.ArrayList<>(), vR = new java.util.ArrayList<>(),
-				wR = new java.util.ArrayList<>();
-		java.util.List<double[]> uV = new java.util.ArrayList<>(), vV = new java.util.ArrayList<>(),
-				wVl = new java.util.ArrayList<>();
+		// A product survives iff its restricted U, V and W are all non-empty.
+		java.util.List<Integer> kept = new java.util.ArrayList<>();
 		for (int l = 0; l < a.r; l++) {
-			SCol u = restrictColumn(a.u(), l, a.m, invN, invM, m2);   // U row = i·m + j
-			if (u == null) continue;
-			SCol v = restrictColumn(a.v(), l, a.p, invM, invP, p2);   // V row = j·p + k
-			if (v == null) continue;
-			SCol w = restrictColumn(a.w(), l, a.p, invN, invP, p2);   // W row = i·p + k
-			if (w == null) continue;
-			uR.add(u.rows()); uV.add(u.vals());
-			vR.add(v.rows()); vV.add(v.vals());
-			wR.add(w.rows()); wVl.add(w.vals());
+			if (survives(a.u(), l, a.m, invN, invM) && survives(a.v(), l, a.p, invM, invP)
+					&& survives(a.w(), l, a.p, invN, invP)) {
+				kept.add(l);
+			}
 		}
-		return NonCubicBilinearAlgorithm.fromFactors(n2, m2, p2,
-				SparseFactorMatrix.fromColumns(n2 * m2, uR.toArray(int[][]::new), uV.toArray(double[][]::new)),
-				SparseFactorMatrix.fromColumns(m2 * p2, vR.toArray(int[][]::new), vV.toArray(double[][]::new)),
-				SparseFactorMatrix.fromColumns(n2 * p2, wR.toArray(int[][]::new), wVl.toArray(double[][]::new)));
+		int r2 = kept.size();
+		ExactColumnsBuilder u = new ExactColumnsBuilder(n2 * m2, r2), v = new ExactColumnsBuilder(m2 * p2, r2),
+				w = new ExactColumnsBuilder(n2 * p2, r2);
+		for (int c = 0; c < r2; c++) {
+			int l = kept.get(c);
+			u.copy(c, a.u(), l, restrict(a.m, invN, invM, m2));   // U row = i·m + j
+			v.copy(c, a.v(), l, restrict(a.p, invM, invP, p2));   // V row = j·p + k
+			w.copy(c, a.w(), l, restrict(a.p, invN, invP, p2));   // W row = i·p + k
+		}
+		return NonCubicBilinearAlgorithm.fromFactors(n2, m2, p2, u.build(), v.build(), w.build());
 	}
-
-	/** A restricted sparse column, or {@code null} when empty (→ the product is DCE'd). */
-	private record SCol(int[] rows, double[] vals) {}
 
 	/** {@code invMap[oldIdx]} = position of {@code oldIdx} in {@code keep}, or {@code -1}. */
 	private static int[] invMap(int[] keep, int dim) {
@@ -203,26 +178,23 @@ public final class Compose {
 		return inv;
 	}
 
-	/** Restrict factor column {@code col} to kept rows: a source row decodes as
-	 *  {@code (rowIdx, colIdx) = (row/oldCols, row%oldCols)}, survives iff both
-	 *  {@code invRow[rowIdx]>=0 && invCol[colIdx]>=0}, and re-encodes as
-	 *  {@code invRow[rowIdx]·newCols + invCol[colIdx]}. {@code null} if nothing survives. */
-	private static SCol restrictColumn(FactorMatrix f, int col, int oldCols,
-			int[] invRow, int[] invCol, int newCols) {
-		java.util.ArrayList<Integer> rows = new java.util.ArrayList<>();
-		java.util.ArrayList<Double> vals = new java.util.ArrayList<>();
-		f.forEachInColumn(col, (row, val) -> {
-			if (val == 0.0) return;
+	/** A source row decodes as {@code (rowIdx, colIdx) = (row/oldCols, row%oldCols)}, survives iff
+	 *  both {@code invRow[rowIdx]>=0 && invCol[colIdx]>=0}, and re-encodes as
+	 *  {@code invRow[rowIdx]·newCols + invCol[colIdx]}; {@code -1} = dropped. */
+	private static java.util.function.IntUnaryOperator restrict(int oldCols, int[] invRow, int[] invCol, int newCols) {
+		return row -> {
 			int nri = invRow[row / oldCols], nci = invCol[row % oldCols];
-			if (nri < 0 || nci < 0) return;
-			rows.add(nri * newCols + nci);
-			vals.add(val);
+			return nri < 0 || nci < 0 ? -1 : nri * newCols + nci;
+		};
+	}
+
+	/** Does column {@code col} keep a non-zero after the restriction? (Otherwise the product is DCE'd.) */
+	private static boolean survives(FactorMatrix f, int col, int oldCols, int[] invRow, int[] invCol) {
+		boolean[] any = { false };
+		f.forEachInColumn(col, (row, val) -> {
+			if (!any[0] && val != 0.0 && invRow[row / oldCols] >= 0 && invCol[row % oldCols] >= 0) any[0] = true;
 		});
-		if (rows.isEmpty()) return null;
-		int[] r = new int[rows.size()];
-		double[] v = new double[vals.size()];
-		for (int i = 0; i < r.length; i++) { r[i] = rows.get(i); v[i] = vals.get(i); }
-		return new SCol(r, v);
+		return any[0];
 	}
 
 	/** Convenience: keep-set = all indices except {@code drop}. */
@@ -266,40 +238,20 @@ public final class Compose {
 		// U (n×m) is shape-identical for both halves → rows unchanged. V (m×p) / W (n×p) keep
 		// their first axis and shift the p-block: a source row decodes as (q,l)=(row/pSrc,
 		// row%pSrc) and re-encodes as q·p + (off + l), off = 0 (left) | p1 (right).
-		int[][] uCols = new int[r][], vCols = new int[r][], wCols = new int[r][];
-		double[][] uVals = new double[r][], vVals = new double[r][], wVals = new double[r][];
+		ExactColumnsBuilder uB = new ExactColumnsBuilder(n * m, r), vB = new ExactColumnsBuilder(m * p, r),
+				wB = new ExactColumnsBuilder(n * p, r);
 		for (int k = 0; k < r1; k++) {
-			copyColumn(left.u(), k, uCols, uVals, k, row -> row);
-			copyColumn(left.v(), k, vCols, vVals, k, row -> (row / p1) * fp + (row % p1));
-			copyColumn(left.w(), k, wCols, wVals, k, row -> (row / p1) * fp + (row % p1));
+			uB.copy(k, left.u(), k, row -> row);
+			vB.copy(k, left.v(), k, row -> (row / p1) * fp + (row % p1));
+			wB.copy(k, left.w(), k, row -> (row / p1) * fp + (row % p1));
 		}
 		for (int k = 0; k < r2; k++) {
-			copyColumn(right.u(), k, uCols, uVals, r1 + k, row -> row);
-			copyColumn(right.v(), k, vCols, vVals, r1 + k, row -> (row / p2) * fp + (p1 + row % p2));
-			copyColumn(right.w(), k, wCols, wVals, r1 + k, row -> (row / p2) * fp + (p1 + row % p2));
+			uB.copy(r1 + k, right.u(), k, row -> row);
+			vB.copy(r1 + k, right.v(), k, row -> (row / p2) * fp + (p1 + row % p2));
+			wB.copy(r1 + k, right.w(), k, row -> (row / p2) * fp + (p1 + row % p2));
 		}
 		return NonCubicBilinearAlgorithm.fromFactors(n, m, p,
-				SparseFactorMatrix.fromColumns(n * m, uCols, uVals),
-				SparseFactorMatrix.fromColumns(m * p, vCols, vVals),
-				SparseFactorMatrix.fromColumns(n * p, wCols, wVals));
-	}
-
-	/** Copy the non-zeros of {@code src} column {@code srcCol} into {@code outRows[outCol]} /
-	 *  {@code outVals[outCol]}, re-indexing each row through {@code reindex}. Sparse — never
-	 *  materialises a dense factor (the no-dense-round-trip building block for the concat
-	 *  operators; see the {@code @Deprecated denseU/V/W} note on NonCubicBilinearAlgorithm). */
-	private static void copyColumn(FactorMatrix src, int srcCol, int[][] outRows, double[][] outVals,
-			int outCol, java.util.function.IntUnaryOperator reindex) {
-		java.util.ArrayList<Integer> rows = new java.util.ArrayList<>();
-		java.util.ArrayList<Double> vals = new java.util.ArrayList<>();
-		src.forEachInColumn(srcCol, (row, val) -> {
-			if (val != 0.0) { rows.add(reindex.applyAsInt(row)); vals.add(val); }
-		});
-		int[] rArr = new int[rows.size()];
-		double[] vArr = new double[vals.size()];
-		for (int i = 0; i < rArr.length; i++) { rArr[i] = rows.get(i); vArr[i] = vals.get(i); }
-		outRows[outCol] = rArr;
-		outVals[outCol] = vArr;
+				uB.build(), vB.build(), wB.build());
 	}
 
 	/**
@@ -323,22 +275,20 @@ public final class Compose {
 		// SPARSE build. N-axis tile: V (m×p) is shared/identical for both halves; the bottom
 		// half shifts A's rows (U: +n1·m) and C's rows (W: +n1·p). U/W rows decode/re-encode
 		// trivially as an additive offset because m and p are unchanged.
-		int[][] uCols = new int[r][], vCols = new int[r][], wCols = new int[r][];
-		double[][] uVals = new double[r][], vVals = new double[r][], wVals = new double[r][];
+		ExactColumnsBuilder uB = new ExactColumnsBuilder(n * m, r), vB = new ExactColumnsBuilder(m * p, r),
+				wB = new ExactColumnsBuilder(n * p, r);
 		for (int k = 0; k < r1; k++) {
-			copyColumn(top.u(), k, uCols, uVals, k, row -> row);
-			copyColumn(top.v(), k, vCols, vVals, k, row -> row);
-			copyColumn(top.w(), k, wCols, wVals, k, row -> row);
+			uB.copy(k, top.u(), k, row -> row);
+			vB.copy(k, top.v(), k, row -> row);
+			wB.copy(k, top.w(), k, row -> row);
 		}
 		for (int k = 0; k < r2; k++) {
-			copyColumn(bottom.u(), k, uCols, uVals, r1 + k, row -> row + n1 * fm);
-			copyColumn(bottom.v(), k, vCols, vVals, r1 + k, row -> row);
-			copyColumn(bottom.w(), k, wCols, wVals, r1 + k, row -> row + n1 * fp);
+			uB.copy(r1 + k, bottom.u(), k, row -> row + n1 * fm);
+			vB.copy(r1 + k, bottom.v(), k, row -> row);
+			wB.copy(r1 + k, bottom.w(), k, row -> row + n1 * fp);
 		}
 		return NonCubicBilinearAlgorithm.fromFactors(n, m, p,
-				SparseFactorMatrix.fromColumns(n * m, uCols, uVals),
-				SparseFactorMatrix.fromColumns(m * p, vCols, vVals),
-				SparseFactorMatrix.fromColumns(n * p, wCols, wVals));
+				uB.build(), vB.build(), wB.build());
 	}
 
 	/**
@@ -381,22 +331,20 @@ public final class Compose {
 		// SPARSE build. M-axis (contraction) split: U splits A's columns, V splits B's rows,
 		// W (n×p) is SHARED (both halves write every C entry; Σ_k accumulates A1·B1+A2·B2).
 		// U row i·mSrc+j → i·m + (off+j); V row j·p+l → (off+j)·p + l, off = 0 (left) | m1 (right).
-		int[][] uCols = new int[r][], vCols = new int[r][], wCols = new int[r][];
-		double[][] uVals = new double[r][], vVals = new double[r][], wVals = new double[r][];
+		ExactColumnsBuilder uB = new ExactColumnsBuilder(n * m, r), vB = new ExactColumnsBuilder(m * p, r),
+				wB = new ExactColumnsBuilder(n * p, r);
 		for (int k = 0; k < r1; k++) {
-			copyColumn(left.u(), k, uCols, uVals, k, row -> (row / m1) * fm + (row % m1));
-			copyColumn(left.v(), k, vCols, vVals, k, row -> row);
-			copyColumn(left.w(), k, wCols, wVals, k, row -> row);
+			uB.copy(k, left.u(), k, row -> (row / m1) * fm + (row % m1));
+			vB.copy(k, left.v(), k, row -> row);
+			wB.copy(k, left.w(), k, row -> row);
 		}
 		for (int k = 0; k < r2; k++) {
-			copyColumn(right.u(), k, uCols, uVals, r1 + k, row -> (row / m2) * fm + (m1 + row % m2));
-			copyColumn(right.v(), k, vCols, vVals, r1 + k, row -> row + m1 * fp);
-			copyColumn(right.w(), k, wCols, wVals, r1 + k, row -> row);
+			uB.copy(r1 + k, right.u(), k, row -> (row / m2) * fm + (m1 + row % m2));
+			vB.copy(r1 + k, right.v(), k, row -> row + m1 * fp);
+			wB.copy(r1 + k, right.w(), k, row -> row);
 		}
 		return NonCubicBilinearAlgorithm.fromFactors(n, m, p,
-				SparseFactorMatrix.fromColumns(n * m, uCols, uVals),
-				SparseFactorMatrix.fromColumns(m * p, vCols, vVals),
-				SparseFactorMatrix.fromColumns(n * p, wCols, wVals));
+				uB.build(), vB.build(), wB.build());
 	}
 
 	/**

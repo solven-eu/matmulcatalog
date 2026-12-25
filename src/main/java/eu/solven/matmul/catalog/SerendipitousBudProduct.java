@@ -1053,33 +1053,35 @@ public final class SerendipitousBudProduct {
 		return o;
 	}
 
+	/** Product {@code col} of {@code a} alone, exact (no dense round-trip). */
 	private static NonCubicBilinearAlgorithm rankOne(NonCubicBilinearAlgorithm a, int col) {
-		double[][] srcU = a.denseU();
-		double[][] srcV = a.denseV();
-		double[][] srcW = a.denseW();
-		double[][] U = new double[a.dimU()][1], V = new double[a.dimV()][1], W = new double[a.dimW()][1];
-		for (int i = 0; i < a.dimU(); i++) U[i][0] = srcU[i][col];
-		for (int i = 0; i < a.dimV(); i++) V[i][0] = srcV[i][col];
-		for (int i = 0; i < a.dimW(); i++) W[i][0] = srcW[i][col];
-		return new NonCubicBilinearAlgorithm(a.n, a.m, a.p, U, V, W);
+		eu.solven.matmul.ExactColumnsBuilder u = new eu.solven.matmul.ExactColumnsBuilder(a.dimU(), 1),
+				v = new eu.solven.matmul.ExactColumnsBuilder(a.dimV(), 1),
+				w = new eu.solven.matmul.ExactColumnsBuilder(a.dimW(), 1);
+		u.copy(0, a.u(), col, row -> row);
+		v.copy(0, a.v(), col, row -> row);
+		w.copy(0, a.w(), col, row -> row);
+		return NonCubicBilinearAlgorithm.fromFactors(a.n, a.m, a.p, u.build(), v.build(), w.build());
 	}
 
+	/** The products of every part side by side, exact (no dense round-trip). */
 	private static NonCubicBilinearAlgorithm concatColumns(
 			List<NonCubicBilinearAlgorithm> parts, int N, int M, int P) {
 		int r = 0;
 		for (NonCubicBilinearAlgorithm p : parts) r += p.r;
-		double[][] U = new double[N * M][r], V = new double[M * P][r], W = new double[N * P][r];
+		eu.solven.matmul.ExactColumnsBuilder u = new eu.solven.matmul.ExactColumnsBuilder(N * M, r),
+				v = new eu.solven.matmul.ExactColumnsBuilder(M * P, r),
+				w = new eu.solven.matmul.ExactColumnsBuilder(N * P, r);
 		int off = 0;
 		for (NonCubicBilinearAlgorithm p : parts) {
-			double[][] srcU = p.denseU();
-			double[][] srcV = p.denseV();
-			double[][] srcW = p.denseW();
-			for (int row = 0; row < N * M; row++) for (int c = 0; c < p.r; c++) U[row][off + c] = srcU[row][c];
-			for (int row = 0; row < M * P; row++) for (int c = 0; c < p.r; c++) V[row][off + c] = srcV[row][c];
-			for (int row = 0; row < N * P; row++) for (int c = 0; c < p.r; c++) W[row][off + c] = srcW[row][c];
+			for (int c = 0; c < p.r; c++) {
+				u.copy(off + c, p.u(), c, row -> row);
+				v.copy(off + c, p.v(), c, row -> row);
+				w.copy(off + c, p.w(), c, row -> row);
+			}
 			off += p.r;
 		}
-		return new NonCubicBilinearAlgorithm(N, M, P, U, V, W);
+		return NonCubicBilinearAlgorithm.fromFactors(N, M, P, u.build(), v.build(), w.build());
 	}
 
 	private static double[] column(double[][] M, int col) {

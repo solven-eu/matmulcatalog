@@ -377,7 +377,7 @@ public final class SymbolicVerifier {
 	}
 
 	/** Hard ceiling on what {@link #fractionOfExactDouble} recovers, whatever the magnitude. */
-	static final long EXACT_DOUBLE_DEN_CAP = 1L << 40;
+	public static final long EXACT_DOUBLE_DEN_CAP = 1L << 40;
 
 	/**
 	 * Largest denominator a double of this magnitude identifies uniquely: {@code q < 1/√ulp(v)}.
@@ -386,7 +386,7 @@ public final class SymbolicVerifier {
 	 * cannot round to {@code v}. ~6·10⁷ at |v| ≈ 1, ~10¹⁰ at |v| ≈ 10⁻⁵ (He's ⟨18..19,20⟩
 	 * records use denominators up to 102 760 448 on coefficients down to ~0.13).
 	 */
-	static long exactDoubleDenCap(double v) {
+	public static long exactDoubleDenCap(double v) {
 		double cap = Math.floor(1.0 / Math.sqrt(Math.ulp(Math.abs(v)))) - 1; // strict
 		return cap >= EXACT_DOUBLE_DEN_CAP ? EXACT_DOUBLE_DEN_CAP : (long) cap;
 	}
@@ -406,7 +406,7 @@ public final class SymbolicVerifier {
 	 * spot-check both pass. Sound regardless: the identity is checked on the recovered
 	 * fractions, so a wrong recovery can only make an exact scheme fail.</p>
 	 */
-	static long[] fractionOfExactDouble(double v) {
+	public static long[] fractionOfExactDouble(double v) {
 		if (v == 0.0 || Double.isNaN(v) || Double.isInfinite(v)) return null;
 		java.math.BigDecimal exact = new java.math.BigDecimal(Math.abs(v)); // exact binary value
 		BigInteger num = exact.unscaledValue();
