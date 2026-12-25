@@ -84,7 +84,16 @@ jobs:
       #   coefficients — a declared Z must be backed by all-integer U/V/W.
       # Runs before the heavy pass so a field over-claim fails fast.
       - name: Verify field claims (lineage + coefficients, no dense)
+        # An explicit heap: the JVM default (1/4 of the runner's 16 GB) ran out about half way
+        # through 19k files once the lookup also served replayed derived stubs (#99) and kept
+        # exact-rational schemes uncompacted (#101); the OOM was intermittent (2026-12-25).
+        env:
+          MAVEN_OPTS: >-
+            -Xmx6g
+            -XX:+HeapDumpOnOutOfMemoryError
+            -XX:HeapDumpPath=target/oom-dumps/
         run: |
+          mkdir -p target/oom-dumps
           mvn -B -ntp -q exec:java \
             -Dexec.mainClass=eu.solven.matmul.docs.VerifySchemes \
             -Dexec.args="--check=lineage,coefficients,slp"
