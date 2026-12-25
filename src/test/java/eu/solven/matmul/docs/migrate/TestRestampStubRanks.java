@@ -157,4 +157,25 @@ public class TestRestampStubRanks {
 		assertThat(RestampStubRanks.noteOf("16x20x28-r4960-derived_serendip-818b551.json")).isEqualTo("derived_serendip");
 		assertThat(RestampStubRanks.noteOf("legacy-name.json")).isEqualTo("derived");
 	}
+
+	/**
+	 * The restamped stub keeps the old {@code fields[]} claim only where the replayed coefficients can carry
+	 * it: ⟨3,22,24⟩ 1160 → 1158 (2026-12-25) kept {@code F2} over even denominators, and the replay
+	 * looked like an F₂ record. Lineage here: the Dumas–Pernet–Sedoglavic ⟨4,4,4⟩:48, whose coefficients
+	 * hold ½ (valid over F₃, Q, R, C, not F₂ nor Z).
+	 */
+	@Test
+	public void a_field_claim_the_replayed_coefficients_cannot_carry_is_dropped(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = new Lineage.Atom("4x4x4@929db4e");
+		NonCubicBilinearAlgorithm rep = replayer.replay(lineage);
+		assertThat(rep.r).isEqualTo(48);
+		Path stub = dir.resolve("4x4x4-r49-derived-0000000.json");
+		SchemeIO.writeStub(rep, stub.toFile(), lineage, List.of("F2", "F3", "Q", "R", "C"));
+		Files.writeString(stub, Files.readString(stub).replace("\"m\": 48,", "\"m\": 49,"));
+
+		Path out = RestampStubRanks.restamp(stub, replayer);
+		JsonNode fixed = SchemeIO.parseJson(out.toFile());
+		assertThat(fixed.get("m").asInt()).isEqualTo(48);
+		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F3", "Q", "R", "C");
+	}
 }

@@ -37,6 +37,7 @@ import tools.jackson.databind.JsonNode;
  * <p>Rewrites a file only when {@code fields[]} actually changes (minimal diff).</p>
  *
  * <pre>mvn -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.NarrowFields -Dexec.args="--apply"</pre>
+ * <pre>… -Dexec.args="--verify-listed=files.txt [--exact] [--apply]"   (stubs replayed, any dimension)</pre>
  */
 @Slf4j
 public final class NarrowFields {
@@ -49,6 +50,12 @@ public final class NarrowFields {
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");
+		java.util.Optional<String> listed = List.of(args).stream().filter(a -> a.startsWith("--verify-listed=")).findFirst();
+		if (listed.isPresent()) {
+			verifyListed(Path.of(listed.get().substring("--verify-listed=".length())), apply,
+					List.of(args).contains("--exact"));
+			return;
+		}
 		List<Path> files;
 		try (Stream<Path> walk = Files.walk(SCHEMES_ROOT)) {
 			files = walk.filter(p -> p.toString().endsWith(".json")).toList();
@@ -106,8 +113,47 @@ public final class NarrowFields {
 				changed.get(), verified.get(), mechanical.get(), errors.get(), apply);
 	}
 
+	/**
+	 * {@code --verify-listed=PATH}: for each file listed (one path per line; stubs are replayed), narrow
+	 * {@code fields[]} to what the replayed coefficients can carry ({@link SchemeIO#narrowFieldsToCoefficients}:
+	 * no Z over a non-integer, no F₂ over an even denominator, no F₃ over a denominator divisible by 3). For a
+	 * Q-exact scheme that is exact: the identity reduces mod p as soon as every coefficient is p-integral. It
+	 * never widens. With {@code --exact}, set {@code fields[]} to {@link #verifyFields} instead (widens too;
+	 * exact verification, slow and memory-hungry above dimension ~20). For stubs whose claim was carried over
+	 * from an older replay (RestampStubRanks before 2026-12-25 kept an F₂ claim over even denominators:
+	 * ⟨3,22,24⟩ 1158).
+	 */
+	static void verifyListed(Path list, boolean apply, boolean exact) throws Exception {
+		eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.search.LineageReplayer
+				.withDefaultPool(new eu.solven.matmul.catalog.FieldAwareLookup("Q"));
+		List<Path> files = Files.readAllLines(list).stream().map(String::trim).filter(l -> !l.isEmpty()).map(Path::of)
+				.toList();
+		AtomicInteger changed = new AtomicInteger(), done = new AtomicInteger();
+		long t0 = System.currentTimeMillis();
+		files.parallelStream().forEach(f -> {
+			try {
+				JsonNode root = SchemeIO.parseJson(f.toFile());
+				List<String> cur = SchemeIO.fieldTags(root);
+				NonCubicBilinearAlgorithm rep = replayer.replayFromFile(f.toFile());
+				List<String> verified = exact ? verifyFields(rep) : SchemeIO.narrowFieldsToCoefficients(rep, cur);
+				if (verified.isEmpty()) {
+					log.warn("{}: valid over no field — left as is", f.getFileName());
+				} else if (!sameSet(cur, verified)) {
+					changed.incrementAndGet();
+					log.info("{}: fields {} → {}{}", f.getFileName(), cur, verified, apply ? "" : " (dry run)");
+					if (apply) rewriteFields(f, verified);
+				}
+			} catch (Exception e) {
+				log.warn("{}: {}", f.getFileName(), e.toString());
+			}
+			log.info("[progress] {}/{} verified, {} to rewrite, {} ms", done.incrementAndGet(), files.size(), changed.get(),
+					System.currentTimeMillis() - t0);
+		});
+		log.info("NarrowFields --verify-listed: {} of {} file(s) {}", changed, files.size(), apply ? "rewritten" : "to rewrite");
+	}
+
 	/** Exact field set via the cheap Z/Q-base + mechanical-containment rule. */
-	static List<String> verifyFields(NonCubicBilinearAlgorithm alg) {
+	public static List<String> verifyFields(NonCubicBilinearAlgorithm alg) {
 		if (allIntegers(alg)) {
 			if (Verifier.isExactNonCubic(alg)) {
 				// Integer-exact ⇒ valid over every field (reduces mod any prime).
