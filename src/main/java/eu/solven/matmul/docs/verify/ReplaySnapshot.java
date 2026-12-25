@@ -172,6 +172,7 @@ public final class ReplaySnapshot {
 		AtomicInteger corrupted = new AtomicInteger();
 		List<Selected> all = select(root, minDim, maxDim, corrupted);
 		List<Selected> mine = shardOf(all, shard, shards);
+		BEST_RELS = all.stream().map(Selected::rel).collect(Collectors.toUnmodifiableSet());
 		long totalWeight = mine.stream().mapToLong(Selected::weight).sum();
 		log.info("ReplaySnapshot: {} catalog-best file(s) for max-dim {}..{} ({} corrupted stub(s) not selected); shard {}/{}: {} file(s), weight {} cells; pin cache {} ({} entries); sources {}; {}ms",
 				all.size(), minDim, maxDim, corrupted.get(), shard, shards, mine.size(), totalWeight,
@@ -268,6 +269,14 @@ public final class ReplaySnapshot {
 		summary.put("withheld_unlicensed", withheld.get());
 		ObjectNode vias = summary.putObject("pins_by_source");
 		viaCounts.forEach((k, v) -> vias.put(k, v.get()));
+		if (bundle) {
+			ObjectNode bs = summary.putObject("bundle");
+			BUNDLE_STATS.forEach((k, c) -> {
+				ObjectNode o = bs.putObject(k);
+				o.put("files", c[0]);
+				o.put("bytes", c[1]);
+			});
+		}
 		summary.put("sources", System.getProperty("matmul.upstream.sources", "origin,mirror"));
 		summary.put("seconds", (System.nanoTime() - t0) / 1_000_000_000L);
 		Files.writeString(out.resolve("summary.json"), MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(summary) + "\n");
@@ -278,6 +287,7 @@ public final class ReplaySnapshot {
 		log.info("=== ReplaySnapshot shard {}: {} replayed, {} ok, {} FAILED, {} bundled, {} withheld (unlicensed), pins by source {}, {}s ===",
 				shardSpec, done.get(), ok.get(), failures.size(), bundled.get(), withheld.get(), viaCounts,
 				(System.nanoTime() - t0) / 1_000_000_000L);
+		if (bundle) logBundleStats();
 		sorted.stream().limit(100).forEach(f -> log.error("  [FAIL] {}", f));
 		if (!failures.isEmpty()) System.exit(1);
 	}
@@ -607,6 +617,26 @@ public final class ReplaySnapshot {
 	private static final Set<Path> BUNDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/**
+	 * Catalog-relative paths of every catalog-best file (all shards): a bundled file outside it is an
+	 * atom carried only because a lineage needs it, though it is not the best at its own format.
+	 */
+	static volatile Set<String> BEST_RELS = Set.of();
+
+	/** What the bundle holds, by {@code role/form}: {files, bytes}. Each file counted once, when first written. */
+	static final Map<String, long[]> BUNDLE_STATS = new java.util.concurrent.ConcurrentSkipListMap<>();
+
+	static void tally(String key, long bytes) {
+		long[] c = BUNDLE_STATS.computeIfAbsent(key, k -> new long[2]);
+		synchronized (c) {
+			c[0]++;
+			c[1] += bytes;
+		}
+	}
+
+	/** A catalog file as bundled, and its form: pin, lineage, explicit, explicit-as-lineage, complex. */
+	record BundledFile(byte[] bytes, String form) {}
+
+	/**
 	 * Bundle what REBUILDS the scheme, not its expansion: the scheme file and every catalog file its
 	 * replay reads, at {@code bundle/schemes/<catalog path>}, and every pin it reaches, as the pinned
 	 * bytes at {@code bundle/pins/<sha256>} (the layout of the pin cache). A stub is bundled as is
@@ -626,13 +656,17 @@ public final class ReplaySnapshot {
 		catalogFiles.addAll(prov.files);
 		String own = null;
 		for (Path f : catalogFiles) {
-			String rel = "schemes/" + relativeTo(schemesRoot, f);
+			String catalogRel = relativeTo(schemesRoot, f);
+			String rel = "schemes/" + catalogRel;
+			boolean isScheme = own == null || BEST_RELS.contains(catalogRel);
 			if (own == null) own = rel;
 			files.add(rel);
 			Path out = bundleDir.resolve(rel);
 			if (!BUNDLED.add(out)) continue;
 			Files.createDirectories(out.getParent());
-			Files.write(out, bundleForm(f, lookup, replayer));
+			BundledFile b = bundleForm(f, lookup, replayer);
+			Files.write(out, b.bytes());
+			tally((isScheme ? "scheme" : "atom-not-best") + "/" + b.form(), b.bytes().length);
 		}
 		for (UpstreamPin pin : prov.pins.values()) {
 			String rel = "pins/" + pin.sha256();
@@ -640,7 +674,9 @@ public final class ReplaySnapshot {
 			Path out = bundleDir.resolve(rel);
 			if (!BUNDLED.add(out)) continue;
 			Files.createDirectories(out.getParent());
-			Files.write(out, pin.bytes()); // the cache, else the network: sha256-checked either way
+			byte[] b = pin.bytes(); // the cache, else the network: sha256-checked either way
+			Files.write(out, b);
+			tally("pin-bytes/upstream", b.length);
 		}
 		return own;
 	}
@@ -651,10 +687,15 @@ public final class ReplaySnapshot {
 	 * becomes that lineage (a stub: matrices dropped,
 	 * {@code hash} stamped). A lineage that does not reproduce the matrices keeps the matrices.
 	 */
-	static byte[] bundleForm(Path f, FieldAwareLookup lookup, LineageReplayer replayer) throws IOException {
+	static BundledFile bundleForm(Path f, FieldAwareLookup lookup, LineageReplayer replayer) throws IOException {
 		byte[] bytes = Files.readAllBytes(f);
 		JsonNode root = SchemeIO.parseJson(f.toFile());
-		if (SchemeIO.isStub(root) || !root.has("lineage") || SchemeIO.isComplex(root)) return bytes;
+		if (SchemeIO.isComplex(root)) return new BundledFile(bytes, "complex");
+		if (SchemeIO.isStub(root)) {
+			return new BundledFile(bytes, UpstreamPinStubs.pinOf(root).isPresent() ? "pin" : "lineage");
+		}
+		if (!root.has("lineage")) return new BundledFile(bytes, "explicit");
+		BundledFile keep = new BundledFile(bytes, "explicit-with-lineage-kept");
 		try {
 			String explicitHash = SchemeIO.contentHash(SchemeIO.readBilinear(f.toFile()));
 			// Its matrices stay when the lineage could replay differently inside the bundle: a moving
@@ -665,7 +706,7 @@ public final class ReplaySnapshot {
 			collect(root, lookup, replayer, reach, new LinkedHashSet<>());
 			if (reach.moving || !reach.unknown.isEmpty() || reach.files.contains(f.toAbsolutePath().normalize())
 					|| reach.hashes.contains(explicitHash)) {
-				return bytes;
+				return keep;
 			}
 			ObjectNode stub = ((ObjectNode) root).deepCopy();
 			for (String k : new String[] { "u", "v", "w", "U", "V", "W", "u_sparse", "v_sparse", "w_sparse" }) {
@@ -677,15 +718,32 @@ public final class ReplaySnapshot {
 			try {
 				Files.writeString(tmp, eu.solven.matmul.catalog.MatrixJsonFormatter.format(stub));
 				String replayed = SchemeIO.contentHash(replayer.replayFromFile(tmp.toFile()));
-				if (!replayed.equals(explicitHash)) return bytes;
-				return Files.readAllBytes(tmp);
+				if (!replayed.equals(explicitHash)) return keep;
+				return new BundledFile(Files.readAllBytes(tmp), "explicit-as-lineage");
 			} finally {
 				Files.deleteIfExists(tmp);
 			}
 		} catch (RuntimeException e) {
 			log.debug("{}: lineage does not replay, bundled explicit: {}", f, e.toString());
-			return bytes;
+			return keep;
 		}
+	}
+
+	/**
+	 * The bundle's contents, one line per {@code role/form} with its file count and JSON size: catalog-best
+	 * schemes (pinned, lineage, explicit, explicit stored as its lineage), atoms carried only because a
+	 * lineage needs them though they are not the best at their own format, and the pinned upstream bytes.
+	 */
+	static void logBundleStats() {
+		long files = 0, bytes = 0;
+		StringBuilder sb = new StringBuilder("=== bundle contents (files, JSON size) ===");
+		for (Map.Entry<String, long[]> e : BUNDLE_STATS.entrySet()) {
+			sb.append(String.format("%n  %-40s %7d files %10.1f MB", e.getKey(), e.getValue()[0], e.getValue()[1] / 1e6));
+			files += e.getValue()[0];
+			bytes += e.getValue()[1];
+		}
+		sb.append(String.format("%n  %-40s %7d files %10.1f MB", "total", files, bytes / 1e6));
+		log.info("{}", sb);
 	}
 
 	/** The catalog's {@code schemes/} directory a selected file sits in (its {@code rel} is relative to it). */

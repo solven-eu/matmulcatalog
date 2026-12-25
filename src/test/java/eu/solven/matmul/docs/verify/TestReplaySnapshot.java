@@ -134,7 +134,9 @@ class TestReplaySnapshot {
 		ObjectNode ex = (ObjectNode) SchemeIO.parseJson(explicitWithLineage.toFile());
 		ex.set("lineage", mapper.readTree(lineage));
 		Files.writeString(explicitWithLineage, MatrixJsonFormatter.format(ex));
-		JsonNode asBundled = mapper.readTree(ReplaySnapshot.bundleForm(explicitWithLineage, lookup, replayer));
+		ReplaySnapshot.BundledFile asLineage = ReplaySnapshot.bundleForm(explicitWithLineage, lookup, replayer);
+		assertThat(asLineage.form()).isEqualTo("explicit-as-lineage");
+		JsonNode asBundled = mapper.readTree(asLineage.bytes());
 		assertThat(SchemeIO.isStub(asBundled)).isTrue();
 		assertThat(asBundled.has("u") || asBundled.has("u_sparse")).isFalse();
 		assertThat(asBundled.path("hash").asString()).isEqualTo(kronHash);
@@ -145,16 +147,22 @@ class TestReplaySnapshot {
 		ObjectNode mv = (ObjectNode) SchemeIO.parseJson(overMoving.toFile());
 		mv.set("lineage", mapper.readTree(lineage.replace(ref, "2x2x2")));
 		Files.writeString(overMoving, MatrixJsonFormatter.format(mv));
-		assertThat(ReplaySnapshot.bundleForm(overMoving, lookup, replayer)).isEqualTo(Files.readAllBytes(overMoving));
+		assertThat(ReplaySnapshot.bundleForm(overMoving, lookup, replayer).bytes()).isEqualTo(Files.readAllBytes(overMoving));
+		assertThat(ReplaySnapshot.bundleForm(overMoving, lookup, replayer).form()).isEqualTo("explicit-with-lineage-kept");
 		// Stubs and atoms are bundled byte for byte.
-		assertThat(ReplaySnapshot.bundleForm(stub, lookup, replayer)).isEqualTo(Files.readAllBytes(stub));
-		assertThat(ReplaySnapshot.bundleForm(atom, lookup, replayer)).isEqualTo(Files.readAllBytes(atom));
+		assertThat(ReplaySnapshot.bundleForm(stub, lookup, replayer).bytes()).isEqualTo(Files.readAllBytes(stub));
+		assertThat(ReplaySnapshot.bundleForm(stub, lookup, replayer).form()).isEqualTo("lineage");
+		assertThat(ReplaySnapshot.bundleForm(atom, lookup, replayer).bytes()).isEqualTo(Files.readAllBytes(atom));
+		assertThat(ReplaySnapshot.bundleForm(atom, lookup, replayer).form()).isEqualTo("explicit");
 
 		Path bundleDir = root.resolveSibling(root.getFileName() + "-bundle");
 		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(stub, "derived/section4/4x4x4-r49-kron.json",
 				new int[] { 4, 4, 4 }, 49, List.of("Q"), fields);
 		ObjectNode row = ReplaySnapshot.replayOne(sel, lookup, replayer, UpstreamRepositoryRegistry.get(), 16, bundleDir);
 		assertThat(row.path("status").asString()).isEqualTo("ok");
+		// Stats: the scheme (a lineage stub) and the atom it needs, not a best at its own format here.
+		assertThat(ReplaySnapshot.BUNDLE_STATS).containsKeys("scheme/lineage", "atom-not-best/explicit");
+		assertThat(ReplaySnapshot.BUNDLE_STATS.get("atom-not-best/explicit")[1]).isEqualTo(Files.size(atom));
 		assertThat(row.path("bundled").asString()).isEqualTo("schemes/derived/section4/4x4x4-r49-kron.json");
 		assertThat(row.path("bundle_files").valueStream().map(JsonNode::asString).toList())
 				.containsExactly("schemes/derived/section4/4x4x4-r49-kron.json", "schemes/known/section2/strassen.json");
