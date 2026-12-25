@@ -1182,7 +1182,14 @@ public class BlockSplitSearch {
 		java.util.concurrent.atomic.AtomicLong bestRank =
 				new java.util.concurrent.atomic.AtomicLong(upperBound);
 		record Scored(int idx, NamedBase nb, AllocationOptimizer.Result r) {}
-		Scored best = java.util.stream.IntStream.range(0, basePool.size()).parallel()
+		// Fan out on the common pool only at the top level: nested inside another
+		// optimize call (a recursive SotaResolver) the loop stays on this thread, which
+		// already holds AllocationOptimizer's memory gate (no permit holder may wait on a
+		// pool worker that waits on the gate). Concurrency of the per-base B&B, across this
+		// stream AND the sweep's own threads, is bounded by that gate.
+		java.util.stream.IntStream baseIdx = java.util.stream.IntStream.range(0, basePool.size());
+		if (!AllocationOptimizer.insideGate()) baseIdx = baseIdx.parallel();
+		Scored best = baseIdx
 				.mapToObj(i -> {
 					NamedBase nb = basePool.get(i);
 					NonCubicBilinearAlgorithm b = nb.base();
