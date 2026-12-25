@@ -417,10 +417,6 @@ public final class LineageReplayer {
 	public record LeafResolution(LeafClass cls, int[] shape, Path stubFile, FieldAwareLookup.WithSource pinned) {}
 
 	/**
-	 * Classify a leaf ref WITHOUT replaying anything heavier than a hash lookup. The
-	 * single source of truth for what {@link #resolveLeaf} will do with the ref.
-	 */
-	/**
 	 * The stub file a replay of leaf {@code ref} descends into (an edge of the lineage DAG), or
 	 * empty when the leaf is built in code or read from matrices. Classification only: nothing
 	 * is replayed. The leaf grammar is {@link #classifyLeaf}'s; shape-best leaves follow
@@ -436,6 +432,32 @@ public final class LineageReplayer {
 		};
 	}
 
+	/**
+	 * The file a leaf {@code ref} READS, whatever its kind: the pinned file ({@code PINNED}, matrices
+	 * or not), the pinned stub ({@code PINNED_STUB}), or the file a moving leaf resolves to today
+	 * ({@code SHAPE_BEST} / {@code LEGACY_SHAPE_BEST}: {@link #shapeTarget}, the decision behind
+	 * {@link #resolveShapeWithSource}); empty for a leaf built in code (named, parametric, naive) or
+	 * unresolvable. Unlike {@link #stubDescent}, a file with matrices is a target too: this is the
+	 * PROVENANCE edge, which a consumer replaying lineages instead of matrices follows.
+	 */
+	public Optional<Path> leafFile(String ref) {
+		LeafResolution leaf = classifyLeaf(ref);
+		return switch (leaf.cls()) {
+			case PINNED -> Optional.ofNullable(leaf.pinned().path());
+			case PINNED_STUB -> Optional.of(leaf.stubFile());
+			case SHAPE_BEST, LEGACY_SHAPE_BEST -> {
+				ShapeTarget t = shapeTarget(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2]);
+				yield t.descendIntoBest() ? t.best()
+						: t.materialised().map(FieldAwareLookup.WithSource::path).or(t::best);
+			}
+			default -> Optional.empty();
+		};
+	}
+
+	/**
+	 * Classify a leaf ref WITHOUT replaying anything heavier than a hash lookup. The
+	 * single source of truth for what {@link #resolveLeaf} will do with the ref.
+	 */
 	public LeafResolution classifyLeaf(String ref) {
 		// Hash-ref: "{n}x{m}x{p}@{contentHash}" — the EXACT scheme by content hash
 		// (precise; avoids the shape-ref picking a bud-poor sibling of the same
