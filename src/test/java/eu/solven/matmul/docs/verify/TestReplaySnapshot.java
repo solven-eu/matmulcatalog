@@ -55,6 +55,42 @@ class TestReplaySnapshot {
 		assertThat(sel.get(0).axes()).containsExactly("F2", "F3", "Z", "ZT", "Q", "R", "C");
 	}
 
+	/**
+	 * Rank-oriented export (2026-12-25): at equal rank the LINEAGE represents the format, not an
+	 * explicit file that only wins on additions (⟨10,10,10⟩=651: Strassen ⊗ ⟨5,5,5⟩:93 over FMM's
+	 * Kronecker product with a cheaper schedule). The explicit file sorts first by path, so only the
+	 * storage tie-break can pick the stub.
+	 */
+	@Test
+	void at_equal_rank_the_lineage_is_selected_over_explicit_matrices() throws Exception {
+		List<String> fields = List.of("F2", "F3", "Z", "Q", "R", "C");
+		NonCubicBilinearAlgorithm strassen = SchemeIO.read(SchemeResolver
+				.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+		Path atom = Files.createDirectories(root.resolve("b-atoms/section2")).resolve("strassen.json");
+		SchemeIO.write(strassen, atom.toFile());
+		SchemeIO.addFields(atom.toFile(), java.util.Map.of("fields", fields), true);
+		NonCubicBilinearAlgorithm kron = eu.solven.matmul.catalog.Compose.kroneckerGeneral(strassen, strassen);
+		Path known = Files.createDirectories(root.resolve("a-known/section4"));
+		Path explicit = known.resolve("4x4x4-r49-import.json");
+		SchemeIO.write(kron, explicit.toFile());
+		SchemeIO.addFields(explicit.toFile(), java.util.Map.of("fields", fields), true);
+		JsonMapper mapper = JsonMapper.builder().build();
+		String ref = "2x2x2@" + SchemeIO.shortHash(strassen);
+		ObjectNode stub = (ObjectNode) mapper.readTree("{\"n\": [4, 4, 4], \"m\": 49, \"lineage\": {\"op\": \"KronProduct\","
+				+ " \"outer\": {\"op\": \"Atom\", \"ref\": \"" + ref + "\"}, \"inner\": {\"op\": \"Atom\", \"ref\": \"" + ref + "\"}}}");
+		stub.put("hash", SchemeIO.contentHash(kron));
+		stub.set("fields", mapper.valueToTree(fields));
+		stub.put("zt", true); // ternary, like the explicit twin: both compete on every axis
+		stub.put("scheme_type", "stub");
+		Path derived = Files.createDirectories(root.resolve("z-derived/section4"));
+		Files.writeString(derived.resolve("4x4x4-r49-kron.json"), MatrixJsonFormatter.format(stub));
+
+		List<ReplaySnapshot.Selected> sel = ReplaySnapshot.selectAll(root);
+
+		assertThat(sel).extracting(ReplaySnapshot.Selected::rel).containsExactlyInAnyOrder(
+				"z-derived/section4/4x4x4-r49-kron.json", "b-atoms/section2/strassen.json");
+	}
+
 	@Test
 	void shards_partition_the_selection() throws Exception {
 		List<ReplaySnapshot.Selected> all = new ArrayList<>();

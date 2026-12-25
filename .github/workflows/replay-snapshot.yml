@@ -243,7 +243,7 @@ jobs:
           tag="replay-snapshot-$(date -u +%Y-%m)"
           [ "${{ github.event_name }}" = "workflow_dispatch" ] && tag="${tag}-run${{ github.run_id }}"
           notes=$(printf '%s\n\n%s\n\n%s\n' \
-            "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
+            "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache. Rank-oriented: the lowest rank per (format, field); at equal rank a lineage over a pin over explicit matrices (additions are not a criterion). $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
             "The bundle holds what rebuilds each catalog-best scheme (lineages, the atoms they read, and every third-party scheme they reach, converted to our own JSON), not expanded matrices; it needs no network. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.cache=<empty dir> -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \

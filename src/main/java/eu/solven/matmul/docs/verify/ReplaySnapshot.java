@@ -48,8 +48,9 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <h3>What is replayed</h3>
  * For every sorted format ⟨n≤m≤p⟩ and every axis {@code F2, F3, Z, ZT, Q, R, C}, the lowest-rank
- * non-commutative scheme declaring that field (ties: the first relative path, the lookup's
- * tie-break); {@code ZT} is {@code Z} with {@code "zt": true} (or ternary explicit matrices). One
+ * non-commutative scheme declaring that field: a RANK-ORIENTED export. Ties go to the cheapest
+ * record to ship and rebuild (a lineage, then a pin, then explicit matrices; then the first relative
+ * path); additions are not a criterion; {@code ZT} is {@code Z} with {@code "zt": true} (or ternary explicit matrices). One
  * file is often best on several axes: it is replayed once, its row lists the axes. Commutative
  * schemes (Rosowski, Waksman, non-bilinear) are not selected: they are explicit files, there is
  * nothing to replay. Stubs flagged {@code corrupted} are counted, not selected (the lookup treats
@@ -301,7 +302,12 @@ public final class ReplaySnapshot {
 			files = s.filter(p -> p.toString().endsWith(".json")).sorted().collect(Collectors.toList());
 		}
 		// (sorted format, axis) → best (rank, rel path, file)
-		record Cand(int rank, String rel, Path file, int[] declared, List<String> fields) {}
+		// storage: 0 = a lineage (derived stub), 1 = a pin, 2 = explicit matrices. RANK-ORIENTED export
+		// (user 2026-12-25): the lowest rank per (format, field); at equal rank, the cheapest record to
+		// ship and rebuild — a lineage over a pin over explicit matrices. Additions play no part (an
+		// additions-oriented export would be a separate selection), so ⟨10,10,10⟩=651 ships as
+		// 2x2x2 ⊗ 5x5x5, not as the imported Kronecker product with a cheaper addition schedule.
+		record Cand(int rank, int storage, String rel, Path file, int[] declared, List<String> fields) {}
 		Map<String, Cand> best = new java.util.concurrent.ConcurrentHashMap<>();
 		files.parallelStream().forEach(f -> {
 			try {
@@ -328,9 +334,11 @@ public final class ReplaySnapshot {
 				int[] sorted = dims.clone();
 				Arrays.sort(sorted);
 				String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
-				Cand c = new Cand(r.get("m").asInt(), root.relativize(f).toString(), f, dims, tags);
+				int storage = !SchemeIO.isStub(r) ? 2 : UpstreamPinStubs.pinOf(r).isPresent() ? 1 : 0;
+				Cand c = new Cand(r.get("m").asInt(), storage, root.relativize(f).toString(), f, dims, tags);
 				for (String a : axes) {
 					best.merge(key + "|" + a, c, (x, y) -> x.rank() != y.rank() ? (x.rank() < y.rank() ? x : y)
+							: x.storage() != y.storage() ? (x.storage() < y.storage() ? x : y)
 							: (x.rel().compareTo(y.rel()) <= 0 ? x : y));
 				}
 			} catch (Exception e) {
