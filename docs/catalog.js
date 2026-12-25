@@ -183,11 +183,7 @@ function shardRows() {
 
 function fetchShard(row) {
   if (!shardPromises.has(row.max_dim)) {
-    shardPromises.set(row.max_dim, fetch(row.file)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${row.file}: HTTP ${r.status}`);
-        return r.json();
-      })
+    shardPromises.set(row.max_dim, fetchJsonWithRetry(row.file)
       .then((d) => {
         const schemes = d.schemes || [];
         // Integrity: the index says how many entries the shard holds.
@@ -204,6 +200,22 @@ function fetchShard(row) {
       }));
   }
   return shardPromises.get(row.max_dim);
+}
+
+// A burst of ~30 parallel shard fetches occasionally sees one fail at the network level
+// ("Failed to fetch", seen with a local http.server): retry a couple of times before giving up.
+async function fetchJsonWithRetry(url, attempts = 4) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return await r.json();
+    } catch (err) {
+      if (i >= attempts) throw err;
+      console.warn(`[catalog] ${url}: ${err.message}, retry ${i}/${attempts - 1}`);
+      await new Promise((res) => setTimeout(res, 150 * i));
+    }
+  }
 }
 
 function ensureMaxDims(dims) {
@@ -223,12 +235,15 @@ function maxDimsOfRef(ref) {
   return m ? [Math.max(+m[1], +m[2], +m[3])] : [];
 }
 
-// The shards the URL's view needs first: dims of the deep-linked scheme, plus either the
-// exact shapes of the shape query (every pattern fully pinned, e.g. "11.11.11, 9.17.18")
-// or the min..max dim range.
+// The shards the URL's view needs first. A deep link to a scheme: only its shape's shard, so the
+// modal opens before the rest arrives (the table behind it fills in once complete). Otherwise
+// the exact shapes of the shape query (every pattern fully pinned, e.g. "11.11.11, 9.17.18"),
+// else the min..max dim range.
 function priorityMaxDims() {
   const h = parseHash();
-  const dims = new Set(maxDimsOfRef(h.open));
+  const openDims = maxDimsOfRef(h.open);
+  if (openDims.length) return openDims;
+  const dims = new Set();
   const lo = parseInt(h.min ?? HASH_DEFAULTS.min, 10) || 2;
   const hi = parseInt(h.max ?? HASH_DEFAULTS.max, 10) || 32;
   const patterns = String(h.shape || "").split(/[\s,]+/).filter(Boolean);
@@ -242,6 +257,14 @@ function priorityMaxDims() {
     for (let d = lo; d <= hi; d++) dims.add(d);
   }
   return [...dims];
+}
+
+// Load timing, on the console and on <html data-catalog-first-render="ms; shards"> (read by
+// headless checks, which cannot see the console).
+function markCatalogTiming(kind) {
+  const text = `${Math.round(performance.now())} ms; ${shardStats()}`;
+  console.info(`[catalog] ${kind} at ${text}`);
+  document.documentElement.dataset[`catalog${kind[0].toUpperCase()}${kind.slice(1)}`] = text;
 }
 
 // "12/31 shards, 4.1 MB" — what has been fetched so far (from the index's byte counts).
@@ -321,7 +344,7 @@ async function loadCatalog() {
   for (const id of ["omega-heat-mode", "omega-heat-order", "f-field"]) {
     document.getElementById(id)?.addEventListener("change", renderOmegaTriangle);
   }
-  console.info(`[catalog] first render at ${Math.round(performance.now())} ms on ${shardStats()}`);
+  markCatalogTiming("firstRender");
   if (catalogComplete) {
     catalogCompletePromise = Promise.resolve();
     return;
@@ -343,7 +366,7 @@ function onCatalogComplete() {
   render();
   renderOmegaTriangle();
   setShardStatus("");
-  console.info(`[catalog] complete at ${Math.round(performance.now())} ms on ${shardStats()}`);
+  markCatalogTiming("complete");
   // A deep link that could not resolve on the partial set, or a modal whose lineage badges
   // (ranks of other shapes) were computed before those shapes arrived: (re)open it now.
   const ref = parseHash().open || null;
