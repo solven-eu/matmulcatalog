@@ -1,4 +1,4 @@
-name: Replay snapshot (monthly, cold pin cache)
+name: Replay snapshot (quarterly, cold pin cache)
 
 # Rebuilds every catalog-best scheme per (format, field) from a COLD pin cache and checks it is
 # still the scheme the catalog recorded: eu.solven.matmul.docs.verify.ReplaySnapshot.
@@ -18,7 +18,7 @@ name: Replay snapshot (monthly, cold pin cache)
 # (1523 files, 990 pins, 760 MB downloaded) 1.5 min; 17..24 (2198 files) 2 min; 25..32 (4400
 # files, Sidebottom / He / Aviv / derived 17..32) ~45 min extrapolated from a 1/100 shard. A hosted
 # runner (4 vCPU / 16 GB for this public repository) is ~2-3x slower: ~15-40 min per shard, about
-# 3 runner-hours a month in all, far under the 6 h per-job cap. Nothing here needs more than a hosted
+# 3 runner-hours a quarter in all, far under the 6 h per-job cap. Nothing here needs more than a hosted
 # runner: the largest replay (a <32,32,32>, ~15k products) is ~400 MB dense, the heap is sized from
 # the runner's memory, and a shard's cold pin cache stays in the low GBs (disk ~14 GB).
 #
@@ -39,7 +39,7 @@ name: Replay snapshot (monthly, cold pin cache)
 # every pin; bundle=false skips the release bundle).
 on:
   schedule:
-    - cron: '0 3 1 * *'        # the 1st of every month, 03:00 UTC
+    - cron: '0 3 1 1,4,7,10 *' # quarterly: 1 Jan / Apr / Jul / Oct, 03:00 UTC
   workflow_dispatch:
     inputs:
       sources:
@@ -242,7 +242,7 @@ jobs:
           tag="replay-snapshot-$(date -u +%Y-%m)"
           [ "${{ github.event_name }}" = "workflow_dispatch" ] && tag="${tag}-run${{ github.run_id }}"
           notes=$(printf '%s\n\n%s\n\n%s\n' \
-            "Monthly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
+            "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache: $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
             "The bundle holds what rebuilds each scheme (lineages, atoms, pins), not expanded matrices. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.cache=bundle/pins -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
@@ -254,7 +254,7 @@ jobs:
         if: always() && (steps.merge.outputs.failures != '0' || steps.merge.outputs.missing != '0')
         run: |
           body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
-            "The monthly replay snapshot found **${{ steps.merge.outputs.failures }}** non-replayable scheme(s) and **${{ steps.merge.outputs.missing }}** shard(s) without a result ($(tr '\n' ' ' < out/missing-shards.txt)). Run: $RUN_URL" \
+            "The quarterly replay snapshot found **${{ steps.merge.outputs.failures }}** non-replayable scheme(s) and **${{ steps.merge.outputs.missing }}** shard(s) without a result ($(tr '\n' ' ' < out/missing-shards.txt)). Run: $RUN_URL" \
             "Statuses: \`not-matmul\` (the replay does not compute matmul over a declared field), \`rank-mismatch\`, \`hash-mismatch\` (it builds a valid scheme, but not the one stamped: a leaf or the stamp moved), \`replay-error\` (it does not build: a pin unavailable from origin AND mirror, a dangling leaf). Reproduce one locally: \`mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot -Dexec.args=\"--min-dim=D --max-dim=D\"\` with \`-Dmatmul.upstream.cache=<empty dir>\` in MAVEN_OPTS." \
             '```' "$(head -c 55000 out/failures.tsv)")
           body="${body}"$'\n```'

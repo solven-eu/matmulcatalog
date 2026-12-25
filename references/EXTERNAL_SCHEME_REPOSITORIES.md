@@ -80,7 +80,7 @@ want?".
   then the origin at the commit, then our fork `solven-eu/<name>` at the commit. If none
   serves the right bytes, replay fails loudly ("upstream pin unavailable from every
   source"). It never falls back to a different scheme.
-- **Checked end to end every month.** `.github/workflows/replay-snapshot.yml`
+- **Checked end to end every quarter.** `.github/workflows/replay-snapshot.yml`
   (`docs.verify.ReplaySnapshot`) rebuilds every catalog-best scheme per (format, field) on fresh
   runners, i.e. from an EMPTY cache: explicit files, pin stubs and every derived stub standing on a
   pin. Each must reproduce its stamped content hash, its rank and its identity over its declared
@@ -190,7 +190,7 @@ in the intake issue. Until then:
 - the REFERENCES entry states "no licence file; referenced by pinned commit, not
   redistributed".
 
-**The monthly snapshot bundle follows the same line.** The release `replay-snapshot-YYYY-MM`
+**The quarterly snapshot bundle follows the same line.** The release `replay-snapshot-YYYY-MM`
 holds the replayed matrices only for schemes whose every pin resolves
 (`UpstreamRepositoryRegistry.publisherOf`: a file under Perminov's `known/<sub>/` counts as its
 author's) to a publisher with a licence that is not under review. A scheme resting on Canli, Shukla,

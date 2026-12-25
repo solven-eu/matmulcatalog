@@ -41,7 +41,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The replay snapshot: from a COLD pin cache, rebuild every catalog-best scheme per (format, field)
- * and check it is still the scheme the catalog recorded. Run monthly by
+ * and check it is still the scheme the catalog recorded. Run quarterly by
  * {@code .github/workflows/replay-snapshot.yml}; the guarantee it buys is that a pin (a stub naming
  * {@code repo@commit:path#sha256}, the only way the catalog holds third-party schemes since
  * 2026-12-22) and every derived stub standing on one still BUILD, months after they were written.

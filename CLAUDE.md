@@ -91,7 +91,7 @@ at that commit, then our fork `solven-eu/<name>` at that commit, and refuses
 other bytes. The forks are mirrors, not scan sources: keep scanning the origin.
 `scripts/sync-upstream-mirrors.sh` (3-hourly) only tags: every pinned commit gets
 `pin-<sha12>` on the fork (branches are never synced) so it stays reachable; it requests Software Heritage
-archival on a new pin, and fails loudly if a pin is reachable nowhere. Monthly,
+archival on a new pin, and fails loudly if a pin is reachable nowhere. Quarterly,
 `replay-snapshot.yml` (`docs.verify.ReplaySnapshot`) rebuilds every catalog-best scheme from a cold
 cache against its stamped hash (issue `replay-snapshot` on failure). A new
 source = an entry in `references/catalogs/upstream-repositories.json` + a
