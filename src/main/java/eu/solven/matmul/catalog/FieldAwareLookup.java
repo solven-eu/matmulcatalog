@@ -1021,6 +1021,13 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 				// turning a copy into a pin never silently drops it from find()/findWithSource (the
 				// sub-block resolver of every search).
 				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
+				if (alg == null && eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) {
+					// A pin stub that does not decode here (pins off, a cache miss in "cached" mode, an
+					// undecodable pin): no matrices - pins off means pins are invisible. Never handed
+					// to the derived-stub replay, which would rebuild it from its Upstream atom anyway
+					// (a download) and, for a root-pool base, re-entered the pool build (2026-12-25).
+					return null;
+				}
 				if (alg == null) {
 					// A derived stub: its matrices are a cache, rebuilt from the lineage on demand up to
 					// the cap (user decision 2026-12-25 — a scheme with a lineage is stored as a stub).
@@ -1128,11 +1135,20 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 		// Inside another replay descent, a failure may be that descent's cycle guard tripping (the
 		// outer stub reaches this one, which reaches the outer one back): not held against this file.
-		boolean nested = eu.solven.matmul.search.LineageReplayer.replayInProgress();
+		// Read while this thread builds the root pool: the stub replayer is built ON that pool, so
+		// asking for it here re-entered the build through every stub read until the stack overflowed
+		// (2026-12-25). Replay with a pool-free replayer instead: the hash check below still accepts
+		// only the exact stamped content, so a base served this way is the one the pooled replayer
+		// would give. A failure there may only mean the lineage names a pool base: not memoised.
+		boolean poolBuild = eu.solven.matmul.recombination.BlockSplitSearch.rootPoolBuildInProgress();
+		boolean nested = poolBuild || eu.solven.matmul.search.LineageReplayer.replayInProgress();
 		long t0 = System.nanoTime();
 		NonCubicBilinearAlgorithm alg;
 		try {
-			alg = stubReplayer().replayFromFile(path.toFile());
+			eu.solven.matmul.search.LineageReplayer replayer = poolBuild
+					? new eu.solven.matmul.search.LineageReplayer(this, Map.of())
+					: stubReplayer();
+			alg = replayer.replayFromFile(path.toFile());
 		} catch (RuntimeException | StackOverflowError e) {
 			STATS.rejected.incrementAndGet();
 			if (nested) {
@@ -1230,6 +1246,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 		Optional<NonCubicBilinearAlgorithm> pin = eu.solven.matmul.io.UpstreamPinStubs.decode(root);
 		if (pin.isPresent()) return pin;
+		// An undecoded pin stub (pins off, cached-mode miss) has no matrices: never a derived stub.
+		if (eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) return Optional.empty();
 		int[] dims = declaredDims(root);
 		if (dims == null || Math.max(dims[0], Math.max(dims[1], dims[2])) > stubReplayCap()) return Optional.empty();
 		List<String> tags = SchemeIO.fieldTags(root);

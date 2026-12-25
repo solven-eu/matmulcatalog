@@ -38,6 +38,15 @@ public final class CompactScheme {
 
 	public final int n, m, p, r;
 	private final Matrix uMat, vMat, wMat;
+	/**
+	 * A scheme with non-integer exact coefficients, kept as is (its factors are immutable and
+	 * already sparse). The packings below go through {@code double}, and a {@code double} read back
+	 * is {@code Rational.ofDouble}: exact for integers and dyadic fractions only. Packing an exact
+	 * rational scheme (MetaFlip's Q⟨2,22,29⟩=899, issue #73's large denominators) silently corrupted
+	 * every later read of it from the lookup's parse cache (2026-12-25: a different content hash, a
+	 * scheme that no longer computes matmul, so the projection of its neighbours was discarded).
+	 */
+	private final NonCubicBilinearAlgorithm exact;
 
 	private static final byte TERNARY = 0;
 	private static final byte SPARSE_INT = 1;
@@ -103,19 +112,35 @@ public final class CompactScheme {
 		}
 	}
 
-	private CompactScheme(int n, int m, int p, int r, Matrix u, Matrix v, Matrix w) {
+	private CompactScheme(int n, int m, int p, int r, Matrix u, Matrix v, Matrix w,
+			NonCubicBilinearAlgorithm exact) {
 		this.n = n; this.m = m; this.p = p; this.r = r;
 		this.uMat = u; this.vMat = v; this.wMat = w;
+		this.exact = exact;
 	}
 
 	public static CompactScheme of(NonCubicBilinearAlgorithm alg) {
+		if (hasNonIntegerExact(alg.u()) || hasNonIntegerExact(alg.v()) || hasNonIntegerExact(alg.w())) {
+			return new CompactScheme(alg.n, alg.m, alg.p, alg.r, null, null, null, alg);
+		}
 		return new CompactScheme(alg.n, alg.m, alg.p, alg.r,
-				bestPack(alg.denseU()), bestPack(alg.denseV()), bestPack(alg.denseW()));
+				bestPack(alg.denseU()), bestPack(alg.denseV()), bestPack(alg.denseW()), null);
 	}
 
-	public long byteSize() { return uMat.byteSize() + vMat.byteSize() + wMat.byteSize(); }
+	private static boolean hasNonIntegerExact(eu.solven.matmul.FactorMatrix f) {
+		return f instanceof eu.solven.matmul.SparseFactorMatrix s && !s.isIntegral();
+	}
+
+	public long byteSize() {
+		if (exact != null) {
+			// Sparse exact storage: a row index + a numerator per non-zero (more when big).
+			return 12L * (exact.u().nonZeros() + exact.v().nonZeros() + exact.w().nonZeros());
+		}
+		return uMat.byteSize() + vMat.byteSize() + wMat.byteSize();
+	}
 
 	public NonCubicBilinearAlgorithm expand() {
+		if (exact != null) return exact; // immutable: safe to share
 		return new NonCubicBilinearAlgorithm(n, m, p, uMat.expand(), vMat.expand(), wMat.expand());
 	}
 
