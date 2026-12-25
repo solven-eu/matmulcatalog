@@ -713,11 +713,52 @@ public final class RecursiveMaterialiser {
 	 *  {@code perm} is the EXACT axis-role permutation (file→oriented) so the pin records
 	 *  an unambiguous OrientAs when the target dims repeat (⟨7,7,5⟩ from a ⟨5,7,7⟩ file
 	 *  has TWO distinct orientations with different bud profiles — 2026-07-09). */
-	private record BudBase(NonCubicBilinearAlgorithm alg, Path path, int[] perm) {}
+	record BudBase(NonCubicBilinearAlgorithm alg, Path path, int[] perm) {}
 
-	/** Per-shape cache of ALL bud-bearing bases, for serendipitous bases. */
-	private final Map<String, List<BudBase>> budBasesCache =
-			new java.util.concurrent.ConcurrentHashMap<>();
+	/** Key of the shared bud-base cache: the disk lookup (by identity — each lookup is its
+	 *  own catalog view) and the shape, keyed exactly as the former per-instance cache. */
+	record BudBasesKey(FieldAwareLookup lookup, String shape) {
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof BudBasesKey k && k.lookup == lookup && k.shape.equals(shape);
+		}
+
+		@Override
+		public int hashCode() {
+			return System.identityHashCode(lookup) * 31 + shape.hashCode();
+		}
+	}
+
+	/** Weight budget of {@link #BUD_BASES_CACHE}: an eighth of the max heap. */
+	static final long BUD_BASES_CACHE_BYTES = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
+
+	/**
+	 * Per-shape cache of ALL bud-bearing bases, for serendipitous bases — ONE cache shared
+	 * by every materialiser (the sweep builds one materialiser per thread). It used to be
+	 * a per-instance unbounded map: the 2026-12-22 sweep heap dump (8 threads, -Xmx20g,
+	 * OOM) held 10,655 BudBase copies, one decoded scheme set per thread. Shared, a shape
+	 * is decoded once ({@code get(key, loader)} blocks concurrent loaders of the same key),
+	 * and the cache is weight-bounded by the decoded factors' size, evicting LRU. An evicted
+	 * entry is re-read from disk on the next request.
+	 */
+	static final com.google.common.cache.Cache<BudBasesKey, List<BudBase>> BUD_BASES_CACHE =
+			com.google.common.cache.CacheBuilder.newBuilder()
+					.maximumWeight(BUD_BASES_CACHE_BYTES)
+					.weigher((BudBasesKey k, List<BudBase> v) -> budBasesWeight(v))
+					.build();
+
+	/** Approximate retained bytes of a decoded bud-base list (sparse factors: an index and
+	 *  a value per non-zero, plus per-column array headers). Never 0, so even an empty list
+	 *  counts. */
+	static int budBasesWeight(List<BudBase> v) {
+		long w = 64;
+		for (BudBase b : v) {
+			NonCubicBilinearAlgorithm a = b.alg();
+			long nnz = (long) a.u().nonZeros() + a.v().nonZeros() + a.w().nonZeros();
+			w += 128 + nnz * 12 + 6L * 16 * a.r;
+		}
+		return (int) Math.min(Integer.MAX_VALUE, w);
+	}
 
 	/**
 	 * EVERY scheme on disk at ⟨n,m,p⟩ (oriented) that carries at least one bud
@@ -732,32 +773,44 @@ public final class RecursiveMaterialiser {
 	 * bud-bearer costs ~nothing and lets the σ-right base win. See
 	 * references/BUD_STRUCTURE_THEORY.md (count vs value).
 	 */
-	private List<BudBase> budBasesAt(int n, int m, int p) {
-		return budBasesCache.computeIfAbsent(n + "x" + m + "x" + p, k -> {
-			List<BudBase> out = new java.util.ArrayList<>();
-			for (Path path : diskLookup.findFiles(n, m, p)) {
-				NonCubicBilinearAlgorithm a;
-				try {
-					a = SchemeIO.read(path.toFile());
-				} catch (Exception e) {
-					continue;
-				}
-				// Offer EVERY distinct S₃ orientation reaching ⟨n,m,p⟩, not just
-				// orientAs's first match: when target dims repeat (⟨7,7,5⟩ from a
-				// ⟨5,7,7⟩ file) the two valid orientations carry DIFFERENT bud
-				// profiles, and the σ-paying one can be the second (the ⟨21,28,30⟩
-				// 9477-vs-9473 masking, 2026-07-09). Dedup identical perms only —
-				// bestFor's predict phase prices extras for ~free.
-				for (int[] perm : NonCubicBilinearAlgorithm.ORIENT_PERMS) {
-					NonCubicBilinearAlgorithm oriented = a.orientByPerm(perm);
-					if (oriented.n != n || oriented.m != m || oriented.p != p) continue;
-					if (budScore(oriented) > 0) {
-						out.add(new BudBase(oriented, path, perm.clone()));
-					}
+	List<BudBase> budBasesAt(int n, int m, int p) {
+		try {
+			return BUD_BASES_CACHE.get(new BudBasesKey(diskLookup, n + "x" + m + "x" + p),
+					() -> loadBudBases(n, m, p));
+		} catch (java.util.concurrent.ExecutionException
+				| com.google.common.util.concurrent.UncheckedExecutionException e) {
+			Throwable c = e.getCause();
+			if (c instanceof RuntimeException re) throw re;
+			if (c instanceof Error err) throw err;
+			throw new IllegalStateException(c);
+		}
+	}
+
+	private List<BudBase> loadBudBases(int n, int m, int p) {
+		List<BudBase> out = new java.util.ArrayList<>();
+		for (Path path : diskLookup.findFiles(n, m, p)) {
+			NonCubicBilinearAlgorithm a;
+			try {
+				a = SchemeIO.read(path.toFile());
+			} catch (Exception e) {
+				continue;
+			}
+			// Offer EVERY distinct S₃ orientation reaching ⟨n,m,p⟩, not just
+			// orientAs's first match: when target dims repeat (⟨7,7,5⟩ from a
+			// ⟨5,7,7⟩ file) the two valid orientations carry DIFFERENT bud
+			// profiles, and the σ-paying one can be the second (the ⟨21,28,30⟩
+			// 9477-vs-9473 masking, 2026-07-09). Dedup identical perms only —
+			// bestFor's predict phase prices extras for ~free.
+			for (int[] perm : NonCubicBilinearAlgorithm.ORIENT_PERMS) {
+				NonCubicBilinearAlgorithm oriented = a.orientByPerm(perm);
+				if (oriented.n != n || oriented.m != m || oriented.p != p) continue;
+				if (budScore(oriented) > 0) {
+					out.add(new BudBase(oriented, path, perm.clone()));
 				}
 			}
-			return out;
-		});
+		}
+		// Immutable: the list is shared by every materialiser through the cache.
+		return List.copyOf(out);
 	}
 
 	/** Independent-partition bud score: Σ over U/V/W class sizes ≥ 2. */
