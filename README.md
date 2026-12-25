@@ -137,6 +137,65 @@ page. The references are in [REFERENCES.md](REFERENCES.md); please tell us whom 
 - ZortexHQ (KwunHei Tsang): uneven block substitution of known schemes into an outer scheme [98].
 - [Aviv Orly](https://scholar.google.com/citations?user=yOUFwGAAAAAJ): uneven recombination over new outer bases, followed by product-saving steps [99].
 
+## Lineage: how a scheme is built, and why the catalog is a DAG
+
+Most schemes in the catalog are not stored as matrices. They are **stubs**: a JSON file
+with a `lineage` (a recipe) and no `u`/`v`/`w`. `LineageReplayer` rebuilds the matrices
+on demand by running the recipe. A scheme's identity is its **content hash**, the hash
+of the replayed matrices, so two recipes that build the same matrices are the same scheme.
+
+**A lineage is an expression tree.** Internal nodes are the derivation operators:
+`KronProduct`, `ConcatCols` / `ConcatRows` / `SumInner` (the three block sums),
+`Project` (restrict to sub-blocks and drop dead products), `Recombination` (a base
+scheme whose products are replaced by sub-schemes of uneven block sizes),
+`SerendipitousProduct` (bud sharing), and the orientations `OrientAs` / `Transpose` /
+`AxisPermute`. Leaves are `Atom`s. A real stub, ⟨4,16,19⟩ of rank 796 (`lineage_compact`
+`R[2x4x4; 2,2 | 4,4,4,4 | 5,4,5,5]`):
+
+```json
+{"op": "Recombination",
+ "base":   {"op": "Atom", "ref": "2x4x4@a4ed740…"},
+ "allocA": [2, 2], "allocB": [4, 4, 4, 4], "allocC": [5, 4, 5, 5],
+ "leaves": [{"op": "Atom", "ref": "2x4x5@6216e15"}, {"op": "Atom", "ref": "2x4x4@8e5986a"}]}
+```
+
+**What a leaf can be** (`LineageReplayer.classifyLeaf` is the single grammar; the replay,
+the audits and the cycle check all use it):
+
+| Leaf | Example | Resolves to | Stable over time? |
+| --- | --- | --- | --- |
+| Pin to content | `2x4x5@6216e15` | the file whose matrices have that hash | yes |
+| Pin to a stub | `2x4x4@8e5986a`, hash of a stub | that stub, **replayed in turn** | yes: it pins the stub's *lineage* |
+| Upstream pin | `Upstream(repo=…,commit=<40 hex>,path=…,sha256=…)` | the author's file at that commit (local cache, then the origin, then our `solven-eu` fork), checked byte for byte | yes |
+| Built in code | `naive-2x2x3`, `Strassen<2,2,2>=7`, `DIS09Lemma4(n=26)` | a constructor | yes |
+| Bare shape (retired) | `4x4x4` | the catalog's best ⟨4,4,4⟩ *today* | **no**: it moves with the catalog |
+
+Bare shapes were how stubs used to be written. They made replays drift: a stub's recorded
+rank went stale when the best ⟨4,4,4⟩ changed under it. In 2026-12 `FreezeLineageLeaves`
+pinned every moving leaf of every stub (5 234 stubs, 12 906 leaves) to the exact content it
+replayed to that day, writing only when the replay's hash was unchanged.
+
+**Across files, the catalog is a directed graph, and it must be acyclic.** A pin to a stub,
+or a shape leaf whose best is a stub, makes a replay *descend into another file*. Those
+descents are the edges of a graph over files. A cycle (A's recipe needs B, B's needs A)
+means the replay never ends. Worse, the replayer's fallback for an unreplayable best stub
+then quietly substitutes a worse scheme (⟨28,28,28⟩ replayed at 10 550 instead of 9 846,
+2026-10-18). Cycles can hide behind orientations: ⟨26,29,28⟩ once referenced ⟨26,28,29⟩,
+which the lookup maps back to the same file. That is why the graph is computed through the
+lookup, never from the ref strings. The guards:
+
+- the materialiser checks acyclicity before writing a stub;
+- `LineageReplayer` throws on re-entering a file already on its replay path;
+- **`TestLineageDagAcyclic`** builds the whole graph (`LineageGraph`, with the replayer's own
+  edges) on every test run and fails on any cycle; `DetectCyclicStubs` (`docs.verify`)
+  reports and, with `--delete`, removes the stubs on or reaching a cycle;
+- the scheduled `VerifySchemes --check=rank` replays every stub and compares the result with
+  the recorded rank (a stub's `m` is a snapshot of its replay; `RestampStubRanks` repairs
+  drift).
+
+Pin stubs (imported schemes kept upstream) are leaves of this graph: their recipe is the
+author's own file, so they never point back into the catalog.
+
 ## Documentation map
 
 ### Survey + reference (start here)
