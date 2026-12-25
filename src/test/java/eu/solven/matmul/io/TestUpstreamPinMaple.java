@@ -35,7 +35,7 @@ public class TestUpstreamPinMaple {
 	 * C22 = M1−M2+M3+M6). Triad i is [U (n×m, on A), V (m×p, on B), W (p×n): W[c][a] is the
 	 * coefficient of Mi in C[a][c]]. M1 is scaled (2·U, ½·W) so a {@code p/q} entry is read too.
 	 */
-	static String strassen(String m2w) {
+	public static String strassen(String m2w) {
 		String[][] t = {
 				{ "[[2,0],[0,2]]", "[[1,0],[0,1]]", "[[1/2,0],[0,1/2]]" },
 				{ "[[0,0],[1,1]]", "[[1,0],[0,0]]", m2w },
@@ -61,7 +61,7 @@ public class TestUpstreamPinMaple {
 	}
 
 	/** M2 contributes +1 to C21 and −1 to C22: W (p×n) = [[0,1],[0,-1]]. */
-	static final String M2_W = "[[0,1],[0,-1]]";
+	public static final String M2_W = "[[0,1],[0,-1]]";
 
 	/** The same coefficients read as n×p (not transposed): a misread orientation. */
 	static final String M2_W_UNTRANSPOSED = "[[0,0],[1,-1]]";
