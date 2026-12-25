@@ -43,6 +43,25 @@ public final class AttributePerminovKnown {
 
 	private static final String IMPORTED_VIA = "Perminov FastMatrixMultiplication";
 
+	/**
+	 * A file taken from Perminov's repository but credited {@code source:"FMM-Lille"} — the 395 copies whose
+	 * {@code original_source_path} named his {@code known/tensor/} FMM-Lille mirror (344 of them are in fact
+	 * his {@code results/} files, PinCopies 2026-12-25). Their source is the publisher we took them from:
+	 * {@link PerminovKnownAttribution#forPath} of the path ({@code "Perminov 2023"} for both
+	 * {@code results/} and {@code known/tensor/}). Where the RANK comes from is
+	 * {@code attribution_for_rank}'s job ({@code StampImportRankAttribution}), never {@code source}'s.
+	 * Empty for every other file.
+	 */
+	static java.util.Optional<String> publisherOfFmmCredited(JsonNode obj) {
+		if (!"FMM-Lille".equals(obj.path("source").asString(""))) return java.util.Optional.empty();
+		if (!IMPORTED_VIA.equals(obj.path("imported_via").asString(""))) return java.util.Optional.empty();
+		String osp = obj.path("original_source_path").asString("");
+		if (!osp.startsWith("schemes/results/") && !osp.startsWith("schemes/known/tensor/")) {
+			return java.util.Optional.empty();
+		}
+		return PerminovKnownAttribution.forPath(osp).map(Attribution::source).filter(x -> !x.startsWith("FMM"));
+	}
+
 	public static void main(String[] args) throws Exception {
 		boolean execute = List.of(args).contains("--execute");
 		Path root = Path.of("src/main/resources/catalog/schemes");
@@ -63,6 +82,16 @@ public final class AttributePerminovKnown {
 				JsonNode parsed = SchemeIO.parseJson(f.toFile());
 				if (!(parsed instanceof ObjectNode obj)) continue;
 				String source = obj.has("source") ? obj.get("source").asString() : "";
+				java.util.Optional<String> publisher = publisherOfFmmCredited(obj);
+				if (publisher.isPresent()) {
+					bySource.merge(publisher.get() + " (was FMM-Lille)", 1, Integer::sum);
+					if (execute) {
+						obj.put("source", publisher.get());
+						Files.writeString(f, MatrixJsonFormatter.format(obj));
+					}
+					reattributed.incrementAndGet();
+					continue;
+				}
 				// Only touch schemes currently credited to Perminov.
 				if (!source.toLowerCase().contains("perminov")) { notPerminov.incrementAndGet(); continue; }
 				if (!obj.has("original_source_path")) { noPath.incrementAndGet(); continue; }

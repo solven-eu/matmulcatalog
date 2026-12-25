@@ -1560,7 +1560,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	}
 
 	private Optional<WithSource> findByHash(int n, int m, int p, String hash, boolean stubPass) {
-		WithSource prefixHit = null;
+		List<WithSource> exactHits = new ArrayList<>(), prefixHits = new ArrayList<>();
 		for (Path path : findFiles(n, m, p)) {
 			NonCubicBilinearAlgorithm alg;
 			if (stubPass) {
@@ -1588,18 +1588,42 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 					k -> SchemeIO.contentHash(oriented.get()));
 			boolean exact = storedHash.equals(hash) || orientedHash.equals(hash);
 			boolean prefix = storedHash.startsWith(hash) || orientedHash.startsWith(hash);
-			if (exact || prefix) {
-				WithSource hit = new WithSource(oriented.get(), path);
-				if (exact) {
-					return Optional.of(hit);
-				}
-				if (prefixHit == null) {
-					prefixHit = hit;  // first short-prefix match; keep scanning for an exact one
-				}
+			if (exact) {
+				exactHits.add(new WithSource(oriented.get(), path));
+			} else if (prefix) {
+				prefixHits.add(new WithSource(oriented.get(), path));
 			}
 		}
-		return Optional.ofNullable(prefixHit);
+		List<WithSource> hits = exactHits.isEmpty() ? prefixHits : exactHits;
+		if (hits.isEmpty()) return Optional.empty();
+		// Same-content twins (an import and a derived copy carrying a lineage, both named by this hash):
+		// the replay is the same whichever file is read, but the PROVENANCE is not — the derived twin's
+		// lineage can lead back to the file pinning it (⟨3,3,7⟩ derived-00460b6 ↔ ⟨3,3,6⟩ derived-d246191,
+		// twin of the Smirnov import). Prefer a twin with the same content and no lineage: a source, so
+		// the provenance terminates. Only content-identical twins are considered (else first match wins).
+		WithSource first = hits.get(0);
+		if (hits.size() > 1) {
+			String firstHash = SchemeIO.contentHash(first.alg());
+			for (WithSource h : hits) {
+				if (!hasLineage(h.path()) && SchemeIO.contentHash(h.alg()).equals(firstHash)) return Optional.of(h);
+			}
+		}
+		return Optional.of(first);
 	}
+
+	/** Whether a scheme file carries a {@code lineage} (memoised; unreadable counts as having one). */
+	private boolean hasLineage(Path path) {
+		return lineageMemo.computeIfAbsent(path, k -> {
+			try {
+				JsonNode l = SchemeIO.parseJson(k.toFile()).get("lineage");
+				return l != null && !l.isNull();
+			} catch (Exception e) {
+				return true;
+			}
+		});
+	}
+
+	private final java.util.concurrent.ConcurrentHashMap<Path, Boolean> lineageMemo = new java.util.concurrent.ConcurrentHashMap<>();
 
 	/** A derived (non-pin) stub under the cap whose stamped hash does NOT already match {@code hash}. */
 	private static boolean isDerivedStubUnderCap(Path path, String hash) {
