@@ -263,10 +263,29 @@ public final class FreezeLineageLeaves {
 					"current lineage does not replay: " + e);
 		}
 		String target;
-		String loose = null;
+		String loose = null, stampNote = null;
+		boolean keepRecordedLeaves = false;
 		if (explicit) {
 			target = SchemeIO.contentHash(SchemeIO.read(root));
 		} else {
+			// The stamped hash is the ground truth of a stub. When its RECORDED recombination leaves rebuild it and
+			// the legacy replay (best-of-the-day blocks) does not, the leaves are right as they are: honour them
+			// (the ⟨27,28,32⟩ parent of ⟨26,28,32⟩=12219, whose ⟨7,7,2⟩/⟨6,7,2⟩ leaves reproduce its stamp).
+			String stamped = SchemeIO.readHash(root);
+			if (stamped != null && !stamped.isBlank() && !recombs.isEmpty()
+					&& !SchemeIO.contentHash(before).startsWith(stamped)) {
+				try {
+					NonCubicBilinearAlgorithm leafNow = replayer.replay(parsed.root());
+					if (SchemeIO.contentHash(leafNow).startsWith(stamped)) {
+						before = leafNow;
+						keepRecordedLeaves = true;
+					}
+				} catch (RuntimeException e) {
+					// the recorded leaves do not replay: legacy it is
+				}
+				if (!keepRecordedLeaves) stampNote = "neither the legacy replay nor the recorded leaves rebuild the stamped hash "
+						+ stamped.substring(0, Math.min(7, stamped.length()));
+			}
 			int recorded = root.path("m").asInt(-1);
 			if (before.r > recorded) {
 				return new Result(Outcome.RANK_DRIFT, 0, "recorded m=" + recorded + " replays r=" + before.r
@@ -316,7 +335,7 @@ public final class FreezeLineageLeaves {
 			boolean same = reproduces((Lineage.RecombinationN) node, use, replayer);
 			RECOMB_STATS.computeIfAbsent((pinned ? "pinned" : "moving") + (same ? "+reproduces" : "+differs"),
 					k -> new AtomicInteger()).incrementAndGet();
-			if (pinned && same) continue;
+			if (pinned && same || keepRecordedLeaves) continue;
 			ArrayNode leaves = MAPPER.createArrayNode();
 			try {
 				for (Lineage.Node lf : replayer.leavesOf(use.blocks())) leaves.add(MAPPER.readTree(Lineage.toJson(lf)));
@@ -327,6 +346,8 @@ public final class FreezeLineageLeaves {
 		}
 		String inertNote = inert == 0 ? null
 				: inert + " SerendipitousProduct node(s) among Recombination leaves (dropped when those are pinned)";
+		if (keepRecordedLeaves) inertNote = join("recorded recombination leaves rebuild the stamped hash: kept", inertNote);
+		if (stampNote != null) inertNote = join(stampNote, inertNote);
 		if (frozen.isEmpty() && pinsBySp.isEmpty() && leavesByRecomb.isEmpty()
 				&& loopBackTo(f, lineageJson, replayer).isEmpty()) {
 			return new Result(Outcome.ALREADY_FROZEN, 0, inertNote);
@@ -388,6 +409,10 @@ public final class FreezeLineageLeaves {
 		return new Result(loose == null ? Outcome.FROZEN : Outcome.FROZEN_LOOSE, frozen.size(), pinsBySp.size(),
 				leavesByRecomb.size(), repairs.size(), explicit,
 				loose == null ? inertNote : inertNote == null ? loose : loose + "; " + inertNote);
+	}
+
+	private static String join(String a, String b) {
+		return b == null ? a : a + "; " + b;
 	}
 
 	private static JsonNode atomJson(String ref) {

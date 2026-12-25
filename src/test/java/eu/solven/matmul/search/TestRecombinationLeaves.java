@@ -132,4 +132,34 @@ public class TestRecombinationLeaves {
 		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome()).as("idempotent")
 				.isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);
 	}
+
+	/**
+	 * A stub whose RECORDED leaves rebuild its stamped hash while the legacy replay (best-of-the-day blocks) does
+	 * not keeps its leaves: freezing the legacy build would replace the stamped scheme by another one (the ⟨27,28,32⟩
+	 * parent of ⟨26,28,32⟩=12219, 2026-12-26).
+	 */
+	@Test
+	public void freeze_keeps_recorded_leaves_that_rebuild_the_stamped_hash(@TempDir Path tmp) throws Exception {
+		LineageReplayer[] r = catalogs(tmp);
+		Path later = tmp.resolve("later");
+		FieldAwareLookup lookup = new FieldAwareLookup("Q", later);
+		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
+		NonCubicBilinearAlgorithm naive = NonCubicBilinearAlgorithm.naive(2, 2, 2);
+		Lineage.Node lineage = node(List.of(new Lineage.Atom("2x2x2@" + SchemeIO.contentHash(naive))));
+		NonCubicBilinearAlgorithm stamped = replayer.replay(lineage);
+		assertThat(stamped.r).isEqualTo(64);
+		assertThat(replayer.replayRecordingLegacy(lineage, new java.util.IdentityHashMap<>(), new java.util.IdentityHashMap<>()).r)
+				.as("the legacy build differs (Strassen blocks)").isEqualTo(56);
+		Path stub = Files.createDirectories(later.resolve("derived").resolve("section4"))
+				.resolve(SchemeIO.canonicalName(stamped, "derived"));
+		SchemeIO.writeStub(stamped, stub.toFile(), lineage, List.of("Z", "Q", "R", "C"));
+		String untouched = Files.readString(stub);
+
+		FreezeLineageLeaves.Result res = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(res.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);
+		assertThat(res.detail()).contains("rebuild the stamped hash");
+		assertThat(Files.readString(stub)).isEqualTo(untouched);
+		assertThat(SchemeIO.contentHash(r[1].replay(SchemeIO.readLineage(SchemeIO.parseJson(stub.toFile())).orElseThrow())))
+				.isEqualTo(SchemeIO.contentHash(stamped));
+	}
 }
