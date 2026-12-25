@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -36,13 +38,16 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Coefficients come from: the file itself (explicit schemes, complex included); the pinned
  * upstream bytes (pin stubs, from the local cache {@code ~/.cache/matmulcatalog/upstream}, unless
  * {@code --download}); the lineage replay for derived stubs whose largest dimension is at most
- * {@code --max-stub-dim} (default: no cap — measured 2026-12-25 at ~0.5 s per stub up to ⟨32,32,32⟩,
- * since only a denominator scan follows the replay), accepted only when the replay reproduces the
- * recorded rank and content hash (a stub whose lineage has moved replays another scheme).
- * Otherwise no coefficients: a scheme claiming every field gets {@code fields_not: []} (nothing can
- * be refuted without contradicting the claim), any other has its {@code fields_not} key removed
- * ("not established"). Refutations are never inferred from a lineage's leaves: a composition can
- * cancel a leaf's denominators. Non-bilinear schemes are left alone.</p>
+ * {@code --max-stub-dim} (default {@link FieldAwareLookup#stubReplayCap()}, 16: the catalog's cache
+ * cap; above it a replay can take minutes — a ⟨32,32,32⟩ lineage resolves its pinned leaves by
+ * scanning and hashing every candidate file of their shape), accepted only when the replay
+ * reproduces the recorded rank and content hash (a stub whose lineage has moved replays another
+ * scheme). Without coefficients, an existing {@code fields_not} is kept minus any claimed field —
+ * {@code SchemeIO.writeStub} stamps it from the coefficients at birth, and the legacy complements
+ * were cleared when this stamper was introduced — a scheme claiming every field gets {@code []}
+ * (nothing can be refuted without contradicting the claim), any other keeps no key ("not
+ * established"). Refutations are never inferred from a lineage's leaves: a composition can cancel a
+ * leaf's denominators. Non-bilinear schemes are left alone.</p>
  *
  * <p>A refuted field the scheme claims is an <b>over-claim</b>: listed in the report, left in
  * {@code fields[]} (never silently fixed), and kept out of {@code fields_not}, so
@@ -55,7 +60,9 @@ import tools.jackson.databind.node.ObjectNode;
  * over-claim), {@code --changed-list=PATH} (one changed file per line, for
  * {@code ReformatSchemes --check @PATH}), {@code --threads=N} (default 4), {@code --max-stub-dim=N},
  * {@code --verify-claims=always|small|never} (default small: residual-check claimed fields too when
- * the largest dimension is ≤ 16), {@code --schemes-root=DIR}, {@code --files=PATH} (one scheme per
+ * the largest dimension is ≤ 16), {@code --drop-unproven} (without coefficients, remove
+ * {@code fields_not} rather than keep it: the one-time cleanup of the legacy complements, run on
+ * the stubs still carrying one), {@code --schemes-root=DIR}, {@code --files=PATH} (one scheme per
  * line instead of the whole tree), {@code --download}.</p>
  *
  * <pre>MAVEN_OPTS="-Xmx8g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/" \
@@ -86,7 +93,7 @@ public final class StampFieldsNot {
 		boolean execute = a.contains("--execute");
 		boolean download = a.contains("--download");
 		int threads = intArg(a, "--threads=", 4);
-		int maxStubDim = intArg(a, "--max-stub-dim=", Integer.MAX_VALUE);
+		int maxStubDim = intArg(a, "--max-stub-dim=", FieldAwareLookup.stubReplayCap());
 		String verifyClaims = strArg(a, "--verify-claims=", "small");
 		Path root = Path.of(strArg(a, "--schemes-root=", SCHEMES_ROOT.toString()));
 		String report = strArg(a, "--report=", null);
@@ -96,20 +103,22 @@ public final class StampFieldsNot {
 		List<Todo> todo = new ArrayList<>();
 		if (filesList != null) {
 			for (String l : Files.readAllLines(Path.of(filesList))) {
-				if (!l.isBlank()) todo.add(new Todo(Path.of(l.strip()), Files.size(Path.of(l.strip()))));
+				if (!l.isBlank()) todo.add(new Todo(Path.of(l.strip()), weight(Path.of(l.strip()))));
 			}
 		} else {
 			try (Stream<Path> walk = Files.walk(root)) {
 				for (Path f : walk.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
-					todo.add(new Todo(f, Files.size(f)));
+					todo.add(new Todo(f, weight(f)));
 				}
 			}
 		}
+		todo.sort((x, y) -> Long.compare(y.weight(), x.weight()));
 		long totalWeight = todo.stream().mapToLong(Todo::weight).sum();
 		log.info("StampFieldsNot: {} files under {} (threads={}, max-stub-dim={}, verify-claims={}, execute={})",
 				todo.size(), root, threads, maxStubDim, verifyClaims, execute);
 
 		Context ctx = new Context(maxStubDim, verifyClaims, download);
+		ctx.dropUnproven = a.contains("--drop-unproven");
 		Map<Source, AtomicInteger> bySource = new ConcurrentHashMap<>();
 		Map<String, AtomicInteger> byRefuted = new ConcurrentHashMap<>();
 		Map<String, AtomicInteger> transitions = new ConcurrentHashMap<>();
@@ -120,54 +129,59 @@ public final class StampFieldsNot {
 		AtomicInteger done = new AtomicInteger();
 		AtomicLong doneWeight = new AtomicLong();
 		long t0 = System.nanoTime();
-		ForkJoinPool pool = new ForkJoinPool(threads);
-		try {
-			pool.submit(() -> todo.parallelStream().forEach(t -> {
-				try {
-					String existing = Files.readString(t.file());
-					ObjectNode node = (ObjectNode) MAPPER.readTree(existing);
-					Outcome o = outcome(t.file(), node, ctx);
-					bySource.computeIfAbsent(o.source(), k -> new AtomicInteger()).incrementAndGet();
-					if (o.target() != null) {
-						for (String f : o.target()) byRefuted.computeIfAbsent(f, k -> new AtomicInteger()).incrementAndGet();
-					}
-					if (!o.overclaims().isEmpty()) {
-						overclaims.add(t.file() + "\t" + SchemeIO.fieldTags(node) + "\t" + o.overclaims() + "\t"
-								+ o.reasons());
-					}
-					List<String> before = node.has("fields_not") ? strings(node.get("fields_not")) : null;
-					String formatted = withFieldsNot(node, o.target());
-					if (formatted == null) return; // unchanged
-					if (!MatrixJsonFormatter.format(existing).equals(existing)) {
-						skipped.add(t.file() + "\tnot canonical on disk");
-						return;
-					}
-					transitions.computeIfAbsent(label(before) + " → " + label(o.target()), k -> new AtomicInteger())
-							.incrementAndGet();
-					changed.add(t.file().toString());
-					lines.add(t.file() + "\t" + o.source() + "\t" + SchemeIO.fieldTags(node) + "\t" + label(before)
-							+ "\t" + label(o.target()) + "\t" + o.reasons());
-					if (execute) {
-						Files.writeString(t.file(), formatted);
-						FieldAwareLookup.onSchemeWritten(t.file().toFile());
-					}
-				} catch (Exception | OutOfMemoryError e) {
-					bySource.computeIfAbsent(Source.NONE_ERROR, k -> new AtomicInteger()).incrementAndGet();
-					skipped.add(t.file() + "\terror: " + e);
-					log.warn("[ERR] {}: {}", t.file(), e.toString());
-				} finally {
-					int d = done.incrementAndGet();
-					long w = doneWeight.addAndGet(t.weight());
-					if (d % 500 == 0 || d == todo.size()) {
-						long ms = (System.nanoTime() - t0) / 1_000_000L;
-						// Weighted by file size (pins are tiny but decode big; the cache read dominates
-						// either way): a count-based rate would mislead on the heavy tail.
-						long eta = w == 0 ? -1 : (long) (ms * (double) (totalWeight - w) / w / 1000);
-						log.info("[progress] {}/{} processed ({} changed, {} over-claims) {}ms elapsed, ~{}s remaining",
-								d, todo.size(), changed.size(), overclaims.size(), ms, eta);
-					}
+		// One task per file, heaviest first: a parallel stream hands each worker a contiguous chunk,
+		// and the last chunk (the ⟨32,32,32⟩ stubs) then runs on one thread for most of an hour.
+		java.util.function.Consumer<Todo> work = t -> {
+			try {
+				String existing = Files.readString(t.file());
+				ObjectNode node = (ObjectNode) MAPPER.readTree(existing);
+				Outcome o = outcome(t.file(), node, ctx);
+				bySource.computeIfAbsent(o.source(), k -> new AtomicInteger()).incrementAndGet();
+				if (o.target() != null) {
+					for (String f : o.target()) byRefuted.computeIfAbsent(f, k -> new AtomicInteger()).incrementAndGet();
 				}
-			})).get();
+				if (!o.overclaims().isEmpty()) {
+					overclaims.add(t.file() + "\t" + SchemeIO.fieldTags(node) + "\t" + o.overclaims() + "\t"
+							+ o.reasons());
+				}
+				List<String> before = node.has("fields_not") ? strings(node.get("fields_not")) : null;
+				String formatted = withFieldsNot(node, o.target());
+				if (formatted == null) return; // unchanged
+				if (!MatrixJsonFormatter.format(existing).equals(existing)) {
+					skipped.add(t.file() + "\tnot canonical on disk");
+					return;
+				}
+				transitions.computeIfAbsent(label(before) + " → " + label(o.target()), k -> new AtomicInteger())
+						.incrementAndGet();
+				changed.add(t.file().toString());
+				lines.add(t.file() + "\t" + o.source() + "\t" + SchemeIO.fieldTags(node) + "\t" + label(before)
+						+ "\t" + label(o.target()) + "\t" + o.reasons());
+				if (execute) {
+					Files.writeString(t.file(), formatted);
+					FieldAwareLookup.onSchemeWritten(t.file().toFile());
+				}
+			} catch (Exception | OutOfMemoryError e) {
+				bySource.computeIfAbsent(Source.NONE_ERROR, k -> new AtomicInteger()).incrementAndGet();
+				skipped.add(t.file() + "\terror: " + e);
+				log.warn("[ERR] {}: {}", t.file(), e.toString());
+			} finally {
+				int d = done.incrementAndGet();
+				long w = doneWeight.addAndGet(t.weight());
+				if (d % 500 == 0 || d == todo.size()) {
+					long ms = (System.nanoTime() - t0) / 1_000_000L;
+					// Weighted by predicted work (rank × largest dimension), heaviest first: a
+					// count-based rate would mislead badly on this order.
+					long eta = w == 0 ? -1 : (long) (ms * (double) (totalWeight - w) / w / 1000);
+					log.info("[progress] {}/{} processed ({} changed, {} over-claims) {}ms elapsed, ~{}s remaining",
+							d, todo.size(), changed.size(), overclaims.size(), ms, eta);
+				}
+			}
+		};
+		ExecutorService pool = Executors.newFixedThreadPool(threads);
+		try {
+			List<Future<?>> futures = new ArrayList<>();
+			for (Todo t : todo) futures.add(pool.submit(() -> work.accept(t)));
+			for (Future<?> f : futures) f.get();
 		} finally {
 			pool.shutdown();
 		}
@@ -210,6 +224,8 @@ public final class StampFieldsNot {
 		final String verifyClaims;
 		final boolean download;
 		private volatile LineageReplayer replayer;
+		/** Without coefficients, remove fields_not instead of keeping it (the one-time legacy cleanup). */
+		boolean dropUnproven;
 
 		Context(int maxStubDim, String verifyClaims, boolean download) {
 			this.maxStubDim = maxStubDim;
@@ -238,7 +254,7 @@ public final class StampFieldsNot {
 	/** The target {@code fields_not} of one scheme and where its evidence came from. */
 	static Outcome outcome(Path file, JsonNode node, Context ctx) throws IOException {
 		List<String> claimed = SchemeIO.fieldTags(node);
-		if (SchemeIO.isNonBilinear(node)) return none(Source.NON_BILINEAR, node, claimed, true);
+		if (SchemeIO.isNonBilinear(node)) return none(Source.NON_BILINEAR, node, claimed, true, ctx);
 		int maxDim = maxDim(node);
 		if (SchemeIO.isComplex(node)) {
 			FieldRefutation.Verdict v = FieldRefutation.refute(SchemeIO.readComplex(node), claimed);
@@ -253,7 +269,7 @@ public final class StampFieldsNot {
 			Optional<UpstreamPin> pin = UpstreamPinStubs.pinOf(node);
 			if (pin.isPresent()) {
 				if (!ctx.download && !Files.isRegularFile(UpstreamPin.cacheDir().resolve(pin.get().sha256()))) {
-					return none(Source.NONE_PIN_MISS, node, claimed, false);
+					return none(Source.NONE_PIN_MISS, node, claimed, false, ctx);
 				}
 				alg = pin.get().build();
 				src = Source.PIN;
@@ -262,7 +278,7 @@ public final class StampFieldsNot {
 					alg = ctx.replayer().replayFromFile(file.toFile());
 				} catch (RuntimeException e) {
 					log.warn("[REPLAY-FAIL] {}: {}", file, e.toString());
-					return none(Source.NONE_REPLAY_DRIFT, node, claimed, false);
+					return none(Source.NONE_REPLAY_DRIFT, node, claimed, false, ctx);
 				}
 				String hash = SchemeIO.readHash(node);
 				if (alg.r != node.path("m").asInt()
@@ -270,11 +286,11 @@ public final class StampFieldsNot {
 					// The replay is another scheme than the one recorded: its coefficients prove nothing here.
 					log.warn("[REPLAY-DRIFT] {}: replays r={} hash={} (recorded m={} hash={})", file, alg.r,
 							SchemeIO.contentHash(alg), node.path("m").asInt(), hash);
-					return none(Source.NONE_REPLAY_DRIFT, node, claimed, false);
+					return none(Source.NONE_REPLAY_DRIFT, node, claimed, false, ctx);
 				}
 				src = Source.REPLAY;
 			} else {
-				return none(Source.NONE_LARGE_STUB, node, claimed, false);
+				return none(Source.NONE_LARGE_STUB, node, claimed, false, ctx);
 			}
 		}
 		FieldRefutation.Verdict v = FieldRefutation.refute(alg, claimed, ctx.verify(maxDim));
@@ -282,13 +298,21 @@ public final class StampFieldsNot {
 	}
 
 	/**
-	 * No coefficients: claiming every field leaves nothing refutable ({@code []}); otherwise the key
-	 * is absent. {@code keep} leaves the file as it is (non-bilinear schemes).
+	 * No coefficients: an existing {@code fields_not} is kept minus the claimed fields; with none,
+	 * claiming every field leaves nothing refutable ({@code []}), otherwise the key stays absent.
+	 * {@code keep} leaves the file exactly as it is (non-bilinear schemes).
 	 */
-	private static Outcome none(Source s, JsonNode node, List<String> claimed, boolean keep) {
+	private static Outcome none(Source s, JsonNode node, List<String> claimed, boolean keep, Context ctx) {
 		List<String> target;
 		if (keep) {
 			target = node.has("fields_not") ? strings(node.get("fields_not")) : null;
+		} else if (node.has("fields_not") && !ctx.dropUnproven) {
+			// Kept: stamped from coefficients when the stub was written (SchemeIO.writeStub) or by an
+			// earlier pass that could replay it. Only a field the scheme claims is dropped (fields ∩
+			// fields_not = ∅ whatever happened before).
+			List<String> kept = new ArrayList<>(strings(node.get("fields_not")));
+			kept.removeAll(claimed);
+			target = kept;
 		} else {
 			target = claimed.containsAll(FieldRefutation.UNIVERSE) ? List.of() : null;
 		}
@@ -338,6 +362,30 @@ public final class StampFieldsNot {
 	private static String label(List<String> l) {
 		return l == null ? "absent" : l.toString();
 	}
+
+	/**
+	 * Predicted work of one file, for the ETA and the heaviest-first order: rank × largest dimension
+	 * read off the first bytes of the header (a stub's replay and a pin's decode both scale so), or
+	 * the file size when the header does not say.
+	 */
+	static long weight(Path f) throws IOException {
+		byte[] head;
+		try (var in = Files.newInputStream(f)) {
+			head = in.readNBytes(4096);
+		}
+		String h = new String(head, java.nio.charset.StandardCharsets.UTF_8);
+		java.util.regex.Matcher n = N_HEADER.matcher(h);
+		java.util.regex.Matcher m = M_HEADER.matcher(h);
+		if (n.find() && m.find()) {
+			int d = Math.max(Integer.parseInt(n.group(1)), Math.max(Integer.parseInt(n.group(2)), Integer.parseInt(n.group(3))));
+			return Math.max(1L, Long.parseLong(m.group(1)) * d);
+		}
+		return Math.max(1L, Files.size(f) / 100);
+	}
+
+	private static final java.util.regex.Pattern N_HEADER =
+			java.util.regex.Pattern.compile("\"n\":\\s*\\[(\\d+),\\s*(\\d+),\\s*(\\d+)\\]");
+	private static final java.util.regex.Pattern M_HEADER = java.util.regex.Pattern.compile("\"m\":\\s*(\\d+)");
 
 	private static int maxDim(JsonNode node) {
 		JsonNode n = node.path("n");

@@ -84,16 +84,37 @@ public final class FieldRefutation {
 		for (FactorMatrix m : List.of(alg.u(), alg.v(), alg.w())) {
 			if (m instanceof SparseFactorMatrix s) {
 				if (s.isIntegral()) continue;
-				for (int k = 0; k < s.cols(); k++) s.forEachExactInColumn(k, (row, q) -> note(q, f));
+				if (!s.isBig()) {
+					// Small layout: numerators over one shared long denominator — reduce in longs,
+					// no Rational per entry (a ⟨32,32,32⟩ factor holds ~10⁵ non-zeros).
+					long den = s.smallDenominator();
+					for (int k = 0; k < s.cols(); k++) {
+						for (long num : s.columnNumerators(k)) {
+							long d = den / gcd(Math.abs(num), den);
+							if (d != 1L) note(BigInteger.valueOf(d), f);
+						}
+					}
+					continue;
+				}
+				for (int k = 0; k < s.cols(); k++) s.forEachExactInColumn(k, (row, q) -> note(q.den(), f));
 			} else {
-				for (int k = 0; k < m.cols(); k++) m.forEachInColumn(k, (row, v) -> note(Rational.ofDouble(v), f));
+				for (int k = 0; k < m.cols(); k++) m.forEachInColumn(k, (row, v) -> note(Rational.ofDouble(v).den(), f));
 			}
 		}
 		return new Denominators(f[0], f[1], f[2], f[3]);
 	}
 
-	private static void note(Rational q, boolean[] f) {
-		BigInteger den = q.den();
+	private static long gcd(long a, long b) {
+		while (b != 0L) {
+			long t = a % b;
+			a = b;
+			b = t;
+		}
+		return a;
+	}
+
+	/** Record one coefficient's reduced denominator. */
+	private static void note(BigInteger den, boolean[] f) {
 		if (den.equals(BigInteger.ONE)) return;
 		f[0] = true;
 		if (isNumerical(den)) {

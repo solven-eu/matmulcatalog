@@ -49,9 +49,12 @@ public class TestStampFieldsNot {
 		assertThat(StampFieldsNot.withFieldsNot((ObjectNode) after, o.target())).isNull();
 	}
 
-	/** A matrix-less stub above the replay cap proves nothing: a stale complement is removed. */
+	/**
+	 * A matrix-less stub above the replay cap keeps the fields_not it was born with, minus any field it
+	 * claims (the 14x14x14-r1750-dis09_Q contradiction: F3 in both lists).
+	 */
 	@Test
-	public void large_stub_without_coefficients_loses_an_unproven_fields_not(@TempDir Path dir) throws Exception {
+	public void large_stub_without_coefficients_keeps_fields_not_minus_claims(@TempDir Path dir) throws Exception {
 		String json = """
 				{
 				  "lineage": {"op": "Atom", "ref": "17x17x17"},
@@ -65,8 +68,9 @@ public class TestStampFieldsNot {
 		ObjectNode node = (ObjectNode) MAPPER.readTree(json);
 		StampFieldsNot.Outcome o = StampFieldsNot.outcome(dir.resolve("x.json"), node, CTX);
 		assertThat(o.source()).isEqualTo(StampFieldsNot.Source.NONE_LARGE_STUB);
-		assertThat(o.target()).isNull();
-		assertThat(MAPPER.readTree(StampFieldsNot.withFieldsNot(node, null)).has("fields_not")).isFalse();
+		assertThat(o.target()).containsExactly("F2", "Z");
+		assertThat(MAPPER.readTree(StampFieldsNot.withFieldsNot(node, o.target())).get("fields_not").toString())
+				.isEqualTo("[\"F2\",\"Z\"]");
 	}
 
 	/** Claiming every field leaves nothing refutable: {@code []}, inserted right after fields. */
