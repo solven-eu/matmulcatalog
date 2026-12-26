@@ -106,13 +106,25 @@ public final class LineageGraph {
 			Set<Path> out = new LinkedHashSet<>();
 			for (String ref : refs) {
 				leaves++;
-				descent.computeIfAbsent(ref, r -> {
+				java.util.Optional<Path> target = descent.computeIfAbsent(ref, r -> {
 					try {
 						return (provenance ? replayer.leafFile(r) : replayer.stubDescent(r)).map(LineageGraph::key);
 					} catch (RuntimeException e) {
 						return java.util.Optional.empty(); // unresolvable: AuditLineageRefs' business
 					}
-				}).ifPresent(out::add);
+				});
+				if (provenance && target.isPresent() && target.get().equals(key(f))) {
+					// A ref never means the file that carries it: resolve it again without that file (the
+					// memo stays the referrer-free answer, right for every other file naming this ref).
+					// When no other file holds the content, the self-edge stays: a real self-loop, reported.
+					try {
+						java.util.Optional<Path> other = replayer.leafFile(ref, f).map(LineageGraph::key);
+						if (other.isPresent()) target = other;
+					} catch (RuntimeException e) {
+						// keep the self-edge
+					}
+				}
+				target.ifPresent(out::add);
 			}
 			edges.put(key(f), new ArrayList<>(out));
 		}
