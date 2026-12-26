@@ -64,4 +64,58 @@ public class TestLineageFloorCap {
 		assertThat(VerifyLineageFieldCompat.cappedAtLineageFloor(all, new Lineage.Atom("1x1x2"), lookup))
 				.containsExactlyElementsOf(all);
 	}
+
+	/** A one-file catalog whose ⟨1,1,2⟩ has INTEGER coefficients but declares only Q (an under-claiming leaf). */
+	private static FieldAwareLookup underClaimingIntegerLeaf(Path root) throws Exception {
+		Path dir = Files.createDirectories(root.resolve("known").resolve("section2"));
+		NonCubicBilinearAlgorithm alg = naive112(false);
+		File f = dir.resolve(SchemeIO.canonicalName(alg, "test")).toFile();
+		SchemeIO.write(alg, f);
+		SchemeIO.updateFields(f, Map.of("fields", List.of("Q", "R", "C"), "source", "test"), List.of(), true);
+		return new FieldAwareLookup("Q", root);
+	}
+
+	/**
+	 * 2026-12-26: 9 derived stubs (⟨16,17,30⟩:4668, ⟨3,15,30⟩:1000, …) replay to integer coefficients
+	 * while a leaf declares only Q; the check refused any stub's Z below the leaves' floor, so their
+	 * proven Z was held back. A Z the stub's own replay proves (replay = recorded hash, integer
+	 * coefficients, Q-validity from the floor itself) must pass; a stub whose replay is NOT what it
+	 * records proves nothing.
+	 */
+	@Test
+	public void a_stub_whose_replay_is_integer_may_claim_z_below_the_floor(@TempDir Path root, @TempDir Path out)
+			throws Exception {
+		FieldAwareLookup lookup = underClaimingIntegerLeaf(root);
+		NonCubicBilinearAlgorithm alg = naive112(false);
+		Lineage.Node lineage = new Lineage.Atom("1x1x2@" + SchemeIO.contentHash(alg).substring(0, 7));
+		assertThat(lookup.inferFieldFromLineage(lineage).field()).contains(eu.solven.matmul.algebra.Field.Q);
+
+		File stub = out.resolve("1x1x2-stub.json").toFile();
+		// Born with the leaves' [Q,R,C]; writeStub adds what the integer coefficients prove.
+		SchemeIO.writeStub(alg, stub, lineage, List.of("Q", "R", "C"));
+		var node = SchemeIO.parseJson(stub);
+		assertThat(SchemeIO.fieldTags(node)).contains("Z");
+		assertThat(VerifyLineageFieldCompat.check(stub.toPath(), node, lookup))
+				.as("integer replay + Q floor proves Z").isEmpty();
+
+		// The same claim on a stub whose recorded hash is not what its lineage replays to.
+		String json = Files.readString(stub.toPath()).replace(SchemeIO.contentHash(alg), "0".repeat(64));
+		Files.writeString(stub.toPath(), json);
+		var drifted = SchemeIO.parseJson(stub);
+		assertThat(VerifyLineageFieldCompat.check(stub.toPath(), drifted, lookup))
+				.as("a replay that is not the recorded scheme proves nothing about it").isPresent();
+	}
+
+	/** Rational coefficients never prove Z, stub or not: the check keeps its teeth. */
+	@Test
+	public void a_stub_with_a_rational_replay_claiming_z_is_refused(@TempDir Path root, @TempDir Path out)
+			throws Exception {
+		FieldAwareLookup lookup = catalogWith(root, true);
+		NonCubicBilinearAlgorithm alg = naive112(true);
+		Lineage.Node lineage = new Lineage.Atom("1x1x2@" + SchemeIO.contentHash(alg).substring(0, 7));
+		File stub = out.resolve("1x1x2-half-stub.json").toFile();
+		SchemeIO.writeStub(alg, stub, lineage, List.of("Z", "Q", "R", "C")); // fabricated Z
+		var node = SchemeIO.parseJson(stub);
+		assertThat(VerifyLineageFieldCompat.check(stub.toPath(), node, lookup)).isPresent();
+	}
 }

@@ -4,10 +4,13 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
+import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.algebra.Field;
 import eu.solven.matmul.catalog.FieldAwareLookup;
+import eu.solven.matmul.catalog.FieldRefutation;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.search.LineageReplayer;
 
 import tools.jackson.databind.JsonNode;
 
@@ -59,7 +62,9 @@ public final class VerifyLineageFieldCompat {
 	 * Returns a {@link Violation} iff {@code root}'s declared {@code fields[]}
 	 * names a characteristic-0 field strictly narrower than what its lineage
 	 * atoms support. Empty for atoms (no lineage), unknown-leaf lineages, and
-	 * finite-field floors. Pure metadata — no dense replay.
+	 * finite-field floors, and when the scheme's own coefficients prove the declared field
+	 * ({@link #contentProves}). Pure metadata for every scheme that passes the floor; only a
+	 * suspect is read (explicit) or replayed (stub).
 	 */
 	public static Optional<Violation> check(Path file, JsonNode root, FieldAwareLookup lookup) {
 		Optional<Lineage.Node> lin = SchemeIO.readLineage(root);
@@ -78,7 +83,7 @@ public final class VerifyLineageFieldCompat {
 			}
 		}
 		if (narrowest == null) return Optional.empty();  // declares no char-0 field at all
-		if (char0Rank(narrowest) < floor && !contentProves(root, narrowest)) {
+		if (char0Rank(narrowest) < floor && !contentProves(file, root, narrowest, lookup)) {
 			String lstr = root.has("lineage_compact") ? root.get("lineage_compact").asString()
 					: root.has("lineage_str") ? root.get("lineage_str").asString() : "lineage";
 			return Optional.of(new Violation(file, narrowest.name(), inferred.get().name(), lstr));
@@ -87,31 +92,62 @@ public final class VerifyLineageFieldCompat {
 	}
 
 	/**
-	 * A matrix-bearing scheme whose own coefficients establish {@code declared} is not an
-	 * over-claim, whatever its lineage resolves to today: a bare-shape leaf follows the
-	 * catalog-best, so a lineage written over an integer parent reads as "Q floor" once a
-	 * rational scheme becomes that shape's best (2026-12-20: ⟨2,7,8⟩:91, cut from an integer
-	 * ⟨2,7,9⟩ before a Q-only ⟨2,7,9⟩ was imported). The matrices are ground truth, as in
-	 * {@code RestampLineageOverclaims}. Only reached when a violation is otherwise found, so
-	 * the parse cost is paid on the rare suspect file.
+	 * A scheme whose own coefficients establish {@code declared} is not an over-claim, whatever its
+	 * lineage resolves to today: a bare-shape leaf follows the catalog-best, so a lineage written
+	 * over an integer parent reads as "Q floor" once a rational scheme becomes that shape's best
+	 * (2026-12-20: ⟨2,7,8⟩:91, cut from an integer ⟨2,7,9⟩ before a Q-only ⟨2,7,9⟩ was imported),
+	 * and a serendipitous product's second factor is classified by its bare shape. The coefficients
+	 * are ground truth, as in {@code RestampLineageOverclaims}. Only reached when a violation is
+	 * otherwise found, so the cost is paid on the rare suspect file.
+	 *
+	 * <p>Only {@code Z} can be proven this way, and the proof is exact: the floor itself says the
+	 * composition is valid over Q (every atom is), and integer coefficients turn that identity into
+	 * one over Z ({@link FieldRefutation#provenGivenChar0}). The coefficients are the file's own
+	 * matrices or, for a stub, its lineage replayed — accepted only when the replay reproduces the
+	 * recorded rank and content hash (a stub whose lineage has moved replays another scheme, and
+	 * proves nothing about the record). Until 2026-12-26 stubs were refused outright, which held
+	 * back 9 stubs whose replays are integer (e.g. ⟨16,17,30⟩:4668, ⟨3,15,30⟩:1000) and forced stub
+	 * writers to cap their claim at the leaves' floor.</p>
 	 */
-	private static boolean contentProves(JsonNode root, Field declared) {
-		if (declared != Field.Z || SchemeIO.isStub(root)) return false;
-		if (!root.has("u") && !root.has("u_sparse")) return false;
+	static boolean contentProves(Path file, JsonNode root, Field declared, FieldAwareLookup lookup) {
+		if (declared != Field.Z) return false;
 		try {
-			var alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
-			// Integer coefficients; that they compute matmul is the coefficients check's job.
-			for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-				for (double[] row : mat) {
-					for (double v : row) {
-						if (v != Math.rint(v)) return false;
-					}
+			NonCubicBilinearAlgorithm alg;
+			if (SchemeIO.isStub(root)) {
+				if (file == null || lookup == null) return false;
+				alg = replayerFor(lookup).replayFromFile(file.toFile());
+				String hash = SchemeIO.readHash(root);
+				if (alg.r != root.path("m").asInt(-1) || hash == null || hash.isEmpty()
+						|| !hash.equals(SchemeIO.contentHash(alg))) {
+					return false;
 				}
+			} else if (root.has("u") || root.has("u_sparse")) {
+				alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
+			} else {
+				return false;
 			}
-			return true;
+			// Exact denominators (never doubles). That the matrices compute matmul is the floor's
+			// premise here; for explicit matrices the coefficients / full checks also judge it.
+			return FieldRefutation.provenGivenChar0(FieldRefutation.denominators(alg)).contains("Z");
 		} catch (RuntimeException | java.io.IOException e) {
 			return false;
 		}
+	}
+
+	private static volatile FieldAwareLookup replayerLookup;
+	private static volatile LineageReplayer replayer;
+
+	/** One replayer per lookup (thread-safe: its replay descent is thread-local). */
+	private static LineageReplayer replayerFor(FieldAwareLookup lookup) {
+		if (replayer == null || replayerLookup != lookup) {
+			synchronized (VerifyLineageFieldCompat.class) {
+				if (replayer == null || replayerLookup != lookup) {
+					replayer = LineageReplayer.withDefaultPool(lookup);
+					replayerLookup = lookup;
+				}
+			}
+		}
+		return replayer;
 	}
 
 	/**
@@ -126,6 +162,12 @@ public final class VerifyLineageFieldCompat {
 	 * ({@code MaterialiseSubstitutionProjections}: fields from the built coefficients;
 	 * {@code RestampStubRanks}: the old stub's fields kept while its bare-shape leaves had moved
 	 * to newly imported Q-only bases) and the PR's catalog verification refused four stubs.</p>
+	 *
+	 * <p>Since 2026-12-26 {@link #check} accepts a {@code Z} the stub's own replayed coefficients
+	 * prove, and {@code SchemeIO.writeStub} adds it back at birth when they do
+	 * ({@code SchemeIO.withCoefficientProvenFields}): this cap now only removes a {@code Z} nothing
+	 * proves (an old claim carried over a lineage whose leaves moved), never one the coefficients
+	 * establish.</p>
 	 */
 	public static List<String> cappedAtLineageFloor(List<String> fields, Lineage.Node lineage,
 			FieldAwareLookup lookup) {
