@@ -124,8 +124,8 @@ public class TestVerifySchemes {
 	}
 
 	/**
-	 * 2026-12-26: 1,422 stubs above dim 16 replayed matrices whose content hash differs from their stamped
-	 * {@code hash}, 1,408 of them at the SAME rank — invisible to a rank-only check, though every
+	 * 2026-12-26: 1,118 stubs above dim 16 replayed matrices whose content hash differs from their stamped
+	 * {@code hash}, 1,112 of them at the SAME rank — invisible to a rank-only check, though every
 	 * {@code shape@hash} pin, deep link and field proof assumes hash = what the stub builds. A stub whose leaf
 	 * content changes under it (here: the catalog-best ⟨2,2,2⟩ of a temp catalog swapped from Strassen to
 	 * Winograd, both rank 7) must be reported as hash drift; the same stub over the unchanged leaf passes.

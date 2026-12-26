@@ -392,7 +392,7 @@ Canonical examples (all from real silent regressions in this repo):
   (`TestLineageAtomFromFilename`). Two tools that answer the same question must share one
   grammar: `AuditLineageRefs` reported 17 859 "unresolvable" refs that all replayed until
   it delegated to `LineageReplayer.classifyLeaf` (`TestAuditLineageRefs`).
-- A stub's `hash` is a snapshot too, and a rank-only check cannot see it move: 1,050 stubs
+- A stub's `hash` is a snapshot too, and a rank-only check cannot see it move: 1,112 stubs
   above dim 16 replayed at their recorded `m` to OTHER matrices (2026-12-26). The freezes
   (#100/#109) had pinned each moving part to what it resolved to on the freeze day — a legacy
   stem to the catalog-best instead of the file it names, a serendipitous inner block to a

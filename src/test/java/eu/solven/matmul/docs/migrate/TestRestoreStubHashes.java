@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * {@link RestoreStubHashes} brings a stub whose lineage no longer rebuilds its stamped {@code hash} back to the
- * recorded content, without touching {@code m}, {@code hash} or {@code fields}. The drift it repairs (1,050 stubs
+ * recorded content, without touching {@code m}, {@code hash} or {@code fields}. The drift it repairs (1,112 stubs
  * above dim 16 on 2026-12-26) came from freezes that pinned each moving part to what it resolved to on the freeze
  * day: a same-rank sibling instead of the file the stub was built on, or the catalog-best instead of the file a
  * legacy stem names.

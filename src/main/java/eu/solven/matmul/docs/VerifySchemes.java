@@ -329,7 +329,7 @@ public final class VerifySchemes {
 			// Hash drift: the stamped hash names the matrices the lineage built when the stub was written;
 			// every `shape@hash` pin, deep link and field proof relies on it. A lineage that builds other
 			// matrices today (a leaf that moved, a same-rank sibling frozen in its place) is a broken record
-			// even at the same rank (1,422 stubs above dim 16 on 2026-12-26; RestoreStubHashes repairs them).
+			// even at the same rank (1,118 stubs above dim 16 on 2026-12-26; RestoreStubHashes repairs them).
 			String stamped = SchemeIO.readHash(root);
 			String replayed = SchemeIO.contentHash(actual);
 			if (stamped != null && !stamped.isBlank() && !replayed.startsWith(stamped)) {

@@ -68,7 +68,7 @@ import tools.jackson.databind.node.ObjectNode;
  * reported ({@link Outcome#RANK_DRIFT}), one that replays below it is frozen as it replays today
  * ({@link Outcome#FROZEN_LOOSE}), and one that replays at its recorded {@code m} but to other matrices than its
  * stamped {@code hash} is skipped and reported ({@link Outcome#HASH_DRIFT}): the before/after guard alone froze
- * 1,408 such stubs at the wrong content (found 2026-12-26).</p>
+ * 1,112 such stubs at the wrong content (found 2026-12-26).</p>
  *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.FreezeLineageLeaves
  *     [-Dexec.args="--execute --limit=N --sample=N --shape=NxMxP --files=list.txt"]</pre>
@@ -300,7 +300,7 @@ public final class FreezeLineageLeaves {
 			}
 			int recorded = root.path("m").asInt(-1);
 			// Same rank, other matrices: freezing would lock the drifted content in under the stamp that names
-			// another (1,408 stubs on 2026-12-26, frozen by the #100/#109 passes at what they replayed that day).
+			// another (1,112 stubs on 2026-12-26, frozen by the #100/#109 passes at what they replayed that day).
 			// Restore the stamp first (RestoreStubHashes), or restamp the hash (RestampStubRanks --hash-drift).
 			if (stampDrift && !keepRecordedLeaves && before.r == recorded) {
 				return new Result(Outcome.HASH_DRIFT, 0, "replays " + SchemeIO.contentHash(before).substring(0, 7)

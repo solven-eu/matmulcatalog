@@ -90,7 +90,7 @@ public class TestFreezeLineageLeaves {
 
 	/**
 	 * A stub replaying at its recorded rank but to other matrices than its stamped {@code hash} is NOT frozen: the
-	 * before/after guard alone (replay unchanged by the freeze) locked 1,408 such stubs in at the drifted content
+	 * before/after guard alone (replay unchanged by the freeze) locked 1,112 such stubs in at the drifted content
 	 * on the #100/#109 passes, making the wrong matrices permanent under a stamp that names others (2026-12-26).
 	 */
 	@Test
