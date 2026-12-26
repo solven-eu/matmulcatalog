@@ -17,7 +17,9 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>{@code -Dmatmul.lookup.pins}: {@code fetch} (default) reads the local cache, else downloads at the
  * pinned commit ({@link UpstreamPin#build}); {@code cached} decodes only what the cache holds; {@code off}
- * treats pin stubs like other stubs (no matrices), the behaviour before 2026-12-22.</p>
+ * gives pin stubs no matrices, the behaviour before 2026-12-22. An undecoded pin stub is never served
+ * as a derived stub (whose lineage the lookup replays since 2026-12-25): its lineage is the
+ * {@code Upstream(...)} atom itself, so "replaying" it would download it all the same.</p>
  */
 public final class UpstreamPinStubs {
 	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(UpstreamPinStubs.class);
