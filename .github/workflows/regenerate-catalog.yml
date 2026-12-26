@@ -3,7 +3,7 @@ name: Regenerate catalog manifests
 # Re-runs the three docs/* generators and commits the updated files
 # if they differ from the committed version:
 #
-#   * GenerateCatalogManifest  → docs/catalog.json
+#   * GenerateCatalogManifest  → docs/catalog.json (index) + docs/catalog/dNN.json (one shard per max_dim)
 #   * GenerateCitedBounds      → docs/cited-bounds.json
 #       (now also dynamically flips scheme_provided based on on-disk files,
 #       so adding a materialised scheme should regenerate this file)
@@ -126,6 +126,7 @@ jobs:
           changed_files=$(git diff --name-only -- \
               src/main/resources/catalog \
               docs/catalog.json \
+              docs/catalog \
               docs/cited-bounds.json \
               docs/derived-from-cited-bounds.json \
               references/fmm-cross-check.md \
@@ -140,6 +141,7 @@ jobs:
             echo "$changed_files"
             git --no-pager diff --stat -- \
                 docs/catalog.json \
+                docs/catalog \
                 docs/cited-bounds.json \
                 docs/derived-from-cited-bounds.json \
                 references/fmm-cross-check.md \
@@ -155,7 +157,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git add src/main/resources/catalog docs/catalog.json docs/cited-bounds.json docs/derived-from-cited-bounds.json \
+          git add src/main/resources/catalog docs/catalog.json docs/catalog docs/cited-bounds.json docs/derived-from-cited-bounds.json \
                   references/fmm-cross-check.md references/reference-comparison.md \
                   docs/comparison/fmm-gap-report.md
           git commit -m "Regenerate docs/*.json + upstream comparison reports
