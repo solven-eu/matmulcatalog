@@ -542,6 +542,7 @@
       "format": [17, 17, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -561,7 +562,6 @@
       "hash7": "3f73632",
       "fields_not": [
         "F2",
-        "F3",
         "Z"
       ],
       "explicitable": true,
@@ -569,7 +569,8 @@
       "external_best_rank": 2723,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 182
+      "bud_score": 182,
+      "pareto_rank_buds": true
     },
     {
       "format": [10, 10, 17],
@@ -885,6 +886,10 @@
       "lineage_compact": "11x12x18 ⊖[p1]",
       "file": "derived/section17/11x12x17-r1385-derived-503028f.json",
       "hash7": "503028f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1369,
@@ -950,6 +955,11 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x11x13-r210.json,sha256=3496545689186ce539af20d6d8096f82612a610444e86f529249eb20e3d370a9)→⟨11,13,2⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/11x13x15-r1340.json,sha256=9a6f72b1dce6bb4e787de6b4e7b41d2d00f6e2c65cb13321b1b1ce1a7aae9ee2)",
       "file": "derived/section17/11x13x17-r1550-derived-b619a60.json",
       "hash7": "b619a60",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1553, "details_url": "https://fmm.univ-lille.fr/11x13x17.html"},
       "external_best_rank": 1553,
@@ -1077,6 +1087,10 @@
       "lineage_compact": "R[3x4x4; 3,4,4 | 4,4,4,4 | 5,4,4,4]",
       "file": "derived/section17/11x16x17-r1864-derived-4440b08.json",
       "hash7": "4440b08",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1868, "details_url": "https://fmm.univ-lille.fr/11x16x17.html"},
       "external_best_rank": 1868,
@@ -1090,6 +1104,7 @@
       "format": [11, 17, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -1102,13 +1117,16 @@
       "lineage_compact": "2x17x17 +n Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/9x17x17_1542_dyadic/9x17x17_m1542.json.gz,sha256=a3d2bf8f0c98d660569e59decbe686a8145da2c698f4dec7d067768bb3f9a0a0)",
       "file": "derived/section17/11x17x17-r1974-derived-a8e63d5.json",
       "hash7": "a8e63d5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1974, "details_url": "https://fmm.univ-lille.fr/11x17x17.html"},
       "external_best_rank": 1974,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [11, 17, 17],
@@ -1126,12 +1144,18 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-2x17x17_m439.json,sha256=355c25a298692e2190bb7060f51c9ab5430f5327dc06e2de95b8a3fa267f050b) +n Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/9x17x17_1542_dyadic/9x17x17_m1542.json.gz,sha256=a3d2bf8f0c98d660569e59decbe686a8145da2c698f4dec7d067768bb3f9a0a0)",
       "file": "derived/section17/11x17x17-r1981-derived-716c75b.json",
       "hash7": "716c75b",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1974, "details_url": "https://fmm.univ-lille.fr/11x17x17.html"},
       "external_best_rank": 1974,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [11, 17, 17],
@@ -1188,6 +1212,10 @@
       "lineage_compact": "R[3x4x4^ABC->CBA; 3,3,3,3 | 3,3,3,3 | 5,6,6]",
       "file": "derived/section17/12x12x17-r1480-derived-f8977ce.json",
       "hash7": "f8977ce",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1490, "details_url": "https://fmm.univ-lille.fr/12x12x17.html"},
       "external_best_rank": 1490,
@@ -1219,6 +1247,10 @@
       "lineage_compact": "R[3x4x4^ABC->CBA; 3,3,3,3 | 3,3,4,3 | 5,6,6]",
       "file": "derived/section17/12x13x17-r1636-derived-32776fa.json",
       "hash7": "32776fa",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1617,
@@ -1291,6 +1323,10 @@
       "lineage_compact": "R[3x4x5^ABC->BCA; 3,3,3,3 | 3,3,3,3,3 | 6,5,6]",
       "file": "derived/section17/12x15x17-r1836-derived-f0d11da.json",
       "hash7": "f0d11da",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1834,
@@ -1327,6 +1363,10 @@
       "lineage_compact": "R[3x4x4; 4,4,4 | 4,4,4,4 | 5,4,4,4]",
       "file": "derived/section17/12x16x17-r1980-derived-f0cf812.json",
       "hash7": "f0cf812",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1971,
@@ -1358,6 +1398,10 @@
       "lineage_compact": "12x17x18→⟨12,18,17⟩ ⊖[m4]",
       "file": "derived/section17/12x17x17-r2088-derived-ce7fe13.json",
       "hash7": "ce7fe13",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2057,
@@ -1429,6 +1473,10 @@
       "lineage_compact": "R[3x4x4^ABC->CBA; 4,3,3,3 | 3,3,4,3 | 5,6,6]",
       "file": "derived/section17/13x13x17-r1805-derived-0892627.json",
       "hash7": "0892627",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1812, "details_url": "https://fmm.univ-lille.fr/13x13x17.html"},
       "external_best_rank": 1812,
@@ -1480,6 +1528,11 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x13x14-r262.json,sha256=12ada5d96c90b67e93b876d59c0f5453656cdc7475e980d6934692c7de9ef1ae)→⟨13,14,2⟩ +p Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_classic_le16/13x14x15_m1644_Q.json.gz,sha256=847f245bc54ca537c6ddc68b164dc295a4fb2ce4b452aa019f7fc88efc9a6bf8)",
       "file": "derived/section17/13x14x17-r1906-derived-ee93019.json",
       "hash7": "ee93019",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1914, "details_url": "https://fmm.univ-lille.fr/13x14x17.html"},
       "external_best_rank": 1914,
@@ -1545,6 +1598,10 @@
       "lineage_compact": "R[3x4x5^ABC->BCA; 3,3,3,4 | 3,3,3,3,3 | 6,5,6]",
       "file": "derived/section17/13x15x17-r2037-derived-922c2f6.json",
       "hash7": "922c2f6",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2041, "details_url": "https://fmm.univ-lille.fr/13x15x17.html"},
       "external_best_rank": 2041,
@@ -1576,6 +1633,10 @@
       "lineage_compact": "R[2x2x2; 7,6 | 8,8 | 9,8]",
       "file": "derived/section17/13x16x17-r2164-derived-2049e24.json",
       "hash7": "2049e24",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2148,
@@ -1607,6 +1668,10 @@
       "lineage_compact": "R[2x2x2; 7,6 | 9,8 | 9,8]",
       "file": "derived/section17/13x17x17-r2317-derived-a2e9b0b.json",
       "hash7": "a2e9b0b",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2312, "details_url": "https://fmm.univ-lille.fr/13x17x17.html"},
       "external_best_rank": 2312,
@@ -1618,6 +1683,7 @@
       "format": [14, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -1630,6 +1696,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x14x14-r280.json,sha256=470bd03b0f3622f76a4e02ee86ca1914d6e3a748d7806bfd50068fe5faa79309)→⟨14,14,2⟩ +p Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_classic_le16/14x14x15_m1709_Q.json.gz,sha256=7ec6982262eef8aecec6f79dab2a67c9d7a07b0ee48a9dfbb17549cb3a98b01f)",
       "file": "derived/section17/14x14x17-r1989-derived-bb091e6.json",
       "hash7": "bb091e6",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1989, "details_url": "https://fmm.univ-lille.fr/14x14x17.html"},
       "external_best_rank": 1989,
@@ -1655,13 +1725,16 @@
       "lineage_compact": "2x14x14→⟨14,14,2⟩ +p 14x14x15",
       "file": "derived/section17/14x14x17-r2010-derived-5cca5c0.json",
       "hash7": "5cca5c0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1989, "details_url": "https://fmm.univ-lille.fr/14x14x17.html"},
       "external_best_rank": 1989,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [14, 14, 17],
@@ -1680,6 +1753,10 @@
       "lineage_compact": "3x4x7→⟨3,7,4⟩ +m 3x4x7→⟨3,7,4⟩ +p 3x10x14→⟨3,14,10⟩→⟨14,14,3⟩ +p 14x14x14",
       "file": "derived/section17/14x14x17-r2031-derived-850a8f3.json",
       "hash7": "850a8f3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1989, "details_url": "https://fmm.univ-lille.fr/14x14x17.html"},
       "external_best_rank": 1989,
@@ -1704,6 +1781,10 @@
       "lineage_compact": "3x4x7→⟨3,7,4⟩ +m 3x4x7→⟨3,7,4⟩ +p 3x10x14→⟨3,14,10⟩→⟨14,14,3⟩ +p 14x14x14",
       "file": "derived/section17/14x14x17-r2032-derived-59397f8.json",
       "hash7": "59397f8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1989, "details_url": "https://fmm.univ-lille.fr/14x14x17.html"},
       "external_best_rank": 1989,
@@ -1762,6 +1843,11 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x14x15-r301.json,sha256=1191d0b0ab86c17b2a9555e5748f7f9924511adf8eb41fb5e295f3333b5c4f5a)→⟨14,15,2⟩ +p Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_classic_le16/14x15x15_m1836_Q.json.gz,sha256=218a1a9c8dc2a5829006e4ca94b3f273c31f1a0492c36e4dbc97afe9485c8531)",
       "file": "derived/section17/14x15x17-r2137-derived-f32a756.json",
       "hash7": "f32a756",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2144, "details_url": "https://fmm.univ-lille.fr/14x15x17.html"},
       "external_best_rank": 2144,
@@ -1826,6 +1912,10 @@
       "lineage_compact": "R[2x2x2; 7,7 | 8,8 | 9,8]",
       "file": "derived/section17/14x16x17-r2306-derived-64e830f.json",
       "hash7": "64e830f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2278,
@@ -1898,6 +1988,10 @@
       "lineage_compact": "R[3x5x5^ABC->CBA; 3,3,3,3,3 | 3,3,3,3,3 | 6,6,5]",
       "file": "derived/section17/15x15x17-r2260-derived-2c09f91.json",
       "hash7": "2c09f91",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2305, "details_url": "https://fmm.univ-lille.fr/15x15x17.html"},
       "external_best_rank": 2305,
@@ -1923,6 +2017,11 @@
       "lineage_compact": "naive-15x16x1 +p 15x16x16",
       "file": "derived/section17/15x16x17-r2413-derived-7a2da49.json",
       "hash7": "7a2da49",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2334,
@@ -1992,6 +2091,10 @@
       "lineage_compact": "15x17x18 ⊖[p0]",
       "file": "derived/section17/15x17x17-r2616-derived-9a84b92.json",
       "hash7": "9a84b92",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2490,
@@ -2023,6 +2126,10 @@
       "lineage_compact": "R[2x2x2; 7,8 | 8,9 | 9,8]",
       "file": "derived/section17/15x17x17-r2619-derived-4359112.json",
       "hash7": "4359112",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2490,
@@ -2052,6 +2159,11 @@
       "lineage_compact": "naive-16x16x1 +p 16x16x16",
       "file": "derived/section17/16x16x17-r2492-derived-0465478.json",
       "hash7": "0465478",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2392,
@@ -2081,6 +2193,11 @@
       "lineage_compact": "naive-16x16x1 +p 16x16x16",
       "file": "derived/section17/16x16x17-r2493-derived-4811d9b.json",
       "hash7": "4811d9b",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2392,
@@ -2116,6 +2233,10 @@
       "lineage_compact": "naive-16x16x1 +p R[4x4x4; 1,1,1,1 | 1,1,1,1 | 1,1,1,1] ⊗ R[4x4x4; 1,1,1,1 | 1,1,1,1 | 1,1,1,1]",
       "file": "derived/section17/16x16x17-r2560-derived-08f4c74.json",
       "hash7": "08f4c74",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2392,
@@ -2146,6 +2267,11 @@
       "lineage_compact": "17x17x17 ∖[8||]",
       "file": "derived/section17/16x17x17-r2689-derived-6954121.json",
       "hash7": "6954121",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2553,
@@ -2312,6 +2438,10 @@
       "lineage_compact": "2x4x5→⟨4,2,5⟩ +n 2x5x6→⟨6,2,5⟩ +n R[2x5x7; 1,1 | 1,1,1,1,1 | 1,1,1,1,1,1,1]→⟨7,2,5⟩",
       "file": "derived/section17/17x2x5-r134-derived-bcb35ed.json",
       "hash7": "bcb35ed",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 133, "details_url": "https://fmm.univ-lille.fr/2x5x17.html"},
       "external_best_rank": 133,
@@ -2341,6 +2471,10 @@
       "lineage_compact": "R[2x4x5; 1,1 | 1,1,1,1,1 | 1,1,1,1] +p R[2x5x6; 1,1 | 1,1,1,1,1 | 1,1,1,1,1,1] +p R[2x5x7; 1,1 | 1,1,1,1,1 | 1,1,1,1,1,1,1]",
       "file": "derived/section17/2x5x17-r134-derived-335fb0a.json",
       "hash7": "335fb0a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 133, "details_url": "https://fmm.univ-lille.fr/2x5x17.html"},
       "external_best_rank": 133,
@@ -2436,6 +2570,10 @@
       "lineage_compact": "3x3x5→⟨5,3,3⟩ +n 3x3x7→⟨7,3,3⟩ ∖[0||] +n 3x3x7→⟨7,3,3⟩ ∖[0||]",
       "file": "derived/section17/17x3x3-r116-derived-96ff2f0.json",
       "hash7": "96ff2f0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 116, "details_url": "https://fmm.univ-lille.fr/3x3x17.html"},
       "external_best_rank": 116,
@@ -2448,6 +2586,8 @@
       "format": [2, 10, 17],
       "max_dim": 17,
       "fields": [
+        "F2",
+        "F3",
         "Q",
         "R",
         "C"
@@ -2460,6 +2600,9 @@
       "lineage_compact": "naive-2x10x1 +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x10x16-r234.json,sha256=19883cafd0e660522c91bfd713bb83bd5dc63dce7aa985530ac720391a74aa2a)",
       "file": "derived/section17/2x10x17-r254-derived-402b0af.json",
       "hash7": "402b0af",
+      "fields_not": [
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 254, "details_url": "https://fmm.univ-lille.fr/2x10x17.html"},
       "external_best_rank": 254,
@@ -2485,6 +2628,10 @@
       "lineage_compact": "R[2x4x5^ABC->BCA; 1,1,1,1 | 1,1,1,1,1 | 1,1] +n 2x5x6→⟨6,5,2⟩→⟨2,10,5⟩ +p 2x10x12",
       "file": "derived/section17/2x10x17-r255-derived-3ef6401.json",
       "hash7": "3ef6401",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 254, "details_url": "https://fmm.univ-lille.fr/2x10x17.html"},
       "external_best_rank": 254,
@@ -2496,6 +2643,7 @@
       "format": [2, 11, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2508,6 +2656,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x8x11-r131.json,sha256=85fbc588360cb5cb35675bfdaada642eb04c6b36777f96a8c920be014be4c677)→⟨2,11,8⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x9x11-r147.json,sha256=84121ca39f7eb74f50a50f4b0fdc66366d1f743d30e07865c6362e3c33b0f98d)→⟨2,11,9⟩",
       "file": "derived/section17/2x11x17-r278-derived-de61467.json",
       "hash7": "de61467",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 279, "details_url": "https://fmm.univ-lille.fr/2x11x17.html"},
       "external_best_rank": 279,
@@ -2549,6 +2701,7 @@
       "format": [2, 12, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2563,7 +2716,6 @@
       "hash7": "c5079ae",
       "fields_not": [
         "F2",
-        "F3",
         "Z"
       ],
       "explicitable": true,
@@ -2572,13 +2724,13 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 3, "total": 3}
     },
     {
       "format": [2, 13, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2591,6 +2743,10 @@
       "lineage_compact": "naive-2x13x1 +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x13x16-r297.json,sha256=02a07519d85ef93fb82dc9b3fe600914d177c0b602b236a300368c7e16e223f1)",
       "file": "derived/section17/2x13x17-r323-derived-cd6b1be.json",
       "hash7": "cd6b1be",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 328, "details_url": "https://fmm.univ-lille.fr/2x13x17.html"},
       "external_best_rank": 328,
@@ -2616,6 +2772,11 @@
       "lineage_compact": "R[2x4x5^ABC->CAB; 1,1,1,1,1 | 1,1 | 1,1,1,1] +n 2x4x8→⟨8,2,4⟩→⟨2,13,4⟩ +p 2x13x13",
       "file": "derived/section17/2x13x17-r341-derived-1792bfd.json",
       "hash7": "1792bfd",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 328, "details_url": "https://fmm.univ-lille.fr/2x13x17.html"},
       "external_best_rank": 328,
@@ -2627,6 +2788,7 @@
       "format": [2, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2639,13 +2801,18 @@
       "lineage_compact": "naive-2x14x1 +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x14x16-r320.json,sha256=977e4c1c448f208e7785f34d4e3e669541ba53707e67a149c3bfbe03f5d72e44)",
       "file": "derived/section17/2x14x17-r348-derived-902023d.json",
       "hash7": "902023d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 350, "details_url": "https://fmm.univ-lille.fr/2x14x17.html"},
       "external_best_rank": 350,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "solven_discovery": true,
-      "bud_score": 0
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 14, 17],
@@ -2731,6 +2898,7 @@
       "format": [2, 17, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2743,13 +2911,16 @@
       "lineage_compact": "R[naive-1x2x2; 2 | 1,16 | 1,16]",
       "file": "derived/section17/2x17x17-r432-derived-529bf27.json",
       "hash7": "529bf27",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 432, "details_url": "https://fmm.univ-lille.fr/2x17x17.html"},
       "external_best_rank": 432,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 1, "total": 1}
     },
     {
@@ -2898,6 +3069,7 @@
       "format": [2, 6, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2910,6 +3082,10 @@
       "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/ZT/2x6x7_m65_ZT.json,sha256=a168bed6ec571850d87d0bae6f4479fa4fbe7153ac42c37e405ac1df40343696) +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x6x10-r92.json,sha256=cfd9f62ee7a5bf272843d8ceec31222192ba696930a08c0ee887fbd216301baf)",
       "file": "derived/section17/2x6x17-r157-derived-c869987.json",
       "hash7": "c869987",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 157, "details_url": "https://fmm.univ-lille.fr/2x6x17.html"},
       "external_best_rank": 157,
@@ -2922,6 +3098,7 @@
       "format": [2, 7, 17],
       "max_dim": 17,
       "fields": [
+        "F2",
         "Q",
         "R",
         "C"
@@ -2934,6 +3111,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x7x8-r85.json,sha256=95bf5eb145ec889a59a3b6954e4ce8b5865fff1b17f948d4738d04777eea8cb4) +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x7x9-r96.json,sha256=43e5408e343e570a7c9f0cba0ed0f5bb895e4c17c73f724c195d713e61a070d7)",
       "file": "derived/section17/2x7x17-r181-derived-ea88d4f.json",
       "hash7": "ea88d4f",
+      "fields_not": [
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 181, "details_url": "https://fmm.univ-lille.fr/2x7x17.html"},
       "external_best_rank": 181,
@@ -2973,6 +3154,7 @@
       "format": [2, 8, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -2985,6 +3167,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x8x8-r96.json,sha256=1b08344099b71af3a92c8fbed38925dca95c875fc0fe465ba4af31d5c6deaeb3) +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x8x9-r108.json,sha256=f60d44f8591e40e68dbf71c1e1d5c94140e42f1f36e392eeee24c600c31351ac)",
       "file": "derived/section17/2x8x17-r204-derived-6f6309f.json",
       "hash7": "6f6309f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 204, "details_url": "https://fmm.univ-lille.fr/2x8x17.html"},
       "external_best_rank": 204,
@@ -3024,6 +3210,7 @@
       "format": [2, 9, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3036,6 +3223,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x8x9-r108.json,sha256=f60d44f8591e40e68dbf71c1e1d5c94140e42f1f36e392eeee24c600c31351ac)→⟨2,9,8⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x9x9-r121.json,sha256=ed24ade345330e136c225c9e26baad258b709701e76e7b7422525b9cb51e1015)",
       "file": "derived/section17/2x9x17-r229-derived-7df82ec.json",
       "hash7": "7df82ec",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 229, "details_url": "https://fmm.univ-lille.fr/2x9x17.html"},
       "external_best_rank": 229,
@@ -3071,12 +3262,14 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
+      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 3, "by_sum": 2, "total": 5}
     },
     {
       "format": [3, 10, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3089,6 +3282,10 @@
       "lineage_compact": "3x3x7 ∖[||0] +n 3x3x7 ∖[||0] +n 3x4x6→⟨4,3,6⟩→⟨3,10,6⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x10x11-r246.json,sha256=8fa48084659d626fee43242a80e8c60c9af649ac2d2f6aa3242b5e258a48643f)",
       "file": "derived/section17/3x10x17-r380-derived-51c5bbe.json",
       "hash7": "51c5bbe",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 380, "details_url": "https://fmm.univ-lille.fr/3x10x17.html"},
       "external_best_rank": 380,
@@ -3120,6 +3317,10 @@
       "lineage_compact": "R[3x3x4^ABC->ACA; 1,1,1 | 1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p 3x10x14",
       "file": "derived/section17/3x10x17-r381-derived-76604d9.json",
       "hash7": "76604d9",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 380, "details_url": "https://fmm.univ-lille.fr/3x10x17.html"},
       "external_best_rank": 380,
@@ -3132,6 +3333,7 @@
       "format": [3, 11, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3144,13 +3346,16 @@
       "lineage_compact": "3x3x5→⟨5,3,3⟩ +n 3x3x7 ∖[||0]→⟨6,3,3⟩→⟨3,11,3⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x11x14-r343.json,sha256=92932b96db27ab1cadeb842aa76dc350eae678bcb4e229f01f2e086bcec7a4f0)",
       "file": "derived/section17/3x11x17-r419-derived-9e43404.json",
       "hash7": "9e43404",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 419, "details_url": "https://fmm.univ-lille.fr/3x11x17.html"},
       "external_best_rank": 419,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [3, 11, 17],
@@ -3175,6 +3380,10 @@
       "lineage_compact": "R[3x5x8; 1,1,1 | 1,1,1,1,1 | 1,1,1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x5x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1,1] +p 3x5x9 +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1]",
       "file": "derived/section17/3x11x17-r420-derived-94a1e0e.json",
       "hash7": "94a1e0e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 419, "details_url": "https://fmm.univ-lille.fr/3x11x17.html"},
       "external_best_rank": 419,
@@ -3187,6 +3396,7 @@
       "format": [3, 12, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3199,6 +3409,10 @@
       "lineage_compact": "3x3x7→⟨7,3,3⟩ ∖[0||] +n 3x3x7→⟨7,3,3⟩ ∖[0||]→⟨3,12,3⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x12x14-r374.json,sha256=f72251d76719b2b08715f1987d4a381e8a6da5c29d4d283da64ac75530f1f599)",
       "file": "derived/section17/3x12x17-r454-derived-cc54cc3.json",
       "hash7": "cc54cc3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 454, "details_url": "https://fmm.univ-lille.fr/3x12x17.html"},
       "external_best_rank": 454,
@@ -3230,6 +3444,10 @@
       "lineage_compact": "R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x5x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1,1] +m R[3x5x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1,1]",
       "file": "derived/section17/3x12x17-r456-derived-6a9ff65.json",
       "hash7": "6a9ff65",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 454, "details_url": "https://fmm.univ-lille.fr/3x12x17.html"},
       "external_best_rank": 454,
@@ -3242,6 +3460,7 @@
       "format": [3, 13, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3254,6 +3473,10 @@
       "lineage_compact": "3x3x7→⟨3,7,3⟩ ∖[|0|] +n 3x3x7→⟨3,7,3⟩ ∖[|0|] +n 3x3x7→⟨3,7,3⟩ ∖[|0|] +n 3x4x6→⟨4,6,3⟩→⟨3,13,6⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x11x13-r319.json,sha256=fda5039460e9c150ede6a8e3b6256149b80e13c33f1015153889bd63024694f6)→⟨3,13,11⟩",
       "file": "derived/section17/3x13x17-r493-derived-8172d64.json",
       "hash7": "8172d64",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 493, "details_url": "https://fmm.univ-lille.fr/3x13x17.html"},
       "external_best_rank": 493,
@@ -3284,6 +3507,10 @@
       "lineage_compact": "R[3x4x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1] +m R[3x4x7; 1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1] +p R[3x4x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1] +m R[3x4x7; 1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m 3x7x9",
       "file": "derived/section17/3x13x17-r495-derived-0ebef74.json",
       "hash7": "0ebef74",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 493, "details_url": "https://fmm.univ-lille.fr/3x13x17.html"},
       "external_best_rank": 493,
@@ -3296,6 +3523,7 @@
       "format": [3, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3308,6 +3536,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x8x14-r250.json,sha256=422acddbba348899693bbbb4d13c2370350d9a929d1ef2cd71cbdbff7ed3e0b9)→⟨3,14,8⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x9x14-r280.json,sha256=8a356ec86b5c486f7986f26951bd8e2696525372ca480afd82be21c051d6be30)→⟨3,14,9⟩",
       "file": "derived/section17/3x14x17-r530-derived-d8c522c.json",
       "hash7": "d8c522c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 531, "details_url": "https://fmm.univ-lille.fr/3x14x17.html"},
       "external_best_rank": 531,
@@ -3405,6 +3637,10 @@
       "lineage_compact": "R[3x5x7; 1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1,1] +m R[3x5x8; 1,1,1 | 1,1,1,1,1,1,1,1 | 1,1,1,1,1] +p R[3x3x6; 1,1,1 | 1,1,1 | 1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6; 1,1,1 | 1,1,1 | 1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1]",
       "file": "derived/section17/3x15x17-r569-derived-b5c79e4.json",
       "hash7": "b5c79e4",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 569, "details_url": "https://fmm.univ-lille.fr/3x15x17.html"},
       "external_best_rank": 569,
@@ -3418,6 +3654,7 @@
       "format": [3, 16, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3430,6 +3667,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x7x16-r250.json,sha256=45b615c7c3ffb8a39e2d22cdae42668dca26a1d9b0470b125541c8aaac5dd8e0)→⟨3,16,7⟩ +p Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/ZT/3x10x16_m355_ZT.json,sha256=c388769add9ec558b89b0eb11ad238af02f68d89018c09c182e8b3651821f297)→⟨3,16,10⟩",
       "file": "derived/section17/3x16x17-r605-derived-131e10a.json",
       "hash7": "131e10a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 606, "details_url": "https://fmm.univ-lille.fr/3x16x17.html"},
       "external_best_rank": 606,
@@ -3461,6 +3702,10 @@
       "lineage_compact": "3x3x7→⟨3,7,3⟩ ∖[|0|] +p 3x4x6→⟨3,6,4⟩ +m R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1] +m 3x3x7→⟨3,7,3⟩ ∖[|0|] +p 3x4x6→⟨3,6,4⟩ +p 3x10x16→⟨3,16,10⟩",
       "file": "derived/section17/3x16x17-r606-derived-88df32b.json",
       "hash7": "88df32b",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 606, "details_url": "https://fmm.univ-lille.fr/3x16x17.html"},
       "external_best_rank": 606,
@@ -3490,6 +3735,10 @@
       "lineage_compact": "R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x4x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1] +m R[3x4x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1] +p 3x10x16→⟨3,16,10⟩",
       "file": "derived/section17/3x16x17-r606-derived-8acbb7f.json",
       "hash7": "8acbb7f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 606, "details_url": "https://fmm.univ-lille.fr/3x16x17.html"},
       "external_best_rank": 606,
@@ -3519,6 +3768,10 @@
       "lineage_compact": "3x3x7 ∖[||0] +m 3x4x6 +p R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1]→⟨3,7,4⟩ +p 3x3x7 ∖[||0] +m 3x4x6 +m 3x10x16",
       "file": "derived/section17/3x17x16-r606-derived-ca0083c.json",
       "hash7": "ca0083c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 606, "details_url": "https://fmm.univ-lille.fr/3x16x17.html"},
       "external_best_rank": 606,
@@ -3531,6 +3784,7 @@
       "format": [3, 17, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3543,6 +3797,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x8x17-r303.json,sha256=da766c4a7277b42ebb91c6997bdccb6855e80a2e8eb6d3f7a1c267b0b8ab2914)→⟨3,17,8⟩ +p 3x9x17→⟨3,17,9⟩",
       "file": "derived/section17/3x17x17-r644-derived-7aaba49.json",
       "hash7": "7aaba49",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 645, "details_url": "https://fmm.univ-lille.fr/3x17x17.html"},
       "external_best_rank": 645,
@@ -3556,6 +3814,7 @@
       "format": [3, 17, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3568,6 +3827,10 @@
       "lineage_compact": "3x8x17→⟨3,17,8⟩ +p 3x9x17→⟨3,17,9⟩",
       "file": "derived/section17/3x17x17-r645-derived-cf508ef.json",
       "hash7": "cf508ef",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 645, "details_url": "https://fmm.univ-lille.fr/3x17x17.html"},
       "external_best_rank": 645,
@@ -3597,6 +3860,10 @@
       "lineage_compact": "R[3x3x5^ABC->BCA; 1,1,1 | 1,1,1,1,1 | 1,1,1] +m 3x3x7→⟨3,7,3⟩ ∖[|0|] +m 3x3x7→⟨3,7,3⟩ ∖[|0|] +p 3x7x14 +m 3x10x14",
       "file": "derived/section17/3x17x17-r647-derived-2d4dfa5.json",
       "hash7": "2d4dfa5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 645, "details_url": "https://fmm.univ-lille.fr/3x17x17.html"},
       "external_best_rank": 645,
@@ -3662,6 +3929,10 @@
       "lineage_compact": "R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x5x6; 1,1,1 | 1,1,1,1,1,1 | 1,1,1,1,1]",
       "file": "derived/section17/3x6x17-r228-derived-d89e9eb.json",
       "hash7": "d89e9eb",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 228, "details_url": "https://fmm.univ-lille.fr/3x6x17.html"},
       "external_best_rank": 228,
@@ -3693,6 +3964,10 @@
       "lineage_compact": "3x5x9→⟨3,9,5⟩ +p R[3x3x6; 1,1,1 | 1,1,1 | 1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6; 1,1,1 | 1,1,1 | 1,1,1,1,1,1] +m R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1] +p R[3x3x6^ABC->ACA; 1,1,1 | 1,1,1,1,1,1 | 1,1,1]",
       "file": "derived/section17/3x9x17-r342-derived-5e56d04.json",
       "hash7": "5e56d04",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 341, "details_url": "https://fmm.univ-lille.fr/3x9x17.html"},
       "external_best_rank": 341,
@@ -3722,6 +3997,10 @@
       "lineage_compact": "naive-1x1x3 ⊗ 3x3x7→⟨3,7,3⟩ ∖[|0|] +m 3x5x9 +m naive-1x1x3 ⊗ 3x3x7→⟨3,7,3⟩ ∖[|0|]",
       "file": "derived/section17/3x17x9-r342-derived-9a79938.json",
       "hash7": "9a79938",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 341, "details_url": "https://fmm.univ-lille.fr/3x9x17.html"},
       "external_best_rank": 341,
@@ -3752,6 +4031,10 @@
       "lineage_compact": "R[3x3x4^ABC->ACA; 1,1,1 | 1,1,1,1 | 1,1,1] +p R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1] +p R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1]",
       "file": "derived/section17/3x4x17-r155-derived-d33674d.json",
       "hash7": "d33674d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 155, "details_url": "https://fmm.univ-lille.fr/3x4x17.html"},
       "external_best_rank": 155,
@@ -3765,6 +4048,7 @@
       "format": [3, 7, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3777,6 +4061,10 @@
       "lineage_compact": "3x4x7→⟨3,7,4⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x7x13-r203.json,sha256=57fee7e2593fbdcfa05ead85e148cde1c3d5f6a55ef20775d5fa685444b08504)",
       "file": "derived/section17/3x7x17-r266-derived-14b1b31.json",
       "hash7": "14b1b31",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 266, "details_url": "https://fmm.univ-lille.fr/3x7x17.html"},
       "external_best_rank": 266,
@@ -3807,6 +4095,10 @@
       "lineage_compact": "R[3x4x7; 1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1] +p R[3x4x7; 1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1] +p 3x7x9",
       "file": "derived/section17/3x7x17-r267-derived-a1ff9e8.json",
       "hash7": "a1ff9e8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 266, "details_url": "https://fmm.univ-lille.fr/3x7x17.html"},
       "external_best_rank": 266,
@@ -3819,6 +4111,7 @@
       "format": [3, 8, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3831,13 +4124,16 @@
       "lineage_compact": "3x5x8→⟨3,8,5⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x8x12-r214.json,sha256=d0b01d57ab3ba552bf0f56a289cf17bbf9086dcef9f40225159ec874d335bcbb)",
       "file": "derived/section17/3x8x17-r304-derived-d04a7fa.json",
       "hash7": "d04a7fa",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/3x8x17.html"},
       "external_best_rank": 304,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 1, "total": 1}
     },
     {
@@ -3862,6 +4158,10 @@
       "lineage_compact": "R[3x5x8; 1,1,1 | 1,1,1,1,1,1,1,1 | 1,1,1,1,1] +p R[3x5x8; 1,1,1 | 1,1,1,1,1,1,1,1 | 1,1,1,1,1] +p R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1] +m R[3x4x7; 1,1,1 | 1,1,1,1 | 1,1,1,1,1,1,1]",
       "file": "derived/section17/3x8x17-r306-derived-71aaf79.json",
       "hash7": "71aaf79",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/3x8x17.html"},
       "external_best_rank": 304,
@@ -3874,6 +4174,7 @@
       "format": [3, 9, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -3886,6 +4187,10 @@
       "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/ZT/3x7x9_m141_ZT.json,sha256=c626fbc84ba0cc2571511aaf514b8222f1a9e96cede33f657567185222a2b7c2)→⟨3,9,7⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x9x10-r200.json,sha256=6100c99ec708a10c84bebd689623372e01d0831db4f26913f92d05bdd640cfe5)",
       "file": "derived/section17/3x9x17-r341-derived-c6f7f1c.json",
       "hash7": "c6f7f1c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 341, "details_url": "https://fmm.univ-lille.fr/3x9x17.html"},
       "external_best_rank": 341,
@@ -3945,6 +4250,10 @@
       "lineage_compact": "R[2x2x2; 1,1 | 1,1 | 1,1] ⊗ R[2x4x5; 1,1 | 1,1,1,1,1 | 1,1,1,1] +p 4x9x10→⟨4,10,9⟩",
       "file": "derived/section17/4x10x17-r474-derived-39d0589.json",
       "hash7": "39d0589",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 474, "details_url": "https://fmm.univ-lille.fr/4x10x17.html"},
       "external_best_rank": 474,
@@ -3974,6 +4283,10 @@
       "lineage_compact": "2x2x2 ⊗ R[2x4x5^ABC->ACB; 1,1 | 1,1,1,1,1 | 1,1,1,1] +p 4x9x10→⟨4,10,9⟩",
       "file": "derived/section17/4x10x17-r474-derived-00d357a.json",
       "hash7": "00d357a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 474, "details_url": "https://fmm.univ-lille.fr/4x10x17.html"},
       "external_best_rank": 474,
@@ -4055,6 +4368,10 @@
       "lineage_compact": "R[2x3x4; 2,2 | 4,4,4 | 2,5,5,5]",
       "file": "derived/section17/4x12x17-r550-derived-70f1735.json",
       "hash7": "70f1735",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 556, "details_url": "https://fmm.univ-lille.fr/4x12x17.html"},
       "external_best_rank": 556,
@@ -4098,6 +4415,7 @@
       "format": [4, 13, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -4110,19 +4428,23 @@
       "lineage_compact": "naive-4x13x1 +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x13x16-r548.json,sha256=2b060486eff6efb01bc5180dc35a2e7800b5bdfc94e55c659c857cf7efd92f02)",
       "file": "derived/section17/4x13x17-r600-derived-080ca2d.json",
       "hash7": "080ca2d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 603, "details_url": "https://fmm.univ-lille.fr/4x13x17.html"},
       "external_best_rank": 603,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "solven_discovery": true,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [4, 13, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -4140,6 +4462,10 @@
       "lineage_compact": "R[2x4x5; 1,1,1,1 | 1,1,1,1,1 | 1,1] +m R[2x4x8; 1,1,1,1 | 1,1,1,1,1,1,1,1 | 1,1] +p 4x13x15",
       "file": "derived/section17/4x13x17-r603-derived-0c305a3.json",
       "hash7": "0c305a3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 603, "details_url": "https://fmm.univ-lille.fr/4x13x17.html"},
       "external_best_rank": 603,
@@ -4152,6 +4478,7 @@
       "format": [4, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -4164,6 +4491,10 @@
       "lineage_compact": "naive-4x14x1 +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x14x16-r581.json,sha256=924fab3db0c93c93147c13c9b1586a48ee47bc0628e9ef079b59848895cf9da3)",
       "file": "derived/section17/4x14x17-r637-derived-5bfbcc5.json",
       "hash7": "5bfbcc5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 642,
@@ -4350,6 +4681,11 @@
       "lineage_compact": "4x4x8 +p 4x4x9",
       "file": "derived/section17/4x4x17-r199-derived-dab3f77.json",
       "hash7": "dab3f77",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 199, "details_url": "https://fmm.univ-lille.fr/4x4x17.html"},
       "external_best_rank": 199,
@@ -4379,6 +4715,11 @@
       "lineage_compact": "R[4x4x4; 1,1,1,1 | 1,1,1,1 | 1,1,1,1] +p R[4x4x4; 1,1,1,1 | 1,1,1,1 | 1,1,1,1] +p 4x4x9",
       "file": "derived/section17/4x4x17-r200-derived-f4388d8.json",
       "hash7": "f4388d8",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 199, "details_url": "https://fmm.univ-lille.fr/4x4x17.html"},
       "external_best_rank": 199,
@@ -4508,6 +4849,10 @@
       "lineage_compact": "R[4x7x8; 1,1,1,1 | 1,1,1,1,1,1,1,1 | 1,1,1,1,1,1,1] +p R[2x2x2; 1,1 | 1,1 | 1,1] ⊗ R[2x4x5; 1,1 | 1,1,1,1 | 1,1,1,1,1]",
       "file": "derived/section17/4x8x17-r385-derived-1ccb2f6.json",
       "hash7": "1ccb2f6",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 385, "details_url": "https://fmm.univ-lille.fr/4x8x17.html"},
       "external_best_rank": 385,
@@ -4537,6 +4882,11 @@
       "lineage_compact": "4x4x9→⟨4,9,4⟩ +p 4x9x13",
       "file": "derived/section17/4x9x17-r429-derived-42f47ba.json",
       "hash7": "42f47ba",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 429, "details_url": "https://fmm.univ-lille.fr/4x9x17.html"},
       "external_best_rank": 429,
@@ -4601,6 +4951,10 @@
       "lineage_compact": "R[2x3x3; 3,2 | 4,4,3 | 6,6,5]",
       "file": "derived/section17/5x11x17-r644-derived-cfe9452.json",
       "hash7": "cfe9452",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 644, "details_url": "https://fmm.univ-lille.fr/5x11x17.html"},
       "external_best_rank": 644,
@@ -4849,6 +5203,10 @@
       "lineage_compact": "R[5x5x6; 1,1,1,1,1 | 1,1,1,1,1,1 | 1,1,1,1,1] +p R[2x2x2; 3,2 | 3,3 | 6,6]",
       "file": "derived/section17/5x6x17-r360-derived-dddf6a8.json",
       "hash7": "dddf6a8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 360, "details_url": "https://fmm.univ-lille.fr/5x6x17.html"},
       "external_best_rank": 360,
@@ -4880,6 +5238,10 @@
       "lineage_compact": "R[5x5x7; 1,1,1,1,1 | 1,1,1,1,1,1,1 | 1,1,1,1,1] +p R[2x2x2; 3,2 | 4,3 | 6,6]",
       "file": "derived/section17/5x7x17-r423-derived-62e5e8d.json",
       "hash7": "62e5e8d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 423, "details_url": "https://fmm.univ-lille.fr/5x7x17.html"},
       "external_best_rank": 423,
@@ -4910,6 +5272,10 @@
       "lineage_compact": "R[3x5x8; 1,1,1 | 1,1,1,1,1 | 1,1,1,1,1,1,1,1]→⟨5,8,3⟩ +p R[2x2x2; 3,2 | 4,4 | 7,7]",
       "file": "derived/section17/5x8x17-r477-derived-f74946f.json",
       "hash7": "f74946f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 477, "details_url": "https://fmm.univ-lille.fr/5x8x17.html"},
       "external_best_rank": 477,
@@ -4965,6 +5331,10 @@
       "lineage_compact": "6x10x18 ⊖[p0]",
       "file": "derived/section17/6x10x17-r658-derived-d32f2d2.json",
       "hash7": "d32f2d2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 653,
@@ -5000,6 +5370,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 4,3,3 | 6,6,5]",
       "file": "derived/section17/6x10x17-r662-derived-52e7d82.json",
       "hash7": "52e7d82",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 653,
@@ -5031,6 +5405,10 @@
       "lineage_compact": "6x11x18 ⊖[p0]",
       "file": "derived/section17/6x11x17-r727-derived-b8b6d7f.json",
       "hash7": "b8b6d7f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 717,
@@ -5066,6 +5444,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 4,4,3 | 6,6,5]",
       "file": "derived/section17/6x11x17-r729-derived-54b9c9c.json",
       "hash7": "54b9c9c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 717,
@@ -5102,6 +5484,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 4,4,4 | 6,6,5]",
       "file": "derived/section17/6x12x17-r782-derived-3077f29.json",
       "hash7": "3077f29",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 782, "details_url": "https://fmm.univ-lille.fr/6x12x17.html"},
       "external_best_rank": 782,
@@ -5132,6 +5518,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 5,4,4 | 6,6,5]",
       "file": "derived/section17/6x13x17-r860-derived-f064d07.json",
       "hash7": "f064d07",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 850,
@@ -5163,6 +5553,10 @@
       "lineage_compact": "6x14x18 ⊖[p0]",
       "file": "derived/section17/6x14x17-r926-derived-a1ee207.json",
       "hash7": "a1ee207",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 914,
@@ -5198,6 +5592,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 5,5,4 | 6,6,5]",
       "file": "derived/section17/6x14x17-r927-derived-802aa31.json",
       "hash7": "802aa31",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 914,
@@ -5273,6 +5671,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 6,5,5 | 6,6,5]",
       "file": "derived/section17/6x16x17-r1048-derived-0a2e364.json",
       "hash7": "0a2e364",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1041,
@@ -5309,6 +5711,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 6,6,5 | 6,6,5]",
       "file": "derived/section17/6x17x17-r1106-derived-558dd58.json",
       "hash7": "558dd58",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1106, "details_url": "https://fmm.univ-lille.fr/6x17x17.html"},
       "external_best_rank": 1106,
@@ -5339,6 +5745,10 @@
       "lineage_compact": "5x6x6→⟨6,6,5⟩ +p 2x2x2 ⊗ 3x3x7 ∖[||0]",
       "file": "derived/section17/6x6x17-r410-derived-8315e98.json",
       "hash7": "8315e98",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 410, "details_url": "https://fmm.univ-lille.fr/6x6x17.html"},
       "external_best_rank": 410,
@@ -5369,6 +5779,10 @@
       "lineage_compact": "5x6x7→⟨6,7,5⟩ +p R[2x2x2; 3,3 | 4,3 | 6,6]",
       "file": "derived/section17/6x7x17-r486-derived-e3a426e.json",
       "hash7": "e3a426e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 486, "details_url": "https://fmm.univ-lille.fr/6x7x17.html"},
       "external_best_rank": 486,
@@ -5429,6 +5843,10 @@
       "lineage_compact": "R[2x3x3; 3,3 | 3,3,3 | 6,6,5]",
       "file": "derived/section17/6x9x17-r584-derived-af93808.json",
       "hash7": "af93808",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 584, "details_url": "https://fmm.univ-lille.fr/6x9x17.html"},
       "external_best_rank": 584,
@@ -5460,6 +5878,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 4,3,3 | 6,6,5]",
       "file": "derived/section17/7x10x17-r792-derived-a5892f2.json",
       "hash7": "a5892f2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 788,
@@ -5496,6 +5918,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 4,4,3 | 6,6,5]",
       "file": "derived/section17/7x11x17-r872-derived-247b8c7.json",
       "hash7": "247b8c7",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 872, "details_url": "https://fmm.univ-lille.fr/7x11x17.html"},
       "external_best_rank": 872,
@@ -5526,6 +5952,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 4,4,4 | 6,6,5]",
       "file": "derived/section17/7x12x17-r938-derived-921e570.json",
       "hash7": "921e570",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 938, "details_url": "https://fmm.univ-lille.fr/7x12x17.html"},
       "external_best_rank": 938,
@@ -5556,6 +5986,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 5,4,4 | 6,6,5]",
       "file": "derived/section17/7x13x17-r1026-derived-04f26a8.json",
       "hash7": "04f26a8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1026, "details_url": "https://fmm.univ-lille.fr/7x13x17.html"},
       "external_best_rank": 1026,
@@ -5581,6 +6015,10 @@
       "lineage_compact": "R[2x2x2; 4,3 | 7,7 | 9,8]",
       "file": "derived/section17/7x14x17-r1100-derived-17574d1.json",
       "hash7": "17574d1",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1094,
@@ -5679,6 +6117,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 6,6,5 | 6,6,5]",
       "file": "derived/section17/7x17x17-r1312-derived-8d0a6b0.json",
       "hash7": "8d0a6b0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1312, "details_url": "https://fmm.univ-lille.fr/7x17x17.html"},
       "external_best_rank": 1312,
@@ -5732,6 +6174,11 @@
       "lineage_compact": "R[2x2x2; 3,4 | 4,4 | 9,8]",
       "file": "derived/section17/7x8x17-r636-derived-8cc12fa.json",
       "hash7": "8cc12fa",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 635, "details_url": "https://fmm.univ-lille.fr/7x8x17.html"},
       "external_best_rank": 635,
@@ -5762,6 +6209,10 @@
       "lineage_compact": "R[2x3x3; 4,3 | 3,3,3 | 6,6,5]",
       "file": "derived/section17/7x9x17-r701-derived-5f6a6ab.json",
       "hash7": "5f6a6ab",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 701, "details_url": "https://fmm.univ-lille.fr/7x9x17.html"},
       "external_best_rank": 701,
@@ -5831,6 +6282,10 @@
       "lineage_compact": "R[2x3x3; 4,4 | 4,4,3 | 6,6,5]",
       "file": "derived/section17/8x11x17-r976-derived-aa6b5b5.json",
       "hash7": "aa6b5b5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 961,
@@ -5861,6 +6316,11 @@
       "lineage_compact": "8x12x18 ⊖[p12]",
       "file": "derived/section17/8x12x17-r1035-derived-c3f271d.json",
       "hash7": "c3f271d",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1024,
@@ -5914,6 +6374,7 @@
       "format": [8, 13, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -5931,6 +6392,10 @@
       "lineage_compact": "R[2x2x2; 4,4 | 7,6 | 3,2] +p 8x12x13→⟨8,13,12⟩",
       "file": "derived/section17/8x13x17-r1144-derived-f150f84.json",
       "hash7": "f150f84",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1143, "details_url": "https://fmm.univ-lille.fr/8x13x17.html"},
       "external_best_rank": 1143,
@@ -5943,6 +6408,7 @@
       "format": [8, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -5960,6 +6426,10 @@
       "lineage_compact": "naive-8x14x1 +p Upstream(repo=dronperminov/FastMatrixMultiplication,class=Q,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/Q/8x14x16_m1104_Q.json,sha256=8ed61ae280523cb56ad5e8e7b22705f01d9ce3b06a17a0efd9d6baa14ac4e0fc)",
       "file": "derived/section17/8x14x17-r1216-derived-d91a546.json",
       "hash7": "d91a546",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1216, "details_url": "https://fmm.univ-lille.fr/8x14x17.html"},
       "external_best_rank": 1216,
@@ -5967,7 +6437,7 @@
       "external_cited": false,
       "bud_score": 120,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_projection": 35, "total": 35}
+      "used_as_base": {"by_projection": 4, "total": 4}
     },
     {
       "format": [8, 15, 17],
@@ -6024,6 +6494,10 @@
       "lineage_compact": "R[2x4x4; 4,4 | 4,4,4,4 | 4,4,4,5]",
       "file": "derived/section17/8x16x17-r1352-derived-47f2895.json",
       "hash7": "47f2895",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1358, "details_url": "https://fmm.univ-lille.fr/8x16x17.html"},
       "external_best_rank": 1358,
@@ -6080,6 +6554,11 @@
       "lineage_compact": "R[2x2x2; 4,4 | 4,4 | 9,8]",
       "file": "derived/section17/8x8x17-r701-derived-4a764bf.json",
       "hash7": "4a764bf",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 701, "details_url": "https://fmm.univ-lille.fr/8x8x17.html"},
       "external_best_rank": 701,
@@ -6110,6 +6589,10 @@
       "lineage_compact": "R[2x3x3; 4,4 | 3,3,3 | 6,6,5]",
       "file": "derived/section17/8x9x17-r782-derived-2a5dc1a.json",
       "hash7": "2a5dc1a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 782, "details_url": "https://fmm.univ-lille.fr/8x9x17.html"},
       "external_best_rank": 782,
@@ -6205,6 +6688,10 @@
       "lineage_compact": "R[3x3x4^ABC->BCA; 3,3,3 | 3,3,3,3 | 5,6,6]",
       "file": "derived/section17/9x12x17-r1128-derived-1343e1a.json",
       "hash7": "1343e1a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1143, "details_url": "https://fmm.univ-lille.fr/9x12x17.html"},
       "external_best_rank": 1143,
@@ -6236,6 +6723,10 @@
       "lineage_compact": "R[3x3x4^ABC->BCA; 3,3,3 | 3,3,4,3 | 5,6,6]",
       "file": "derived/section17/9x13x17-r1245-derived-7dbe8cb.json",
       "hash7": "7dbe8cb",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1269, "details_url": "https://fmm.univ-lille.fr/9x13x17.html"},
       "external_best_rank": 1269,
@@ -6298,6 +6789,10 @@
       "lineage_compact": "R[3x3x5^ABC->BCA; 3,3,3 | 3,3,3,3,3 | 6,6,5]",
       "file": "derived/section17/9x15x17-r1404-derived-c947d62.json",
       "hash7": "c947d62",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1425, "details_url": "https://fmm.univ-lille.fr/9x15x17.html"},
       "external_best_rank": 1425,
@@ -6329,6 +6824,10 @@
       "lineage_compact": "R[3x3x4^ABC->ACA; 3,3,3 | 4,4,4,4 | 5,6,6]",
       "file": "derived/section17/9x16x17-r1510-derived-5e8d12e.json",
       "hash7": "5e8d12e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1491,
@@ -6360,6 +6859,10 @@
       "lineage_compact": "18x18x9→⟨9,18,18⟩ ⊖[p0] ⊖[m6]",
       "file": "derived/section17/9x17x17-r1570-derived-188faf4.json",
       "hash7": "188faf4",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -6394,6 +6897,10 @@
       "lineage_compact": "9x17x18 ↓[0,1,2,3,4,5,6,7,8|0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16|0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]",
       "file": "derived/section17/9x17x17-r1600-derived-4aed0e5.json",
       "hash7": "4aed0e5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -6430,6 +6937,10 @@
       "lineage_compact": "R[3x3x5; 3,3,3 | 6,5,6 | 3,4,4,3,3]",
       "file": "derived/section17/9x17x17-r1616-derived-04a3101.json",
       "hash7": "04a3101",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -6448,6 +6959,7 @@
       "format": [9, 9, 17],
       "max_dim": 17,
       "fields": [
+        "F3",
         "Q",
         "R",
         "C"
@@ -6460,13 +6972,16 @@
       "lineage_compact": "2x9x9→⟨9,2,9⟩ +m 9x9x15→⟨9,15,9⟩",
       "file": "derived/section17/9x17x9-r881-derived-f6027e1.json",
       "hash7": "f6027e1",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 881, "details_url": "https://fmm.univ-lille.fr/9x9x17.html"},
       "external_best_rank": 881,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [10, 11, 17],
@@ -6522,6 +7037,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/10x12x17-r1271.json,sha256=474a924c81969a56b5ee80e234318398ed14149ef21a7cf80ae5ea6efb45ed42)",
       "file": "known/section17/10x12x17-r1271-orly_2026-3ab7cf3.json",
       "hash7": "3ab7cf3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1282, "details_url": "https://fmm.univ-lille.fr/10x12x17.html"},
       "external_best_rank": 1282,
@@ -6618,6 +7137,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/10x16x17-r1652.json,sha256=9af67234aefbc25afc64d8b2119ea31fe27bd4deabc5927f7ddd00a361b8ec55)",
       "file": "known/section17/10x16x17-r1652-orly_2026-b07a094.json",
       "hash7": "b07a094",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1696, "details_url": "https://fmm.univ-lille.fr/10x16x17.html"},
       "external_best_rank": 1696,
@@ -6648,6 +7171,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/10x16x17-r1681.json,sha256=9959fcd40257bba8ac40cedec9f25e02ec6bdd25a6f83ee5a1f7d26504b90663)",
       "file": "known/section17/10x16x17-r1681-orly_2026-bbc51ba.json",
       "hash7": "bbc51ba",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1696, "details_url": "https://fmm.univ-lille.fr/10x16x17.html"},
       "external_best_rank": 1696,
@@ -6677,6 +7204,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/10x17x17-r1752.json,sha256=30b1750ef85ae694267087f14a8b8290c52a3feddee0d2ac9d29526024dc6f0d)",
       "file": "known/section17/10x17x17-r1752-orly_2026-0ca8d0e.json",
       "hash7": "0ca8d0e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1793, "details_url": "https://fmm.univ-lille.fr/10x17x17.html"},
       "external_best_rank": 1793,
@@ -6740,6 +7271,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/11x11x17-r1304.json,sha256=176a9043e0c34be57e32278b0f90284c18afe742ff3be92317a8550d424eb7df)",
       "file": "known/section17/11x11x17-r1304-orly_2026-5b9c094.json",
       "hash7": "5b9c094",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1313, "details_url": "https://fmm.univ-lille.fr/11x11x17.html"},
       "external_best_rank": 1313,
@@ -6770,6 +7305,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/11x12x17_1369_dyadic/11x12x17_m1369.json.gz,sha256=696f21311a06548ed6d5474feb01dfa76727b35e5f7dd400c3a2e0e5e266148a)",
       "file": "known/section17/11x12x17-r1369-sidebottom_2026-4c9d13c.json",
       "hash7": "4c9d13c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1369,
@@ -6805,6 +7344,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/11x13x17-r1533.json,sha256=7132cd10f9405ce81e8bb5b064b256b69c908b2007272aa2a93d48aaf11ede64)",
       "file": "known/section17/11x13x17-r1533-orly_2026-dbc07e2.json",
       "hash7": "dbc07e2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1553, "details_url": "https://fmm.univ-lille.fr/11x13x17.html"},
       "external_best_rank": 1553,
@@ -6835,6 +7378,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/11x13x17-r1536.json,sha256=aa6b49d6d8b7383f1435f573f518f6b9206e8169b6bb95540db1a3f334616c5c)",
       "file": "known/section17/11x13x17-r1536-orly_2026-c8a1d14.json",
       "hash7": "c8a1d14",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1553, "details_url": "https://fmm.univ-lille.fr/11x13x17.html"},
       "external_best_rank": 1553,
@@ -6864,6 +7411,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/11x14x17-r1644.json,sha256=a6660181d6d46d428dc2fb6822baa8da338869f75dfec8d9a72bb4b4a48fe488)",
       "file": "known/section17/11x14x17-r1644-orly_2026-6df9cb5.json",
       "hash7": "6df9cb5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1648, "details_url": "https://fmm.univ-lille.fr/11x14x17.html"},
       "external_best_rank": 1648,
@@ -6894,6 +7445,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/11x14x17_1656_dyadic/11x14x17_m1656.json.gz,sha256=998adc9ce818919acd3f008cc860ea19755debbe3074be67bd2e10771ac06580)",
       "file": "known/section17/11x14x17-r1656-sidebottom_2026-dfc719f.json",
       "hash7": "dfc719f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1648, "details_url": "https://fmm.univ-lille.fr/11x14x17.html"},
       "external_best_rank": 1648,
@@ -6922,6 +7477,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/11x15x17-r1723.json,sha256=5960fbb2065b77709b4305f5197066d7367710f262b30d8429c8ad67fbf3b35f)",
       "file": "known/section17/11x15x17-r1723-orly_2026-671eb48.json",
       "hash7": "671eb48",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1753, "details_url": "https://fmm.univ-lille.fr/11x15x17.html"},
       "external_best_rank": 1753,
@@ -6952,6 +7511,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/11x15x17-r1736.json,sha256=1fb49458a6f11e25993a47052607a7902fd9d00af95f8c3a16122b95233f9740)",
       "file": "known/section17/11x15x17-r1736-orly_2026-3e17a1e.json",
       "hash7": "3e17a1e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1753, "details_url": "https://fmm.univ-lille.fr/11x15x17.html"},
       "external_best_rank": 1753,
@@ -6981,6 +7544,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-11x15x17_m1749.json,sha256=c89533e65c1debe432ae0732940796aaab11fbb88962b25914788a6f11544197)",
       "file": "known/section17/11x15x17-r1749-orly_2026_r01_r10-65f3197.json",
       "hash7": "65f3197",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1753, "details_url": "https://fmm.univ-lille.fr/11x15x17.html"},
       "external_best_rank": 1753,
@@ -7010,6 +7577,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/11x16x17-r1811.json,sha256=c3238fc4302559c5addf6274c9e75f9dd84189886f9ece330ebb89b5f8346337)",
       "file": "known/section17/11x16x17-r1811-orly_2026-34f5500.json",
       "hash7": "34f5500",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1868, "details_url": "https://fmm.univ-lille.fr/11x16x17.html"},
       "external_best_rank": 1868,
@@ -7106,6 +7677,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/11x17x17-r1925.json,sha256=1556ab4f445d1d4212a55902662828e22e3c3b94e8dc2ccc1a8482e4cfd77d16)",
       "file": "known/section17/11x17x17-r1925-orly_2026-e92c987.json",
       "hash7": "e92c987",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1974, "details_url": "https://fmm.univ-lille.fr/11x17x17.html"},
       "external_best_rank": 1974,
@@ -7136,6 +7711,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/12x12x17-r1472.json,sha256=2bb2878c8d030b6a1b114fdb7355f4384da62df30807504a82f92a0617ea0460)",
       "file": "known/section17/12x12x17-r1472-orly_2026-5fccae2.json",
       "hash7": "5fccae2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1490, "details_url": "https://fmm.univ-lille.fr/12x12x17.html"},
       "external_best_rank": 1490,
@@ -7166,6 +7745,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/12x13x17_1617_dyadic/12x13x17_m1617.json.gz,sha256=5fc4161e964dce5b41d056e89ee230ad6c187e4efc9a026580857c0194ff3a02)",
       "file": "known/section17/12x13x17-r1617-sidebottom_2026-3915aae.json",
       "hash7": "3915aae",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1617,
@@ -7201,6 +7784,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/12x14x17-r1732.json,sha256=c480868317e1e388d975cdbd15bf352f14ff710ce5528e56e6783707149e144d)",
       "file": "known/section17/12x14x17-r1732-orly_2026-ff5c6ea.json",
       "hash7": "ff5c6ea",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1761,
@@ -7237,6 +7824,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-12x14x17_m1760.json,sha256=b44ff455934b9b42ebb10a380d25e4d9b9fa2f728bb10ab729f0f40296154fdd)",
       "file": "known/section17/12x14x17-r1760-orly_2026_r01_r10-d72e4ff.json",
       "hash7": "d72e4ff",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1761,
@@ -7272,6 +7863,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/12x14x17_1761_dyadic/12x14x17_m1761.json.gz,sha256=8c36b6b211abc011e687c15d8357d29bb59bf0f8da13031d6cf066088722c7a8)",
       "file": "known/section17/12x14x17-r1761-sidebottom_2026-7353627.json",
       "hash7": "7353627",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1761,
@@ -7306,6 +7901,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/12x15x17-r1810.json,sha256=0a44b6497a4118f74c9380f1475d4a1f88597eee0e7ecc6dc191a7bdf979d5fa)",
       "file": "known/section17/12x15x17-r1810-orly_2026-8b2b995.json",
       "hash7": "8b2b995",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1834,
@@ -7342,6 +7941,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-12x15x17_m1832.json,sha256=17823ffaddd0c67ced3aee45a8d0be1f43fbf80ee8ed6556c24986d751ea0716)",
       "file": "known/section17/12x15x17-r1832-orly_2026_r01_r10-c2a19ab.json",
       "hash7": "c2a19ab",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1834,
@@ -7377,6 +7980,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-12x16x17_m1958.json,sha256=9b944f29ed50f7bb128bcdd72b6b49f69fa7d11d5d1aa03fae9becc3fd1fb978)",
       "file": "known/section17/12x16x17-r1958-orly_2026_r01_r10-7106f7e.json",
       "hash7": "7106f7e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1971,
@@ -7412,6 +8019,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/12x16x17_1971_dyadic/12x16x17_m1971.json.gz,sha256=459264bfac45f620b83d7307b97d3c0869e4fac7b83316404ccebd320f7eac13)",
       "file": "known/section17/12x16x17-r1971-sidebottom_2026-d6567e2.json",
       "hash7": "d6567e2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1971,
@@ -7446,6 +8057,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/12x17x17-r2046.json,sha256=379b3cf5ac4879bdada8fa64702d9ddbde674c5478490aaa1c792145203712eb)",
       "file": "known/section17/12x17x17-r2046-orly_2026-29b0a62.json",
       "hash7": "29b0a62",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2057,
@@ -7482,6 +8097,10 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/12x17x17_m2058_dyadic.json.gz,sha256=fbb3c69b3d326282138037e23314225e361d45d5ac78a70c2b91f6a1b077eb9c)",
       "file": "known/section17/12x17x17-r2058-he_2026-ed401a8.json",
       "hash7": "ed401a8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2057,
@@ -7516,6 +8135,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/13x13x17-r1789.json,sha256=d8667573fd2301bbd202200b2b495628de03c52c84e5f39006cb8c904f35bdc5)",
       "file": "known/section17/13x13x17-r1789-orly_2026-7cdac29.json",
       "hash7": "7cdac29",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1812, "details_url": "https://fmm.univ-lille.fr/13x13x17.html"},
       "external_best_rank": 1812,
@@ -7579,6 +8202,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/13x14x17-r1910.json,sha256=93cfbf2e53c4afcba9160a3d5e1f19b7027a488a0953bfa56ce05dbc0721b7c0)",
       "file": "known/section17/13x14x17-r1910-orly_2026-26bd9a0.json",
       "hash7": "26bd9a0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1914, "details_url": "https://fmm.univ-lille.fr/13x14x17.html"},
       "external_best_rank": 1914,
@@ -7609,6 +8236,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/13x15x17-r1997.json,sha256=17345b2acb344fb448f4f674da217e538662e4996633bfb3d9c5aa80ea5a0dc6)",
       "file": "known/section17/13x15x17-r1997-orly_2026-f197a75.json",
       "hash7": "f197a75",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2041, "details_url": "https://fmm.univ-lille.fr/13x15x17.html"},
       "external_best_rank": 2041,
@@ -7639,6 +8270,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-13x15x17_m2030.json,sha256=ee38cd8d77f750da8ba935cdf6ff489df6d2e84db5444fbdadc4adfabfd62b55)",
       "file": "known/section17/13x15x17-r2030-orly_2026_r01_r10-66fd54b.json",
       "hash7": "66fd54b",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2041, "details_url": "https://fmm.univ-lille.fr/13x15x17.html"},
       "external_best_rank": 2041,
@@ -7739,6 +8374,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/13x17x17-r2270.json,sha256=075869bd85fc16331854ad9f82bc9afc18051cfcbb49094db6aea9464a77a84e)",
       "file": "known/section17/13x17x17-r2270-orly_2026-eae0a07.json",
       "hash7": "eae0a07",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2312, "details_url": "https://fmm.univ-lille.fr/13x17x17.html"},
       "external_best_rank": 2312,
@@ -7768,6 +8407,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/13x17x17_m2306_Q.json.gz,sha256=6193b14e479dcf3ac52feb1adeea7b3ec5843393f4cc0b904f82b587474219f4)",
       "file": "known/section17/13x17x17-r2306-he_2026-487171e.json",
       "hash7": "487171e",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2312, "details_url": "https://fmm.univ-lille.fr/13x17x17.html"},
       "external_best_rank": 2312,
@@ -7798,6 +8442,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-14x11x17_m1646.json,sha256=92a824957e825f9e2de1f1b2ada15e047250169fb28eea94f1214a0bb4d370e7)",
       "file": "known/section17/14x11x17-r1646-orly_2026_r01_r10-499809f.json",
       "hash7": "499809f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1648, "details_url": "https://fmm.univ-lille.fr/11x14x17.html"},
       "external_best_rank": 1648,
@@ -7826,6 +8474,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/14x16x17_m2246_Q.json.gz,sha256=768cb05fcee2854ff52c3b74fde3a390d26dbc034763461cf835e4876e9406ec)",
       "file": "known/section17/14x16x17-r2246-he_2026-ad7fc08.json",
       "hash7": "ad7fc08",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2278,
@@ -7861,6 +8514,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/14x16x17_2278_rational/14x16x17_m2278_Q.json.gz,sha256=110714947e5957178d3530e23fc7967f0e63e35a31d41a5e34ab82df2aedfd24)",
       "file": "known/section17/14x16x17-r2278-sidebottom_2026-2f7830f.json",
       "hash7": "2f7830f",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2278,
@@ -7927,6 +8585,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/14x17x17_m2400_Q.json.gz,sha256=326e978490793cafe4be50c08e65870b941b870c9f24e95b9ad3093149f34652)",
       "file": "known/section17/14x17x17-r2400-he_2026-17bdc5c.json",
       "hash7": "17bdc5c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2435,
@@ -7962,6 +8625,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/14x17x17_2435_rational/14x17x17_m2435_Q.json.gz,sha256=38c0218db4bc941e55abee3fa7315917f48e30063035161e6b5b78e8b2c2ae60)",
       "file": "known/section17/14x17x17-r2435-sidebottom_2026-a4dc4f7.json",
       "hash7": "a4dc4f7",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2435,
@@ -7995,6 +8663,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/15x15x17_m2248_Q.json.gz,sha256=145ebf18aa819fc14eee714a1b404cb0aac2a6bb4a76b71c443a4235d558ccc7)",
       "file": "known/section17/15x15x17-r2248-he_2026-0e75db5.json",
       "hash7": "0e75db5",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2305, "details_url": "https://fmm.univ-lille.fr/15x15x17.html"},
       "external_best_rank": 2305,
@@ -8024,6 +8697,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/15x16x17_m2310_Q.json.gz,sha256=80fda7202c31a6515949d8d40a7dcd52392831f3f213fd19b5ee0860af8391af)",
       "file": "known/section17/15x16x17-r2310-he_2026-09b7f7e.json",
       "hash7": "09b7f7e",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2334,
@@ -8059,6 +8737,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/15x16x17_2334_rational/15x16x17_m2334_Q.json.gz,sha256=d2561b3a7fa4b11db1aaa3663ed5e544c2c33935e30d0d316d356982ea0a1f3a)",
       "file": "known/section17/15x16x17-r2334-sidebottom_2026-78edda7.json",
       "hash7": "78edda7",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2334,
@@ -8092,6 +8775,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/15x17x17_m2463_Q.json.gz,sha256=77514b9427760f1ac3f83c3e8542b1c365850bfb3141c80fd39836c0517c3880)",
       "file": "known/section17/15x17x17-r2463-he_2026-8d76f90.json",
       "hash7": "8d76f90",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2490,
@@ -8127,6 +8815,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/15x17x17_2490_rational/15x17x17_m2490_Q.json.gz,sha256=49807715e501e1bac6ee40d87b07638a0aff0440740625b8ecbaee7526ed1944)",
       "file": "known/section17/15x17x17-r2490-sidebottom_2026-720b7a0.json",
       "hash7": "720b7a0",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2490,
@@ -8160,6 +8853,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/16x16x17_m2385_Q.json.gz,sha256=bebfec4569b8b34412b93a0a75e5e5279762ef1c6395f8e8b63efbbec7d0e110)",
       "file": "known/section17/16x16x17-r2385-he_2026-dd45d31.json",
       "hash7": "dd45d31",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2392,
@@ -8195,6 +8893,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/16x16x17_2392_rational/16x16x17_m2392_Q.json.gz,sha256=205f8d6d9b24cf988a91a9719f89905ca15cce91aa0a583fc9cd229ca1bea557)",
       "file": "known/section17/16x16x17-r2392-sidebottom_2026-b0ee559.json",
       "hash7": "b0ee559",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2392,
@@ -8228,6 +8931,11 @@
       "lineage_compact": "Upstream(repo=heht24-cyber/fmm-oblique-records,class=Q,commit=8822c8e8dcb56e1a53a3cdc243ba14bba4d840bd,path=schemes_large/16x17x17_m2546_Q.json.gz,sha256=6c42c0998c261a173eab8fe2a0bbb7d22252c7ccf83e3032204e0b5d15c260f2)",
       "file": "known/section17/16x17x17-r2546-he_2026-a6149f4.json",
       "hash7": "a6149f4",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2553,
@@ -8263,6 +8971,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/16x17x17_2553_rational/16x17x17_m2553_Q.json.gz,sha256=532a6011c21acb77ea90575f7fa7cb806033da9abf41ca3a66d3d06608cf109b)",
       "file": "known/section17/16x17x17-r2553-sidebottom_2026-e4a6e68.json",
       "hash7": "e4a6e68",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 2553,
@@ -8297,6 +9010,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/12x16x17-r1957.json,sha256=461be07fd28aa8a22de36ca169417f275432bf02d6e0c8072402231050159dd1)",
       "file": "known/section17/17x16x12-r1957-orly_2026-c7524f5.json",
       "hash7": "c7524f5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1971,
@@ -8338,7 +9055,8 @@
       "hash7": "9ec661a",
       "fields_not": [
         "F2",
-        "F3"
+        "F3",
+        "Z"
       ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 2723, "details_url": "https://fmm.univ-lille.fr/17x17x17.html"},
@@ -8405,6 +9123,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-17x9x11_m1075.json,sha256=b47924f1d0754c6c6efb03ceb37bb95aa293448c41fba729355fbe7f4ed11a7b)",
       "file": "known/section17/17x9x11-r1075-orly_2026_r01_r10-2b4cd38.json",
       "hash7": "2b4cd38",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1086, "details_url": "https://fmm.univ-lille.fr/9x11x17.html"},
       "external_best_rank": 1086,
@@ -8434,6 +9156,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x10x17-r252.json,sha256=6822ea2d388804ded8f759f6570e39420b48f727f2c08b076c4419026897738c)",
       "file": "known/section17/2x10x17-r252-orly_2026-d0db3db.json",
       "hash7": "d0db3db",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 254, "details_url": "https://fmm.univ-lille.fr/2x10x17.html"},
       "external_best_rank": 254,
@@ -8465,6 +9191,9 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x11x17-r276.json,sha256=359e2184545dbebb642186c4598cc374db9ecfa95187f91734986f7141a0de14)",
       "file": "known/section17/2x11x17-r276-orly_2026-aa0c359.json",
       "hash7": "aa0c359",
+      "fields_not": [
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 279, "details_url": "https://fmm.univ-lille.fr/2x11x17.html"},
       "external_best_rank": 279,
@@ -8495,12 +9224,18 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x11x17_m287.json,sha256=65df23325a11f46f87611d08c846a1a42a8a529e84f33b8f73ec117e6e59e945)",
       "file": "known/section17/2x11x17-r287-orly_2026_r01_r10-d6b2773.json",
       "hash7": "d6b2773",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 279, "details_url": "https://fmm.univ-lille.fr/2x11x17.html"},
       "external_best_rank": 279,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 12, 17],
@@ -8523,6 +9258,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x12x17-r297.json,sha256=64a41982455950200144df6e9544f2c6976bde4cf192f8e10cd6304360a6e778)",
       "file": "known/section17/2x12x17-r297-orly_2026-e94b723.json",
       "hash7": "e94b723",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/2x12x17.html"},
       "external_best_rank": 304,
@@ -8552,12 +9291,18 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-2x12x17_m312.json,sha256=e64f92296a834512c46335cf8621c144efe7b67aaa59d00158b5bfb1cb5e0cd0)",
       "file": "known/section17/2x12x17-r312-orly_2026_r01_r10-2f2ca5f.json",
       "hash7": "2f2ca5f",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/2x12x17.html"},
       "external_best_rank": 304,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 12, 17],
@@ -8579,6 +9324,11 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x12x17_m313.json,sha256=3db327f0b94cb27448a42f97672685bfe8036b816b7be60277f962d2a1cdb6fd)",
       "file": "known/section17/2x12x17-r313-orly_2026_r01_r10-6193856.json",
       "hash7": "6193856",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/2x12x17.html"},
       "external_best_rank": 304,
@@ -8639,18 +9389,25 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x13x17_m338.json,sha256=9055f011b843e01cdd17735800c94c141489bb3af4ace79460935916c800434a)",
       "file": "known/section17/2x13x17-r338-orly_2026_r01_r10-a666bef.json",
       "hash7": "a666bef",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 328, "details_url": "https://fmm.univ-lille.fr/2x13x17.html"},
       "external_best_rank": 328,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
+      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 6, "total": 6}
     },
     {
       "format": [2, 14, 17],
       "max_dim": 17,
       "fields": [
+        "F2",
         "Q",
         "R",
         "C"
@@ -8667,6 +9424,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x14x17-r342.json,sha256=0d276ce00de2e5ad9d2dc60fc2386f2e39cd344b02be80fd0e375f03b562c8ba)",
       "file": "known/section17/2x14x17-r342-orly_2026-6fe476d.json",
       "hash7": "6fe476d",
+      "fields_not": [
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 350, "details_url": "https://fmm.univ-lille.fr/2x14x17.html"},
       "external_best_rank": 350,
@@ -8729,12 +9490,18 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x14x17_m364.json,sha256=7bfbc924ce3b4c2e1cda9e3b1684851dce5b77a75414e5d5bc9aa156706f26ad)",
       "file": "known/section17/2x14x17-r364-orly_2026_r01_r10-72a6dac.json",
       "hash7": "72a6dac",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 350, "details_url": "https://fmm.univ-lille.fr/2x14x17.html"},
       "external_best_rank": 350,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 15, 17],
@@ -8757,6 +9524,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x15x17-r366.json,sha256=6dbe70f03ec6cf352086aa2ed39baf2cc03ee94d80488acbc3cc7512e8a226c6)",
       "file": "known/section17/2x15x17-r366-orly_2026-d67854d.json",
       "hash7": "d67854d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 383, "details_url": "https://fmm.univ-lille.fr/2x15x17.html"},
       "external_best_rank": 383,
@@ -8786,6 +9557,11 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x15x17_m389.json,sha256=3066442f23f80e22126685e88ac0bcd5011e3e923a6b313afebcba1dde9bab92)",
       "file": "known/section17/2x15x17-r389-orly_2026_r01_r10-0be8028.json",
       "hash7": "0be8028",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 383, "details_url": "https://fmm.univ-lille.fr/2x15x17.html"},
       "external_best_rank": 383,
@@ -8814,6 +9590,11 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-2x16x17_m414.json,sha256=3f91ecfb88c42b152eeee501fc7030d4dd3aa3411b50295c6f398d8cb453e1c5)",
       "file": "known/section17/2x16x17-r414-orly_2026_r01_r10-317ebf1.json",
       "hash7": "317ebf1",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 398, "details_url": "https://fmm.univ-lille.fr/2x16x17.html"},
       "external_best_rank": 398,
@@ -8842,6 +9623,11 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x16x17_m415.json,sha256=dc76851dfdd7057953fb15b41324cf5821ad31bfe292758320f34d27d9f5504c)",
       "file": "known/section17/2x16x17-r415-orly_2026_r01_r10-28f2b9f.json",
       "hash7": "28f2b9f",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 398, "details_url": "https://fmm.univ-lille.fr/2x16x17.html"},
       "external_best_rank": 398,
@@ -8870,6 +9656,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x17x17-r414.json,sha256=8f49a49c3d8efaa745b627dc186ff6541d6b46e7be866ab686fc4d708cad62aa)",
       "file": "known/section17/2x17x17-r414-orly_2026-9e7255c.json",
       "hash7": "9e7255c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 432, "details_url": "https://fmm.univ-lille.fr/2x17x17.html"},
       "external_best_rank": 432,
@@ -8899,12 +9689,18 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-2x17x17_m439.json,sha256=355c25a298692e2190bb7060f51c9ab5430f5327dc06e2de95b8a3fa267f050b)",
       "file": "known/section17/2x17x17-r439-orly_2026_r01_r10-9b7358f.json",
       "hash7": "9b7358f",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 432, "details_url": "https://fmm.univ-lille.fr/2x17x17.html"},
       "external_best_rank": 432,
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 0,
+      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 5, "total": 5}
     },
     {
@@ -8927,6 +9723,11 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r09/orly_2026-2x17x17_m440.json,sha256=322b20c7165760a57bf0f7b6fbf3c3c9331e6f08771f890ddd2823d09c087e43)",
       "file": "known/section17/2x17x17-r440-orly_2026_r01_r10-8e367e1.json",
       "hash7": "8e367e1",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 432, "details_url": "https://fmm.univ-lille.fr/2x17x17.html"},
       "external_best_rank": 432,
@@ -8955,6 +9756,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x6x17-r157.json,sha256=a8459a332c68ee67051aa7ed046bf2892377fdc76953cacbb0792daf4321e8e2)",
       "file": "known/section17/2x6x17-r157-orly_2026-346eeb0.json",
       "hash7": "346eeb0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 157, "details_url": "https://fmm.univ-lille.fr/2x6x17.html"},
       "external_best_rank": 157,
@@ -8984,6 +9789,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x7x17-r181.json,sha256=16411112f606b340a5cbe5abf625b3e54ec1a52fd186339d996a8c780f03f834)",
       "file": "known/section17/2x7x17-r181-orly_2026-a6c1499.json",
       "hash7": "a6c1499",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 181, "details_url": "https://fmm.univ-lille.fr/2x7x17.html"},
       "external_best_rank": 181,
@@ -9014,6 +9823,9 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x8x17-r204.json,sha256=6fb1fab653b6c15f457fd8f7d38cde5193e0701c227bfdcefc0b2aac4422071a)",
       "file": "known/section17/2x8x17-r204-orly_2026-1b565dc.json",
       "hash7": "1b565dc",
+      "fields_not": [
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 204, "details_url": "https://fmm.univ-lille.fr/2x8x17.html"},
       "external_best_rank": 204,
@@ -9043,6 +9855,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x10x17-r380.json,sha256=fbf8eb01af347646af403872f648e09d2faca5bf2a44525409d10efba15120e2)",
       "file": "known/section17/3x10x17-r380-orly_2026-17754c5.json",
       "hash7": "17754c5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 380, "details_url": "https://fmm.univ-lille.fr/3x10x17.html"},
       "external_best_rank": 380,
@@ -9072,6 +9888,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x11x17-r417.json,sha256=5551830173279e4b71459ed08ed3e69bd1cfd8b8b9e97894f898485fef4f52b7)",
       "file": "known/section17/3x11x17-r417-orly_2026-bfed961.json",
       "hash7": "bfed961",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 419, "details_url": "https://fmm.univ-lille.fr/3x11x17.html"},
       "external_best_rank": 419,
@@ -9102,6 +9922,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x12x17-r454.json,sha256=4e8a9375e14a1c838f811a7109df0ae87b8908ceda289841adb0fbf6fbd9c3fa)",
       "file": "known/section17/3x12x17-r454-orly_2026-9ec7124.json",
       "hash7": "9ec7124",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 454, "details_url": "https://fmm.univ-lille.fr/3x12x17.html"},
       "external_best_rank": 454,
@@ -9131,6 +9955,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x13x17-r493.json,sha256=ed5c0098318568606340ddad1175688884ff4e6ebf98a5e46e63a7e5beef3969)",
       "file": "known/section17/3x13x17-r493-orly_2026-e6d9b43.json",
       "hash7": "e6d9b43",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 493, "details_url": "https://fmm.univ-lille.fr/3x13x17.html"},
       "external_best_rank": 493,
@@ -9160,6 +9988,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x14x17-r530.json,sha256=6f514fa6359ea24658a6830db51bc6a6148d1607502c66e587906d53e6909435)",
       "file": "known/section17/3x14x17-r530-orly_2026-f57b387.json",
       "hash7": "f57b387",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 531, "details_url": "https://fmm.univ-lille.fr/3x14x17.html"},
       "external_best_rank": 531,
@@ -9190,6 +10022,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x15x17-r568.json,sha256=1ed57979181f0e6018952a28177910ecd8b26e3605a54b5d300d820c6cb1eda9)",
       "file": "known/section17/3x15x17-r568-orly_2026-e51c35d.json",
       "hash7": "e51c35d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 569, "details_url": "https://fmm.univ-lille.fr/3x15x17.html"},
       "external_best_rank": 569,
@@ -9253,6 +10089,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x7x17-r266.json,sha256=40081283c8405c8d4aa376c8191216fdf9090375c6f8a19e3532136fe2198b8d)",
       "file": "known/section17/3x7x17-r266-orly_2026-f18ea64.json",
       "hash7": "f18ea64",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 266, "details_url": "https://fmm.univ-lille.fr/3x7x17.html"},
       "external_best_rank": 266,
@@ -9282,6 +10122,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/3x8x17-r303.json,sha256=da766c4a7277b42ebb91c6997bdccb6855e80a2e8eb6d3f7a1c267b0b8ab2914)",
       "file": "known/section17/3x8x17-r303-orly_2026-40d74d5.json",
       "hash7": "40d74d5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 304, "details_url": "https://fmm.univ-lille.fr/3x8x17.html"},
       "external_best_rank": 304,
@@ -9312,6 +10156,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/4x10x17-r473.json,sha256=67a79867edbe3f320568f8846c1fe65dafb516866e98ddeefa9f67b883ed7cf1)",
       "file": "known/section17/4x10x17-r473-orly_2026-57f91d5.json",
       "hash7": "57f91d5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 474, "details_url": "https://fmm.univ-lille.fr/4x10x17.html"},
       "external_best_rank": 474,
@@ -9342,6 +10190,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x11x17-r518.json,sha256=c2b9c7813add39df46c84398082be7cc5336da58246077f99f2936a4286db566)",
       "file": "known/section17/4x11x17-r518-orly_2026-78c9735.json",
       "hash7": "78c9735",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 516, "details_url": "https://fmm.univ-lille.fr/4x11x17.html"},
       "external_best_rank": 516,
@@ -9371,6 +10223,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/4x13x17-r597.json,sha256=da809403d908e33ae0d8050c88025217773059f20e04992a649a4da2a73e1daf)",
       "file": "known/section17/4x13x17-r597-orly_2026-d85eab2.json",
       "hash7": "d85eab2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 603, "details_url": "https://fmm.univ-lille.fr/4x13x17.html"},
       "external_best_rank": 603,
@@ -9434,6 +10290,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x16x17-r714.json,sha256=f4137b7c9a4e5ec5b8d90bc73ef7496aa50a54be1a441608b854ea532f003da9)",
       "file": "known/section17/4x16x17-r714-orly_2026-9b850fa.json",
       "hash7": "9b850fa",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 724, "details_url": "https://fmm.univ-lille.fr/4x16x17.html"},
       "external_best_rank": 724,
@@ -9530,6 +10390,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-5x10x17_m584.json,sha256=bb2a8ff82c8b00400f90db36b6463b6e8248a009171935ef5ae05889a1e3772f)",
       "file": "known/section17/5x10x17-r584-orly_2026_r01_r10-f28adb2.json",
       "hash7": "f28adb2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 586, "details_url": "https://fmm.univ-lille.fr/5x10x17.html"},
       "external_best_rank": 586,
@@ -9560,6 +10424,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-5x11x17_m640.json,sha256=5d566662e07713a36689b33144b840317416ce0b004a4ef4d2ab6f4051d55e7a)",
       "file": "known/section17/5x11x17-r640-orly_2026_r01_r10-4e3874f.json",
       "hash7": "4e3874f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 644, "details_url": "https://fmm.univ-lille.fr/5x11x17.html"},
       "external_best_rank": 644,
@@ -9590,6 +10458,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-5x13x17_m754.json,sha256=48226a742eeb4d35e6cbf803457f8d1887b231fa17cc27e5ff158393b4e56ee7)",
       "file": "known/section17/5x13x17-r754-orly_2026_r01_r10-fedb12a.json",
       "hash7": "fedb12a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 755, "details_url": "https://fmm.univ-lille.fr/5x13x17.html"},
       "external_best_rank": 755,
@@ -9620,6 +10492,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/5x14x17-r795.json,sha256=2951c001e046c901374a63a6b4b9e836d18905e2d0d61ff6f2e48a974891c48e)",
       "file": "known/section17/5x14x17-r795-orly_2026-3931359.json",
       "hash7": "3931359",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 810, "details_url": "https://fmm.univ-lille.fr/5x14x17.html"},
       "external_best_rank": 810,
@@ -9650,6 +10526,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/5x15x17-r850.json,sha256=79947664699f8aaa7981aac8599c7cb3785ca2d49538afb073df19ac41a034a2)",
       "file": "known/section17/5x15x17-r850-orly_2026-e91f9d2.json",
       "hash7": "e91f9d2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 857, "details_url": "https://fmm.univ-lille.fr/5x15x17.html"},
       "external_best_rank": 857,
@@ -9680,6 +10560,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r03/orly_2026-5x17x10_m585.json,sha256=44808083b2e60f92f8f9b796623ff44e4bd1847ca5cd432ec4fcfb6e0b97e3ea)",
       "file": "known/section17/5x17x10-r585-orly_2026_r01_r10-779af62.json",
       "hash7": "779af62",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 586, "details_url": "https://fmm.univ-lille.fr/5x10x17.html"},
       "external_best_rank": 586,
@@ -9709,6 +10593,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r03/orly_2026-5x17x11_m642.json,sha256=8b8939a38395a67ec77f2ac49cdf75ae4df7be02d0ec88de1e2061d08f728ec9)",
       "file": "known/section17/5x17x11-r642-orly_2026_r01_r10-4302731.json",
       "hash7": "4302731",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 644, "details_url": "https://fmm.univ-lille.fr/5x11x17.html"},
       "external_best_rank": 644,
@@ -9738,6 +10626,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r03/orly_2026-5x17x12_m690.json,sha256=8e84b6ec3a87800aee0772a98cf108dd51123e716d5eef8a88083da0cdd2a587)",
       "file": "known/section17/5x17x12-r690-orly_2026_r01_r10-ba41e77.json",
       "hash7": "ba41e77",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 692, "details_url": "https://fmm.univ-lille.fr/5x12x17.html"},
       "external_best_rank": 692,
@@ -9801,6 +10693,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x10x17-r650.json,sha256=195d97e161b4b8b8b763b7b75efb121b418389db26401f2d59b169eef0162a17)",
       "file": "known/section17/6x10x17-r650-orly_2026-3ff5bae.json",
       "hash7": "3ff5bae",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 653,
@@ -9837,6 +10733,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/6x10x17_653_dyadic/6x10x17_m653.json.gz,sha256=7009e64dd4edd7c208b212317ba99716504f25df3624c9f2239fb00a1ebe3108)",
       "file": "known/section17/6x10x17-r653-sidebottom_2026-d726779.json",
       "hash7": "d726779",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 653,
@@ -9871,6 +10771,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x11x17-r710.json,sha256=ca6d9fac957f4e19495abff8b94bb2af6d89f12be26b13be7ba1259e2abdee85)",
       "file": "known/section17/6x11x17-r710-orly_2026-1e9f663.json",
       "hash7": "1e9f663",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 717,
@@ -9906,6 +10810,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/6x11x17_717_rational/6x11x17_m717.json.gz,sha256=16ade234c1615cd51952133acfffb783d7c4dcb1beb806b9a0a8809a9f518ac8)",
       "file": "known/section17/6x11x17-r717-sidebottom_2026-d5dc878.json",
       "hash7": "d5dc878",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 717,
@@ -9941,6 +10850,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/6x12x17-r776.json,sha256=6bacb854035b75d777b056257609372f8052eec5032588e1df57a922d756b026)",
       "file": "known/section17/6x12x17-r776-orly_2026-a2cd24d.json",
       "hash7": "a2cd24d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 782, "details_url": "https://fmm.univ-lille.fr/6x12x17.html"},
       "external_best_rank": 782,
@@ -9971,6 +10884,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x13x17-r846.json,sha256=f43d724815d2caf77f26730ceb490982a4b63cedbd566ecefc6d1b978f687eaf)",
       "file": "known/section17/6x13x17-r846-orly_2026-0b151ab.json",
       "hash7": "0b151ab",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 850,
@@ -10045,6 +10962,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x14x17-r904.json,sha256=08b2c262cf966f67261145d1b9172a4edaf44c8e37bf690a3f5cc9e2f5284477)",
       "file": "known/section17/6x14x17-r904-orly_2026-0fad1d9.json",
       "hash7": "0fad1d9",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 914,
@@ -10081,6 +11002,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/6x14x17_914_rational/6x14x17_m914.json.gz,sha256=290ec8df2f569d1c12ecec74882f9728527be500a9089ef018916a5fc7a1bb83)",
       "file": "known/section17/6x14x17-r914-sidebottom_2026-c7c6f38.json",
       "hash7": "c7c6f38",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 914,
@@ -10115,6 +11040,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/6x15x17-r972.json,sha256=cb3885cb48aadab5fdb8c3a8142ed0aa8cbba686ad2c947483dbf20e121b5b7d)",
       "file": "known/section17/6x15x17-r972-orly_2026-a7afab5.json",
       "hash7": "a7afab5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 979,
@@ -10190,6 +11119,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/6x16x17_1041_dyadic/6x16x17_m1041.json.gz,sha256=7629aeb8e1e61272d9701f7e8ea7e5e2e9678e12d2d783dbb5a6f625128e376e)",
       "file": "known/section17/6x16x17-r1041-sidebottom_2026-52bf5c8.json",
       "hash7": "52bf5c8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1041,
@@ -10225,6 +11158,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-6x17x12_m780.json,sha256=1d0421386e9c1b04798c2204ca9c3d2b07f26922d774ffbc1fc04b6f7cd7909c)",
       "file": "known/section17/6x17x12-r780-orly_2026_r01_r10-d017a6c.json",
       "hash7": "d017a6c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 782, "details_url": "https://fmm.univ-lille.fr/6x12x17.html"},
       "external_best_rank": 782,
@@ -10254,6 +11191,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-6x17x15_m976.json,sha256=a2802f8c4b72a2c779d17947da4ab93b2517a65ec02ef0f4bd58e48d14f79ea5)",
       "file": "known/section17/6x17x15-r976-orly_2026_r01_r10-1e464f7.json",
       "hash7": "1e464f7",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 979,
@@ -10289,6 +11230,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x17x17-r1102.json,sha256=469fc8f440e6b2009357e250c56bbb00129103ab3cebbb88595a6f26a3119df0)",
       "file": "known/section17/6x17x17-r1102-orly_2026-864f20e.json",
       "hash7": "864f20e",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1106, "details_url": "https://fmm.univ-lille.fr/6x17x17.html"},
       "external_best_rank": 1106,
@@ -10319,6 +11264,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/6x7x17-r485.json,sha256=ef04400d9213a5a7f1b07db09fc46120b2d23907a71c3eb1d469cba8c9db47e7)",
       "file": "known/section17/6x7x17-r485-orly_2026-569fea3.json",
       "hash7": "569fea3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 486, "details_url": "https://fmm.univ-lille.fr/6x7x17.html"},
       "external_best_rank": 486,
@@ -10349,6 +11298,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/6x8x17-r541.json,sha256=949e837d0389f148d8c6d39d39f4d3e0336bc6cd0343b1c7a44355aa350079b7)",
       "file": "known/section17/6x8x17-r541-orly_2026-00d53fa.json",
       "hash7": "00d53fa",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 542, "details_url": "https://fmm.univ-lille.fr/6x8x17.html"},
       "external_best_rank": 542,
@@ -10379,6 +11332,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/7x10x17-r779.json,sha256=cb4790e36fb6cd27e749228fc5dee9a8db2362fe7eb4e8c87284f2889a0bfc5a)",
       "file": "known/section17/7x10x17-r779-orly_2026-529b20c.json",
       "hash7": "529b20c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 788,
@@ -10414,6 +11371,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/7x10x17_788_rational/7x10x17_m788.json.gz,sha256=308e1f6232b498d07b20126d4455c0c3e1341b2b3871628dc0e6da4193d9b243)",
       "file": "known/section17/7x10x17-r788-sidebottom_2026-f590123.json",
       "hash7": "f590123",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 788,
@@ -10449,6 +11411,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x11x17-r866.json,sha256=57aa6ea0a967e02e53c5c76b99dbc5d599fa94db3ec31f8f44478ff6601b60e9)",
       "file": "known/section17/7x11x17-r866-orly_2026-0bbdab4.json",
       "hash7": "0bbdab4",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 872, "details_url": "https://fmm.univ-lille.fr/7x11x17.html"},
       "external_best_rank": 872,
@@ -10479,6 +11445,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-7x11x17_m871.json,sha256=5c70342b678759b64b426e99c5769f22efc7dd0c8e029e004789d6db08de32ac)",
       "file": "known/section17/7x11x17-r871-orly_2026_r01_r10-e102299.json",
       "hash7": "e102299",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 872, "details_url": "https://fmm.univ-lille.fr/7x11x17.html"},
       "external_best_rank": 872,
@@ -10508,6 +11478,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x12x17-r932.json,sha256=32434b44f324bcd28380d3c52aa350fad34ddc71b094457b0b77f002c5cb677d)",
       "file": "known/section17/7x12x17-r932-orly_2026-44b06a5.json",
       "hash7": "44b06a5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 938, "details_url": "https://fmm.univ-lille.fr/7x12x17.html"},
       "external_best_rank": 938,
@@ -10538,6 +11512,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x13x17-r1023.json,sha256=e51215a82bb28d32eb230ac9f2e65b6717f53f7dc9a5c902b234c887b9426721)",
       "file": "known/section17/7x13x17-r1023-orly_2026-75523b4.json",
       "hash7": "75523b4",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1026, "details_url": "https://fmm.univ-lille.fr/7x13x17.html"},
       "external_best_rank": 1026,
@@ -10601,6 +11579,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/7x14x17-r1081.json,sha256=32cd8e52c5988edc02a017ffeedc6d36c31923e28167ab3f94570d2047b3424a)",
       "file": "known/section17/7x14x17-r1081-orly_2026-698362c.json",
       "hash7": "698362c",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1094,
@@ -10637,6 +11619,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/7x14x17_1094_dyadic/7x14x17_m1094.json.gz,sha256=9081f9e267ba3acc9031f9fd0356e6027ef1b2f736422dc0e1be71993d6231e5)",
       "file": "known/section17/7x14x17-r1094-sidebottom_2026-44d4d47.json",
       "hash7": "44d4d47",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1094,
@@ -10671,6 +11657,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x15x17-r1165.json,sha256=7c10046b657b0e2727dcd1585803e01c0d59a4e6d13b89897392c730daaa1c93)",
       "file": "known/section17/7x15x17-r1165-orly_2026-481c45d.json",
       "hash7": "481c45d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1166, "details_url": "https://fmm.univ-lille.fr/7x15x17.html"},
       "external_best_rank": 1166,
@@ -10701,6 +11691,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-7x17x12_m936.json,sha256=a7e17201f1161b6f15ab383b222ba29d5281e742947e36dbe70ced5147581f7e)",
       "file": "known/section17/7x17x12-r936-orly_2026_r01_r10-b91de1a.json",
       "hash7": "b91de1a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 938, "details_url": "https://fmm.univ-lille.fr/7x12x17.html"},
       "external_best_rank": 938,
@@ -10730,6 +11724,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x17x17-r1303.json,sha256=a6ebe7f392896529e6cd6387e9fdd4ea0bba433b83f69711199596a2cc3b8efe)",
       "file": "known/section17/7x17x17-r1303-orly_2026-2fa0af8.json",
       "hash7": "2fa0af8",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1312, "details_url": "https://fmm.univ-lille.fr/7x17x17.html"},
       "external_best_rank": 1312,
@@ -10799,6 +11797,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/8x10x17_880_rational/8x10x17_m880.json.gz,sha256=36f655310537f25cb43c91d0467f995a2abfb2de0d0cbf0b88a03487e24a84c2)",
       "file": "known/section17/8x10x17-r880-sidebottom_2026-4957927.json",
       "hash7": "4957927",
+      "fields_not": [
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 880,
@@ -10909,6 +11911,11 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/8x12x17-r1018.json,sha256=1c04bc472f9dc3ed8b3495c991563f7959fe3e7e21dd41d3675d639da1196d4d)",
       "file": "known/section17/8x12x17-r1018-orly_2026-5d85ab0.json",
       "hash7": "5d85ab0",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1024,
@@ -10944,6 +11951,11 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/8x12x17_1024_rational/8x12x17_m1024.json.gz,sha256=b9dcc7866f3cd7f932d746f3444422ee8db05c1426f160bdcb04843fe194b57d)",
       "file": "known/section17/8x12x17-r1024-sidebottom_2026-4665a7c.json",
       "hash7": "4665a7c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1024,
@@ -10978,6 +11990,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-8x13x17_m1142.json,sha256=9c908cfa80edc92fcd1240b8af48283b64d46f04675883c45b6529ec7b1a51b7)",
       "file": "known/section17/8x13x17-r1142-orly_2026_r01_r10-d1a0a00.json",
       "hash7": "d1a0a00",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1143, "details_url": "https://fmm.univ-lille.fr/8x13x17.html"},
       "external_best_rank": 1143,
@@ -11008,6 +12024,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-8x14x17_m1206.json,sha256=9e7d7131231c61a994e0422be01f79db8429d0c718b565df4e73e8983080cca4)",
       "file": "known/section17/8x14x17-r1206-orly_2026_r01_r10-7ef2832.json",
       "hash7": "7ef2832",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1216, "details_url": "https://fmm.univ-lille.fr/8x14x17.html"},
       "external_best_rank": 1216,
@@ -11038,6 +12058,10 @@
       "lineage_compact": "Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r02/orly_2026-8x15x17_m1284.json,sha256=b1f782bd51adce9348afd5fedca03598f4d964992568fa6c1274ab26b1da7116)",
       "file": "known/section17/8x15x17-r1284-orly_2026_r01_r10-2e0ee93.json",
       "hash7": "2e0ee93",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1294, "details_url": "https://fmm.univ-lille.fr/8x15x17.html"},
       "external_best_rank": 1294,
@@ -11068,6 +12092,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/8x17x17-r1435.json,sha256=c95ea79671afab09bec1798c5cb2e8eb715354ac52cff8600735f82860535d9f)",
       "file": "known/section17/8x17x17-r1435-orly_2026-e886bf0.json",
       "hash7": "e886bf0",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1447, "details_url": "https://fmm.univ-lille.fr/8x17x17.html"},
       "external_best_rank": 1447,
@@ -11196,6 +12224,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/9x11x17-r1065.json,sha256=2b83b7bfe631cb376c7543e47e5457d725bfd0d524981f7a2fa807a468da91e9)",
       "file": "known/section17/9x11x17-r1065-orly_2026-9ddea33.json",
       "hash7": "9ddea33",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1086, "details_url": "https://fmm.univ-lille.fr/9x11x17.html"},
       "external_best_rank": 1086,
@@ -11226,6 +12258,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/9x12x17-r1120.json,sha256=066cf04fbbfbc34885ffc5b52a85a5919f45c35a32b0c6dece559fa5eb4b339c)",
       "file": "known/section17/9x12x17-r1120-orly_2026-7ec0ae2.json",
       "hash7": "7ec0ae2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1143, "details_url": "https://fmm.univ-lille.fr/9x12x17.html"},
       "external_best_rank": 1143,
@@ -11256,6 +12292,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/9x13x17-r1236.json,sha256=0895f95da4e13a36c9d6967480bdfd9936edcc118b8fdaffb8563eba0d816f3a)",
       "file": "known/section17/9x13x17-r1236-orly_2026-22e564a.json",
       "hash7": "22e564a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1269, "details_url": "https://fmm.univ-lille.fr/9x13x17.html"},
       "external_best_rank": 1269,
@@ -11286,6 +12326,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/9x14x17-r1305.json,sha256=0200ec38414d64627f1ee70a99f95ad93bac1e42d539cb8d25f7d6b06b17d85b)",
       "file": "known/section17/9x14x17-r1305-orly_2026-dcaad9d.json",
       "hash7": "dcaad9d",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1366, "details_url": "https://fmm.univ-lille.fr/9x14x17.html"},
       "external_best_rank": 1366,
@@ -11316,6 +12360,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/9x14x17-r1325.json,sha256=973c1eeaefd19979e6c51f12c83efb5f68bfc88089b509771fbca207bf4d3ff8)",
       "file": "known/section17/9x14x17-r1325-orly_2026-5cbf93b.json",
       "hash7": "5cbf93b",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1366, "details_url": "https://fmm.univ-lille.fr/9x14x17.html"},
       "external_best_rank": 1366,
@@ -11345,6 +12393,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r19/9x15x17-r1380.json,sha256=4f3b2fa096306a913cc7451a2eb8080c0d2759b552d8fe40fc630d9750f028a7)",
       "file": "known/section17/9x15x17-r1380-orly_2026-d55e0f2.json",
       "hash7": "d55e0f2",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1425, "details_url": "https://fmm.univ-lille.fr/9x15x17.html"},
       "external_best_rank": 1425,
@@ -11375,6 +12427,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/9x15x17-r1395.json,sha256=f58d28856f8f0aceab79d40072782c86fbad3cc5ea3dec633b8bc8d9500822a4)",
       "file": "known/section17/9x15x17-r1395-orly_2026-10fa228.json",
       "hash7": "10fa228",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 1425, "details_url": "https://fmm.univ-lille.fr/9x15x17.html"},
       "external_best_rank": 1425,
@@ -11404,6 +12460,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/9x16x17-r1471.json,sha256=dc4f2506704c45b834be4dadbf72172c8978db7a0f200650b1127344d068a34c)",
       "file": "known/section17/9x16x17-r1471-orly_2026-9b048c5.json",
       "hash7": "9b048c5",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1491,
@@ -11440,6 +12500,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/9x17x17-r1529.json,sha256=31102cb175ccd5c08ed5eb6e46e44d52fb403235302840f291ff06ef693c202f)",
       "file": "known/section17/9x17x17-r1529-orly_2026-9988b34.json",
       "hash7": "9988b34",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -11476,6 +12540,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/9x17x17-r1531.json,sha256=fd21b6b77c7e850396053939c8edd77449a6aa7754a91411f8b213a69acc9e0a)",
       "file": "known/section17/9x17x17-r1531-orly_2026-fddcda4.json",
       "hash7": "fddcda4",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -11511,6 +12579,10 @@
       "lineage_compact": "Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=products/9x17x17_1542_dyadic/9x17x17_m1542.json.gz,sha256=a3d2bf8f0c98d660569e59decbe686a8145da2c698f4dec7d067768bb3f9a0a0)",
       "file": "known/section17/9x17x17-r1542-sidebottom_2026-88ead37.json",
       "hash7": "88ead37",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {
         "best_rank": 1542,
@@ -11545,6 +12617,10 @@
       "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/9x9x17-r880.json,sha256=99cac23c7249b7eb2032ef1bf7616cf97f5b7b1e3dec8726c7b546ac4bbcdb7f)",
       "file": "known/section17/9x9x17-r880-orly_2026-a667813.json",
       "hash7": "a667813",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 881, "details_url": "https://fmm.univ-lille.fr/9x9x17.html"},
       "external_best_rank": 881,
