@@ -42,6 +42,16 @@ import tools.jackson.databind.node.ObjectNode;
  * the lineage. The freeze records the blocks the replay used as {@code innerPins} (oriented shape →
  * exact pin), which the replayer then uses instead of the catalog-best.</p>
  *
+ * <p>The third: a {@code Recombination} node replays its recorded {@code leaves} only when they describe its
+ * sub-blocks ({@code LineageReplayer.applyRecomb}); before that rule every recombination resolved its blocks to
+ * the catalog-best of the day and its leaves were never built (515 stubs held an unpinned
+ * {@code SerendipitousProduct} there). Every file is replayed the LEGACY way
+ * ({@link LineageReplayer#replayRecordingLegacy}, the semantics it was stamped under); a recombination whose
+ * leaves are not all exact refs, or whose leaf-honouring replay differs from that legacy build, gets its leaves
+ * rewritten to the exact pins of the blocks the legacy build used ({@link LineageReplayer#leavesOf}). The
+ * same hash guard accepts the rewrite. A file pinned on another file that is not frozen yet can fail the guard
+ * on one pass and pass on the next: re-run until the {@code FROZEN} count is zero.</p>
+ *
  * <p>Explicit files (matrices AND a lineage) are frozen too: their lineage is provenance, and a moving
  * leaf there can resolve, today, to a stub derived from the file itself (⟨3,3,7⟩ derived-00460b6:
  * ConcatCols over the stem {@code 3x3x6-r40-smirnov13-d246191}, whose catalog-best is the stub
@@ -54,11 +64,12 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Safety: per file, the whole lineage is replayed before and after; a stub is written only if the
  * two content hashes are equal, an explicit file only if the frozen replay equals its matrices. Run right after
  * {@code RestampStubRanks --direction=all --execute}, so every recorded rank equals its replay and
- * the freeze locks in verified state; a stub whose replay rank differs from its recorded {@code m}
- * is skipped and reported.</p>
+ * the freeze locks in verified state; a stub that replays ABOVE its recorded {@code m} is skipped and
+ * reported ({@link Outcome#RANK_DRIFT}), one that replays below it is frozen as it replays today
+ * ({@link Outcome#FROZEN_LOOSE}).</p>
  *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.FreezeLineageLeaves
- *     [-Dexec.args="--execute --limit=N --sample=N --shape=NxMxP"]</pre>
+ *     [-Dexec.args="--execute --limit=N --sample=N --shape=NxMxP --files=list.txt"]</pre>
  */
 public final class FreezeLineageLeaves {
 	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(FreezeLineageLeaves.class);
@@ -66,9 +77,22 @@ public final class FreezeLineageLeaves {
 
 	private FreezeLineageLeaves() {}
 
+	/** Recombination nodes seen, by (leaves exact-pinned?, leaf-honouring replay = legacy build?). */
+	static final Map<String, AtomicInteger> RECOMB_STATS = new ConcurrentHashMap<>();
+
 	/** Outcome per file. */
 	public enum Outcome {
-		NO_LINEAGE, ALREADY_FROZEN, FROZEN, RANK_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
+		NO_LINEAGE, ALREADY_FROZEN, FROZEN,
+		/**
+		 * Stub frozen while its replay is BELOW its recorded {@code m} (honest but loose: the catalog moved under
+		 * its moving parts since it was stamped). What it replays today is locked in; {@code m} stays an upper
+		 * bound until {@code RestampStubRanks --direction=all} tightens it. Not freezing it is worse: its
+		 * recombinations would then honour stale leaves, which can replay ABOVE {@code m} (a false claim — 19
+		 * stubs on 2026-12-25).
+		 */
+		FROZEN_LOOSE,
+		/** Stub whose replay is ABOVE its recorded {@code m} (a false claim): never locked in. */
+		RANK_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
 		/** Explicit file: the frozen lineage does not replay to the file's own matrices (left as is). */
 		NOT_REPRODUCIBLE,
 		/** The frozen lineage leads back to the file itself: circular provenance (left as is). */
@@ -81,7 +105,7 @@ public final class FreezeLineageLeaves {
 		String shape = null;
 		int sample = 0;
 		Path root = Path.of("src/main/resources/catalog/schemes");
-		Path report = null, changedList = null;
+		Path report = null, changedList = null, fileList = null;
 		for (String a : args) {
 			if (a.startsWith("--report=")) report = Path.of(a.substring(9));
 			if (a.startsWith("--changed-list=")) changedList = Path.of(a.substring(15));
@@ -89,11 +113,16 @@ public final class FreezeLineageLeaves {
 			if (a.startsWith("--shape=")) shape = a.substring(8);
 			if (a.startsWith("--schemes-root=")) root = Path.of(a.substring(15));
 			if (a.startsWith("--sample=")) sample = Integer.parseInt(a.substring(9));
+			// --files=<list>: only these files (one path per line), e.g. a re-pass over the previous pass's misses.
+			if (a.startsWith("--files=")) fileList = Path.of(a.substring(8));
 		}
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
 		List<Path> files;
-		try (var s = Files.walk(root)) {
+		if (fileList != null) {
+			files = Files.readAllLines(fileList).stream().map(String::strip).filter(l -> !l.isEmpty()).map(Path::of)
+					.sorted().collect(Collectors.toList());
+		} else try (var s = Files.walk(root)) {
 			String sh = shape;
 			files = s.filter(p -> p.toString().endsWith(".json"))
 					.filter(p -> sh == null || p.getFileName().toString().startsWith(sh + "-"))
@@ -106,7 +135,7 @@ public final class FreezeLineageLeaves {
 		Path reportF = report, changedF = changedList;
 		Map<String, AtomicInteger> counts = new ConcurrentHashMap<>();
 		List<String> changed = java.util.Collections.synchronizedList(new ArrayList<>());
-		AtomicInteger spFrozen = new AtomicInteger(), frozenFiles = new AtomicInteger(), loopsBroken = new AtomicInteger();
+		AtomicInteger spFrozen = new AtomicInteger(), recombFrozen = new AtomicInteger(), frozenFiles = new AtomicInteger(), loopsBroken = new AtomicInteger();
 		List<String> problems = java.util.Collections.synchronizedList(new ArrayList<>());
 		AtomicInteger done = new AtomicInteger(), leavesFrozen = new AtomicInteger();
 		long t0 = System.nanoTime();
@@ -118,9 +147,10 @@ public final class FreezeLineageLeaves {
 				o = (r.explicit() ? "explicit:" : "stub:") + r.outcome();
 				leavesFrozen.addAndGet(r.leaves());
 				spFrozen.addAndGet(r.serendipitous());
+				recombFrozen.addAndGet(r.recombinations());
 				loopsBroken.addAndGet(r.loopsBroken());
 				if (r.loopsBroken() > 0) problems.add("LOOP-BROKEN " + f + ": " + r.loopsBroken() + " leaf(s) re-pointed at a source twin");
-				if (r.outcome() == Outcome.FROZEN) {
+				if (r.outcome() == Outcome.FROZEN || r.outcome() == Outcome.FROZEN_LOOSE) {
 					frozenFiles.incrementAndGet();
 					changed.add(f.toString());
 				}
@@ -133,14 +163,16 @@ public final class FreezeLineageLeaves {
 			int d = done.incrementAndGet();
 			if (d % 500 == 0) {
 				long ms = (System.nanoTime() - t0) / 1_000_000;
-				LOG.info("[progress] {}/{} files, {} frozen ({} leaves, {} serendipitous nodes), {} ms, ~{} s remaining"
-						+ " (heavier stubs come last)", d, total, frozenFiles, leavesFrozen, spFrozen, ms,
+				LOG.info("[progress] {}/{} files, {} frozen ({} leaves, {} serendipitous, {} recombination nodes), {} ms,"
+						+ " ~{} s remaining", d, total, frozenFiles, leavesFrozen, spFrozen, recombFrozen, ms,
 						(long) ((double) ms / d * (total - d) / 1000));
 			}
 		});
-		LOG.info("=== FreezeLineageLeaves done ({}): {} | {} leaves + {} serendipitous nodes frozen, {} looping leaves"
-				+ " re-pointed ===", execute ? "written" : "dry run", new java.util.TreeMap<>(counts), leavesFrozen, spFrozen,
-				loopsBroken);
+		LOG.info("=== FreezeLineageLeaves done ({}): {} | {} leaves + {} serendipitous + {} recombination nodes frozen,"
+				+ " {} looping leaves re-pointed ===", execute ? "written" : "dry run", new java.util.TreeMap<>(counts),
+				leavesFrozen, spFrozen, recombFrozen, loopsBroken);
+		LOG.info("recombination nodes replayed (leaves pinned|moving + leaf replay reproduces|differs from the legacy"
+				+ " build): {}", new java.util.TreeMap<>(RECOMB_STATS));
 		problems.stream().sorted().limit(200).forEach(p -> LOG.warn("  {}", p));
 		if (problems.size() > 200) LOG.warn("  … and {} more", problems.size() - 200);
 		if (reportF != null) {
@@ -154,14 +186,14 @@ public final class FreezeLineageLeaves {
 	}
 
 	/** One file's outcome and how many leaf refs it froze. */
-	public record Result(Outcome outcome, int leaves, int serendipitous, int loopsBroken, boolean explicit,
-			String detail) {
+	public record Result(Outcome outcome, int leaves, int serendipitous, int recombinations, int loopsBroken,
+			boolean explicit, String detail) {
 		Result(Outcome outcome, int leaves, String detail) {
-			this(outcome, leaves, 0, 0, false, detail);
+			this(outcome, leaves, 0, 0, 0, false, detail);
 		}
 
 		Result asExplicit(boolean e) {
-			return new Result(outcome, leaves, serendipitous, loopsBroken, e, detail);
+			return new Result(outcome, leaves, serendipitous, recombinations, loopsBroken, e, detail);
 		}
 	}
 
@@ -209,29 +241,63 @@ public final class FreezeLineageLeaves {
 		// The serendipitous products whose inner blocks still follow the catalog-best.
 		List<JsonNode> movingSp = new ArrayList<>();
 		collectUnpinnedSerendipitous(lineageJson, movingSp);
+		// The recombinations: their replay honours their leaves only when the leaves describe the blocks
+		// (LineageReplayer.applyRecomb); each is checked below against the legacy resolution.
+		List<JsonNode> recombs = new ArrayList<>();
+		collectRecombinations(lineageJson, recombs);
 		// Nothing moving: done, unless its (pinned) provenance loops back to the file — then repair below.
-		if (frozen.isEmpty() && movingSp.isEmpty() && loopBackTo(f, lineageJson, replayer).isEmpty()) {
+		if (frozen.isEmpty() && movingSp.isEmpty() && recombs.isEmpty() && loopBackTo(f, lineageJson, replayer).isEmpty()) {
 			return new Result(Outcome.ALREADY_FROZEN, 0, null);
 		}
 
 		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> rec =
 				new IdentityHashMap<>();
+		IdentityHashMap<Lineage.RecombinationN, LineageReplayer.RecombUse> recombRec = new IdentityHashMap<>();
 		NonCubicBilinearAlgorithm before;
 		try {
-			before = replayer.replayRecordingInners(parsed.root(), rec);
+			// The LEGACY replay (recombination leaves ignored): the semantics every file was stamped under.
+			before = replayer.replayRecordingLegacy(parsed.root(), rec, recombRec);
 		} catch (RuntimeException e) {
 			// The current lineage does not replay: nothing verified to lock in.
 			return new Result(explicit ? Outcome.NOT_REPRODUCIBLE : Outcome.FAILED, 0,
 					"current lineage does not replay: " + e);
 		}
 		String target;
+		String loose = null, stampNote = null;
+		boolean keepRecordedLeaves = false;
 		if (explicit) {
 			target = SchemeIO.contentHash(SchemeIO.read(root));
 		} else {
+			// The stamped hash is the ground truth of a stub. When its RECORDED recombination leaves rebuild it and
+			// the legacy replay (best-of-the-day blocks) does not, the leaves are right as they are: honour them
+			// (the ⟨27,28,32⟩ parent of ⟨26,28,32⟩=12219, whose ⟨7,7,2⟩/⟨6,7,2⟩ leaves reproduce its stamp).
+			String stamped = SchemeIO.readHash(root);
+			if (stamped != null && !stamped.isBlank() && !recombs.isEmpty()
+					&& !SchemeIO.contentHash(before).startsWith(stamped)) {
+				try {
+					// Record the serendipitous products the leaf replay builds (those inside recombination leaves
+					// too, which the legacy replay never builds), so their inner blocks are pinned below.
+					IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> recLeaf =
+							new IdentityHashMap<>();
+					NonCubicBilinearAlgorithm leafNow = replayer.replayRecordingInners(parsed.root(), recLeaf);
+					if (SchemeIO.contentHash(leafNow).startsWith(stamped)) {
+						before = leafNow;
+						keepRecordedLeaves = true;
+						rec.putAll(recLeaf);
+					}
+				} catch (RuntimeException e) {
+					// the recorded leaves do not replay: legacy it is
+				}
+				if (!keepRecordedLeaves) stampNote = "neither the legacy replay nor the recorded leaves rebuild the stamped hash "
+						+ stamped.substring(0, Math.min(7, stamped.length()));
+			}
 			int recorded = root.path("m").asInt(-1);
-			if (before.r != recorded) {
+			if (before.r > recorded) {
 				return new Result(Outcome.RANK_DRIFT, 0, "recorded m=" + recorded + " replays r=" + before.r
 						+ " (run RestampStubRanks first)");
+			}
+			if (before.r < recorded) {
+				loose = "loose: recorded m=" + recorded + " replays r=" + before.r + " (RestampStubRanks --direction=all)";
 			}
 			target = SchemeIO.contentHash(before);
 		}
@@ -242,8 +308,8 @@ public final class FreezeLineageLeaves {
 			Map<String, LineageReplayer.ShapeResolution> used =
 					node instanceof Lineage.SerendipitousProduct sp ? rec.get(sp) : null;
 			if (used == null) {
-				// Not replayed: a SerendipitousProduct among a Recombination's leaves is never built — that replay
-				// resolves every sub-block by shape (applyRecomb), not from the recorded leaves. Nothing to pin.
+				// Not replayed the legacy way: a SerendipitousProduct among a Recombination's leaves. The
+				// recombination's leaves are rewritten below (exact pins of its blocks), which drops it.
 				inert++;
 				continue;
 			}
@@ -258,12 +324,40 @@ public final class FreezeLineageLeaves {
 			pinsBySp.put(spJson, pins);
 		}
 
+		// Recombinations whose recorded leaves do not reproduce what the legacy replay built (or still hold
+		// a moving part): their leaves become exact pins of the blocks the legacy replay used.
+		IdentityHashMap<JsonNode, JsonNode> leavesByRecomb = new IdentityHashMap<>();
+		int recombInert = 0;
+		for (JsonNode rJson : recombs) {
+			Lineage.Node node = parsed.index().get(rJson);
+			LineageReplayer.RecombUse use = node instanceof Lineage.RecombinationN rn ? recombRec.get(rn) : null;
+			if (use == null) {
+				// Not replayed (nested in another recombination's leaves, which are rewritten or reproduce).
+				recombInert++;
+				continue;
+			}
+			boolean pinned = leavesArePinned(rJson, replayer);
+			boolean same = reproduces((Lineage.RecombinationN) node, use, replayer);
+			RECOMB_STATS.computeIfAbsent((pinned ? "pinned" : "moving") + (same ? "+reproduces" : "+differs"),
+					k -> new AtomicInteger()).incrementAndGet();
+			if (pinned && same || keepRecordedLeaves) continue;
+			ArrayNode leaves = MAPPER.createArrayNode();
+			try {
+				for (Lineage.Node lf : replayer.leavesOf(use.blocks())) leaves.add(MAPPER.readTree(Lineage.toJson(lf)));
+			} catch (RuntimeException e) {
+				return new Result(Outcome.UNRESOLVED_LEAF, 0, "recombination sub-block → " + e.getMessage());
+			}
+			leavesByRecomb.put(rJson, leaves);
+		}
 		String inertNote = inert == 0 ? null
-				: inert + " SerendipitousProduct node(s) not replayed (Recombination leaves), left unpinned";
-		if (frozen.isEmpty() && pinsBySp.isEmpty() && loopBackTo(f, lineageJson, replayer).isEmpty()) {
+				: inert + " SerendipitousProduct node(s) among Recombination leaves (dropped when those are pinned)";
+		if (keepRecordedLeaves) inertNote = join("recorded recombination leaves rebuild the stamped hash: kept", inertNote);
+		if (stampNote != null) inertNote = join(stampNote, inertNote);
+		if (frozen.isEmpty() && pinsBySp.isEmpty() && leavesByRecomb.isEmpty()
+				&& loopBackTo(f, lineageJson, replayer).isEmpty()) {
 			return new Result(Outcome.ALREADY_FROZEN, 0, inertNote);
 		}
-		JsonNode trialLineage = replace(lineageJson, frozen, pinsBySp);
+		JsonNode trialLineage = restoreDroppedDefs(lineageJson, replace(lineageJson, frozen, pinsBySp, leavesByRecomb));
 		// Provenance loop (the file is, transitively, built from itself — e.g. a pin that resolves to a
 		// derived same-content twin whose lineage projects this file): re-point each looping leaf at a
 		// same-content twin that is a SOURCE (an import), the non-circular provenance. None → LOOP.
@@ -280,7 +374,7 @@ public final class FreezeLineageLeaves {
 				}
 				repairs.put(r, atomJson(alt.get()));
 			}
-			trialLineage = replace(trialLineage, repairs, new IdentityHashMap<>());
+			trialLineage = replace(trialLineage, repairs, new IdentityHashMap<>(), new IdentityHashMap<>());
 		}
 		ObjectNode trial = root.deepCopy();
 		trial.set("lineage", trialLineage);
@@ -317,7 +411,13 @@ public final class FreezeLineageLeaves {
 			Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
 					java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 		}
-		return new Result(Outcome.FROZEN, frozen.size(), pinsBySp.size(), repairs.size(), explicit, inertNote);
+		return new Result(loose == null ? Outcome.FROZEN : Outcome.FROZEN_LOOSE, frozen.size(), pinsBySp.size(),
+				leavesByRecomb.size(), repairs.size(), explicit,
+				loose == null ? inertNote : inertNote == null ? loose : loose + "; " + inertNote);
+	}
+
+	private static String join(String a, String b) {
+		return b == null ? a : a + "; " + b;
 	}
 
 	private static JsonNode atomJson(String ref) {
@@ -434,6 +534,93 @@ public final class FreezeLineageLeaves {
 		};
 	}
 
+	/**
+	 * {@code rewritten} with every shared-node definition ({@code "id": "L<i>"}) that a rewrite dropped (it sat
+	 * in recombination leaves that were replaced by pins) but that is still referenced ({@code {"op":"@ref"}})
+	 * put back in place of the first such reference. Without it the reference replays as the unresolvable
+	 * {@code @ref?:L<i>}. Mutates and returns {@code rewritten} (a fresh copy from {@link #replace}).
+	 */
+	static JsonNode restoreDroppedDefs(JsonNode original, JsonNode rewritten) {
+		Map<String, JsonNode> oldDefs = new LinkedHashMap<>();
+		collectDefs(original, oldDefs);
+		Map<String, JsonNode> newDefs = new LinkedHashMap<>();
+		collectDefs(rewritten, newDefs);
+		if (newDefs.keySet().containsAll(oldDefs.keySet())) return rewritten;
+		return restoreRefs(rewritten, oldDefs, new java.util.HashSet<>(newDefs.keySet()));
+	}
+
+	private static JsonNode restoreRefs(JsonNode node, Map<String, JsonNode> oldDefs, java.util.Set<String> defined) {
+		if (node.isObject()) {
+			if ("@ref".equals(node.path("op").asString("")) && !defined.contains(node.path("id").asString(""))) {
+				JsonNode def = oldDefs.get(node.path("id").asString(""));
+				if (def == null) return node;
+				defined.add(node.path("id").asString(""));
+				return restoreRefs(def.deepCopy(), oldDefs, defined);
+			}
+			ObjectNode o = (ObjectNode) node;
+			for (String k : new ArrayList<>(o.propertyNames())) o.set(k, restoreRefs(o.get(k), oldDefs, defined));
+			return o;
+		}
+		if (node.isArray()) {
+			ArrayNode a = (ArrayNode) node;
+			for (int i = 0; i < a.size(); i++) a.set(i, restoreRefs(a.get(i), oldDefs, defined));
+			return a;
+		}
+		return node;
+	}
+
+	private static void collectDefs(JsonNode node, Map<String, JsonNode> out) {
+		if (node == null) return;
+		if (node.isObject()) {
+			String id = node.path("id").asString("");
+			if (!id.isEmpty() && !"@ref".equals(node.path("op").asString(""))) out.putIfAbsent(id, node);
+			for (var e : node.properties()) collectDefs(e.getValue(), out);
+		} else if (node.isArray()) {
+			for (JsonNode c : node) collectDefs(c, out);
+		}
+	}
+
+	/** Every Recombination definition (op {@code Recombination}/legacy {@code RecombinationN}, not an {@code @ref}), in document order. */
+	static void collectRecombinations(JsonNode node, List<JsonNode> out) {
+		if (node == null) return;
+		if (node.isObject()) {
+			String op = node.path("op").asString("");
+			if ("Recombination".equals(op) || "RecombinationN".equals(op)) out.add(node);
+			for (var e : node.properties()) collectRecombinations(e.getValue(), out);
+		} else if (node.isArray()) {
+			for (JsonNode c : node) collectRecombinations(c, out);
+		}
+	}
+
+	/**
+	 * Is every leaf of recombination {@code rJson} an exact, self-contained ref — a pinned / naive / named /
+	 * parametric Atom, possibly under Transpose / OrientAs? A leaf holding anything else (a moving atom, a
+	 * SerendipitousProduct, a nested construction) is rewritten to the exact pin of the block it fills.
+	 */
+	static boolean leavesArePinned(JsonNode rJson, LineageReplayer replayer) {
+		JsonNode leaves = rJson.get("leaves");
+		if (leaves == null || !leaves.isArray() || leaves.isEmpty()) return false;
+		for (JsonNode lf : leaves) {
+			JsonNode cur = lf;
+			while (cur != null && ("Transpose".equals(cur.path("op").asString("")) || "OrientAs".equals(cur.path("op").asString("")))) {
+				cur = cur.get("child");
+			}
+			if (cur == null || !"Atom".equals(cur.path("op").asString("")) || !cur.has("ref")) return false;
+			LineageReplayer.LeafClass c = replayer.classifyLeaf(cur.get("ref").asString()).cls();
+			if (!c.precise()) return false;
+		}
+		return true;
+	}
+
+	/** Does the leaf-honouring replay of {@code node} build what its legacy replay built ({@code use})? */
+	private static boolean reproduces(Lineage.RecombinationN node, LineageReplayer.RecombUse use, LineageReplayer replayer) {
+		try {
+			return SchemeIO.contentHash(replayer.replay(node)).equals(SchemeIO.contentHash(use.out()));
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
 	/** Every SerendipitousProduct definition (not an {@code @ref}) without {@code innerPins}, in document order. */
 	static void collectUnpinnedSerendipitous(JsonNode node, List<JsonNode> out) {
 		if (node == null) return;
@@ -463,21 +650,27 @@ public final class FreezeLineageLeaves {
 	 * A copy of {@code node} with every Atom whose ref is a key of {@code frozen} replaced by its pin, and
 	 * {@code innerPins} appended to each SerendipitousProduct object that is a key of {@code pinsBySp}.
 	 */
-	static JsonNode replace(JsonNode node, Map<String, JsonNode> frozen, IdentityHashMap<JsonNode, JsonNode> pinsBySp) {
+	static JsonNode replace(JsonNode node, Map<String, JsonNode> frozen, IdentityHashMap<JsonNode, JsonNode> pinsBySp,
+			IdentityHashMap<JsonNode, JsonNode> leavesByRecomb) {
 		if (node == null) return null;
 		if (node.isObject()) {
 			if ("Atom".equals(node.path("op").asString("")) && frozen.containsKey(node.path("ref").asString(""))) {
 				return frozen.get(node.get("ref").asString()).deepCopy();
 			}
 			ObjectNode copy = MAPPER.createObjectNode();
-			for (var e : node.properties()) copy.set(e.getKey(), replace(e.getValue(), frozen, pinsBySp));
+			JsonNode newLeaves = leavesByRecomb.get(node);
+			for (var e : node.properties()) {
+				copy.set(e.getKey(), newLeaves != null && "leaves".equals(e.getKey()) ? newLeaves.deepCopy()
+						: replace(e.getValue(), frozen, pinsBySp, leavesByRecomb));
+			}
+			if (newLeaves != null && !node.has("leaves")) copy.set("leaves", newLeaves.deepCopy());
 			JsonNode pins = pinsBySp.get(node);
 			if (pins != null) copy.set("innerPins", pins.deepCopy());
 			return copy;
 		}
 		if (node.isArray()) {
 			ArrayNode copy = MAPPER.createArrayNode();
-			for (JsonNode c : node) copy.add(replace(c, frozen, pinsBySp));
+			for (JsonNode c : node) copy.add(replace(c, frozen, pinsBySp, leavesByRecomb));
 			return copy;
 		}
 		return node;
