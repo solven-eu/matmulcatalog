@@ -222,18 +222,11 @@ public final class SchemeIO {
 		if (alg == null || tags == null || tags.isEmpty()) {
 			return java.util.List.of();
 		}
-		boolean anyNonInteger = false, anyEvenDen = false, anyDen3 = false;
-		for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					long d = reducedDenominatorOfDouble(v);
-					if (d != 1L) anyNonInteger = true;
-					if (d % 2L == 0L) anyEvenDen = true;
-					if (d % 3L == 0L) anyDen3 = true;
-				}
-			}
-		}
-		return contradictions(tags, anyNonInteger, anyEvenDen, anyDen3);
+		// Exact denominators, never the double view: a double re-rationalised under a 10^6 cap turned
+		// 29/2^21 (He's Q<17,20,20>=3779, ring Z[1/2,1/7,1/29]) into a fraction with a denominator
+		// divisible by 3, and this gate then called a valid F3 claim an over-claim (2026-12-26).
+		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
+		return contradictions(tags, d.nonInteger(), d.den2(), d.den3());
 	}
 
 	/**
@@ -252,18 +245,10 @@ public final class SchemeIO {
 		if (alg == null || tags == null || tags.isEmpty()) {
 			return tags;
 		}
-		boolean anyNonInteger = false, anyEvenDen = false, anyDen3 = false;
-		for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					long d = reducedDenominatorOfDouble(v);
-					if (d != 1L) anyNonInteger = true;
-					if (d % 2L == 0L) anyEvenDen = true;
-					if (d % 3L == 0L) anyDen3 = true;
-				}
-			}
-		}
-		java.util.Set<String> drop = contradictedTagSet(tags, anyNonInteger, anyEvenDen, anyDen3);
+		// Exact denominators (see fieldsContradictedByCoefficients): the double path dropped valid
+		// F2/F3 tags from every materialised scheme with a denominator above 10^6.
+		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
+		java.util.Set<String> drop = contradictedTagSet(tags, d.nonInteger(), d.den2(), d.den3());
 		if (drop.isEmpty()) {
 			return tags;
 		}
@@ -1873,9 +1858,16 @@ public final class SchemeIO {
 	/** Type-dispatching {@link ObjectNode} setter for {@link #addFields}. A
 	 *  {@link java.util.Collection} becomes a JSON ARRAY (element-wise typed) —
 	 *  it used to be silently stringified ({@code "[F2, F3]"}), which made a
-	 *  stamped {@code fields} list invisible to the content-driven index. */
+	 *  stamped {@code fields} list invisible to the content-driven index. A
+	 *  {@link Map} becomes a JSON OBJECT: it was stringified too
+	 *  ({@code "upstream_seen": "{no_later_than=2026-12-13, …}"} on every pin stub
+	 *  of 2026-12). */
 	private static void putValue(ObjectNode o, String k, Object v) {
-		if (v instanceof Boolean b) {
+		if (v instanceof Map<?, ?> map) {
+			o.set(k, MAPPER.valueToTree(map));
+		} else if (v instanceof tools.jackson.databind.JsonNode node) {
+			o.set(k, node);
+		} else if (v instanceof Boolean b) {
 			o.put(k, b);
 		} else if (v instanceof Integer i) {
 			o.put(k, i);
