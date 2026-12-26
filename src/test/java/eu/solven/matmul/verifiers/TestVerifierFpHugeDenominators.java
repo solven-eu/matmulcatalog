@@ -67,4 +67,29 @@ public class TestVerifierFpHugeDenominators {
 		assertThat(red.wrong()).isPositive();
 		assertThat(Verifier.residualNonCubicFpDense(wrong, 3)).isEqualTo(red);
 	}
+
+	/**
+	 * The coefficient gate (VerifySchemes' pinned-bytes check, the materialiser's write-time narrowing)
+	 * read denominators off the double view too: He's Q⟨17,20,20⟩=3779 lives in Z[1/2,1/7,1/29], yet a
+	 * coefficient like 29/2^21 re-rationalised under a 10⁶ cap came back with a denominator divisible
+	 * by 3, so a proven F3 claim was flagged as an over-claim and narrowing would have dropped it.
+	 */
+	@Test
+	public void coefficient_gate_reads_exact_denominators() {
+		NonCubicBilinearAlgorithm s = TestExactHugeDenominators.strassen();
+		Rational up = new Rational(BigInteger.valueOf(29), BigInteger.ONE.shiftLeft(21));
+		NonCubicBilinearAlgorithm alg = NonCubicBilinearAlgorithm.fromFactors(2, 2, 2,
+				TestExactHugeDenominators.scaleColumn((SparseFactorMatrix) s.u(), 0, up), s.v(),
+				TestExactHugeDenominators.scaleColumn((SparseFactorMatrix) s.w(), 0,
+						new Rational(up.den(), up.num())));
+		java.util.List<String> claim = java.util.List.of("F3", "Q", "R", "C");
+		assertThat(Verifier.residualNonCubicFp(alg, 3).exact()).isTrue();
+		assertThat(eu.solven.matmul.catalog.SchemeIO.fieldsContradictedByCoefficients(alg, claim)).isEmpty();
+		assertThat(eu.solven.matmul.catalog.SchemeIO.narrowFieldsToCoefficients(alg, claim)).isEqualTo(claim);
+		// And the same gate still refuses what the exact denominators refute.
+		assertThat(eu.solven.matmul.catalog.SchemeIO.narrowFieldsToCoefficients(alg,
+				java.util.List.of("F2", "F3", "Z", "Q"))).containsExactly("F3", "Q");
+		assertThat(eu.solven.matmul.catalog.SchemeIO.narrowFieldsToCoefficients(scaled(D.multiply(BigInteger.valueOf(3))),
+				java.util.List.of("F2", "F3", "Q"))).containsExactly("F2", "Q");
+	}
 }
