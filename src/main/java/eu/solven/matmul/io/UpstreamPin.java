@@ -118,8 +118,68 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	/** Where the bytes are looked for, in order (after the local cache). */
 	public List<String> sources() {
-		return List.of("https://raw.githubusercontent.com/" + repo + "/" + commit + "/" + path,
-				"https://raw.githubusercontent.com/" + mirror() + "/" + commit + "/" + path);
+		return List.of(originUrl(), mirrorUrl());
+	}
+
+	private String originUrl() {
+		return "https://raw.githubusercontent.com/" + repo + "/" + commit + "/" + path;
+	}
+
+	private String mirrorUrl() {
+		return "https://raw.githubusercontent.com/" + mirror() + "/" + commit + "/" + path;
+	}
+
+	/** Where a pin's verified bytes came from. */
+	public enum Via {
+		/** The local cache ({@link #cacheDir()}), already sha256-checked. */
+		CACHE,
+		/** The origin repository at the pinned commit. */
+		ORIGIN,
+		/** Our {@code solven-eu} mirror fork at the pinned commit (the origin failed or was skipped). */
+		MIRROR,
+		/**
+		 * An offline archive ({@code -Dmatmul.upstream.converted}): the pin already decoded into our
+		 * own format, checked against the content hash it records. No upstream bytes, no network.
+		 */
+		CONVERTED
+	}
+
+	/** The verified raw bytes of a pin, and where they came from. */
+	public record Fetched(byte[] bytes, Via via) {}
+
+	/**
+	 * How this JVM first obtained each pin's bytes (sha256 → via). Replay reaches a pin through
+	 * several readers (the lookup's {@code parseCached}, a {@code PARAMETRIC} leaf, a direct
+	 * {@link #build}); a caller that wants to know which source served a pin reads it here rather
+	 * than threading a listener through all of them. The replay snapshot
+	 * ({@code docs.verify.ReplaySnapshot}) starts from a cold cache, so this says origin or mirror.
+	 */
+	private static final java.util.concurrent.ConcurrentHashMap<String, Via> OBTAINED =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** How this JVM first obtained the bytes with this sha256, if it did. */
+	public static Optional<Via> obtainedVia(String sha256) {
+		return Optional.ofNullable(OBTAINED.get(sha256));
+	}
+
+	/**
+	 * Network sources tried after the cache, as {@code -Dmatmul.upstream.sources} names them
+	 * ({@code origin}, {@code mirror}, comma-separated; default {@code origin,mirror}). Restricting it
+	 * to {@code mirror} proves a pin replays from our fork alone, the case of a deleted or rewritten
+	 * origin ({@code TestPinReplayColdCache}, the monthly replay snapshot's mirror pass).
+	 */
+	static List<Via> networkSources() {
+		String spec = System.getProperty("matmul.upstream.sources", "origin,mirror");
+		List<Via> out = new ArrayList<>();
+		for (String tok : spec.split(",")) {
+			switch (tok.trim().toLowerCase(java.util.Locale.ROOT)) {
+				case "origin" -> out.add(Via.ORIGIN);
+				case "mirror" -> out.add(Via.MIRROR);
+				case "" -> { }
+				default -> throw new IllegalArgumentException("matmul.upstream.sources: unknown source '" + tok + "'");
+			}
+		}
+		return out;
 	}
 
 	/**
@@ -177,16 +237,25 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	/** The raw file bytes (still compressed for a {@code .gz} / {@code .bz2}), sha256-verified. */
 	public byte[] bytes() throws IOException {
+		return fetch().bytes();
+	}
+
+	/** {@link #bytes()}, with the source that served them. */
+	public Fetched fetch() throws IOException {
 		Path cached = cacheDir().resolve(sha256);
 		if (Files.isRegularFile(cached)) {
 			byte[] b = Files.readAllBytes(cached);
-			if (sha256(b).equals(sha256)) return b;
+			if (sha256(b).equals(sha256)) {
+				OBTAINED.putIfAbsent(sha256, Via.CACHE);
+				return new Fetched(b, Via.CACHE);
+			}
 			Files.delete(cached); // a corrupted cache entry is dropped, then re-fetched
 		}
 		List<String> failures = new ArrayList<>();
 		HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
 				.connectTimeout(Duration.ofSeconds(30)).build();
-		for (String url : sources()) {
+		for (Via via : networkSources()) {
+			String url = via == Via.ORIGIN ? originUrl() : mirrorUrl();
 			try {
 				HttpRequest req = HttpRequest.newBuilder(URI.create(url))
 						.header("User-Agent", "matmul-catalog/upstream-pin").timeout(Duration.ofMinutes(5)).GET().build();
@@ -207,13 +276,14 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 				Files.write(tmp, b);
 				Files.move(tmp, cached, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
 						java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+				OBTAINED.putIfAbsent(sha256, via);
 				long n = DOWNLOADS.incrementAndGet();
 				long total = DOWNLOADED_BYTES.addAndGet(b.length);
 				// The first one says the cache is cold; then one line per 25 (a cold CI cache fetches thousands).
 				if (n == 1 || n % 25 == 0) {
 					log.info("[upstream-pin] cache miss #{}: fetched {} ({} MB so far) into {}", n, url, total >> 20, cacheDir());
 				}
-				return b;
+				return new Fetched(b, via);
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 				throw new IOException("interrupted fetching " + url, e);
@@ -224,9 +294,83 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		throw new IOException("upstream pin unavailable from every source: " + ref() + " — " + failures);
 	}
 
-	/** Replay: fetch, verify, decode (rank-row, Perminov dense or Maple tensor layout, as the file says). */
+	/**
+	 * Replay: the converted archive when one is configured and holds this pin, else fetch, verify,
+	 * decode (rank-row, Perminov dense or Maple tensor layout, as the file says).
+	 */
 	public NonCubicBilinearAlgorithm build() throws IOException {
+		Optional<Path> converted = convertedFile();
+		if (converted.isPresent()) return readConverted(converted.get());
 		return decode(bytes(), path);
+	}
+
+	/**
+	 * Directory of pins already decoded into our format, one {@code <sha256>.json} per pin:
+	 * {@code -Dmatmul.upstream.converted}, unset by default. The replay snapshot's bundle
+	 * ({@code docs.verify.ReplaySnapshot}) ships one so the archive rebuilds with no network at all.
+	 */
+	public static final String CONVERTED_PROPERTY = "matmul.upstream.converted";
+
+	/** This pin's converted file, when a converted archive is configured and holds it. */
+	Optional<Path> convertedFile() {
+		String dir = System.getProperty(CONVERTED_PROPERTY, "");
+		if (dir.isBlank()) return Optional.empty();
+		Path f = Path.of(dir).resolve(sha256 + ".json");
+		return Files.isRegularFile(f) ? Optional.of(f) : Optional.empty();
+	}
+
+	/**
+	 * A converted pin: our own JSON of the decoded scheme, naming the upstream file it came from
+	 * ({@code upstream_sha256}) and the content hash it decodes to ({@code hash}). Refused, never
+	 * silently skipped, when either does not match: the archive was built for another pin, or its
+	 * matrices were altered. The bytes' sha256 cannot be checked (they are not the upstream bytes);
+	 * the content hash takes its place, and every stub standing on the pin re-checks its own stamped
+	 * hash after the rebuild.
+	 */
+	NonCubicBilinearAlgorithm readConverted(Path f) throws IOException {
+		JsonNode root = SchemeIO.parseJson(f.toFile());
+		String upstream = root.path("upstream_sha256").asText("");
+		if (!upstream.equals(sha256)) {
+			throw new IOException("converted pin " + f + " is for upstream sha256 '" + upstream + "', not " + ref());
+		}
+		String recorded = SchemeIO.readHash(root);
+		NonCubicBilinearAlgorithm alg = SchemeIO.readBilinear(f.toFile());
+		String got = SchemeIO.contentHash(alg);
+		if (recorded == null || !recorded.equals(got)) {
+			throw new IOException("converted pin " + f + " decodes to content hash " + got + ", it records " + recorded);
+		}
+		OBTAINED.putIfAbsent(sha256, Via.CONVERTED);
+		return alg;
+	}
+
+	/**
+	 * This pin in our own format, for an offline archive ({@link #CONVERTED_PROPERTY}): the decoded
+	 * scheme as {@link SchemeIO#write} emits it (dense below the sparse threshold, sparse above, exact
+	 * coefficients), preceded by {@code upstream} (the pin), {@code upstream_sha256} and {@code hash}
+	 * (its content hash). Throws when our format does not reproduce the decoded content exactly.
+	 */
+	public byte[] converted() throws IOException {
+		NonCubicBilinearAlgorithm alg = decode(bytes(), path);
+		String hash = SchemeIO.contentHash(alg);
+		Path tmp = Files.createTempFile("upstream-pin-converted-", ".json");
+		try {
+			SchemeIO.write(alg, tmp.toFile());
+			String back = SchemeIO.contentHash(SchemeIO.readBilinear(tmp.toFile()));
+			if (!back.equals(hash)) {
+				throw new IOException("our format does not reproduce " + ref() + ": " + hash + " → " + back);
+			}
+			JsonNode body = SchemeIO.parseJson(tmp.toFile());
+			tools.jackson.databind.node.ObjectNode out = MAPPER.createObjectNode();
+			out.put("upstream", ref());
+			out.put("upstream_sha256", sha256);
+			out.put("hash", hash);
+			body.properties().forEach(e -> {
+				if (!out.has(e.getKey())) out.set(e.getKey(), e.getValue());
+			});
+			return eu.solven.matmul.catalog.MatrixJsonFormatter.format(out).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		} finally {
+			Files.deleteIfExists(tmp);
+		}
 	}
 
 	/**

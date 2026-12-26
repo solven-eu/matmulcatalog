@@ -142,4 +142,53 @@ public class TestUpstreamPin {
 		assertThatThrownBy(unreachable::bytes).hasMessageContaining("unavailable from every source");
 		assertThat(cache.resolve(pin.sha256())).doesNotExist();
 	}
+
+	/**
+	 * The offline archive (replay snapshot bundle, 2026-12-25): a pin converted to our own JSON rebuilds
+	 * the same content with an EMPTY cache and no network source, exact rationals included, and a
+	 * converted file that was altered, or that belongs to another pin, is refused rather than used.
+	 */
+	@Test
+	public void a_converted_pin_rebuilds_offline_and_refuses_tampering(@TempDir Path archive) throws Exception {
+		Path src = archive.resolve("src.json");
+		eu.solven.matmul.catalog.SchemeIO.write(halfScaledStrassen(), src.toFile());
+		ByteArrayOutputStream bos = new ByteArrayOutputStream();
+		try (GZIPOutputStream gz = new GZIPOutputStream(bos)) {
+			gz.write(Files.readAllBytes(src));
+		}
+		UpstreamPin pin = seeded(bos.toByteArray());
+		String expected = eu.solven.matmul.catalog.SchemeIO.contentHash(pin.build());
+
+		Path pins = Files.createDirectories(archive.resolve("pins"));
+		Path converted = pins.resolve(pin.sha256() + ".json");
+		Files.write(converted, pin.converted());
+		String text = Files.readString(converted);
+		assertThat(text).contains("\"upstream_sha256\"", pin.sha256(), "\"hash\"", expected);
+
+		String previousSources = System.getProperty("matmul.upstream.sources");
+		try (var s = Files.list(cache)) {
+			for (Path f : s.toList()) Files.delete(f); // no upstream bytes left anywhere
+		}
+		System.setProperty("matmul.upstream.sources", "");
+		System.setProperty(UpstreamPin.CONVERTED_PROPERTY, pins.toString());
+		try {
+			NonCubicBilinearAlgorithm offline = pin.build();
+			assertThat(eu.solven.matmul.catalog.SchemeIO.contentHash(offline)).isEqualTo(expected);
+			assertThat(Verifier.isExactNonCubic(offline)).isTrue();
+
+			// Altered matrices: the recorded content hash no longer matches.
+			Files.writeString(converted, text.replace(expected, "0".repeat(64)));
+			assertThatThrownBy(pin::build).hasMessageContaining("decodes to content hash");
+			// A converted file of another pin under this name.
+			Files.writeString(converted, text.replace(pin.sha256(), "1".repeat(64)));
+			assertThatThrownBy(pin::build).hasMessageContaining("is for upstream sha256");
+			// No converted file and no source: unavailable, not silently something else.
+			Files.delete(converted);
+			assertThatThrownBy(pin::build).hasMessageContaining("unavailable");
+		} finally {
+			System.clearProperty(UpstreamPin.CONVERTED_PROPERTY);
+			if (previousSources == null) System.clearProperty("matmul.upstream.sources");
+			else System.setProperty("matmul.upstream.sources", previousSources);
+		}
+	}
 }
