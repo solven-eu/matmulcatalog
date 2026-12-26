@@ -63,6 +63,55 @@ public class TestBornStampedStub {
 	}
 
 	/**
+	 * Born with what the coefficients prove (2026-12-26): the lineage inference intersects the
+	 * leaves' fields, so one leaf claiming only Q cost ~1,000 integer compositions their Z / F2 / F3
+	 * ({@code WidenProvenFields} repaired them after the fact). Given the char-0 claim, integer
+	 * coefficients prove Z, F2 and F3 — no residual needed.
+	 */
+	@Test
+	public void writeStub_adds_the_fields_integer_coefficients_prove(@TempDir File dir) throws Exception {
+		File f = new File(dir, "strassen-under-q-leaves.json");
+		List<String> stamped = SchemeIO.writeStub(TestFieldRefutation.scaled(1), f, new Lineage.Atom("test-leaf"),
+				List.of("Q", "R", "C"));
+		var root = SchemeIO.parseJson(f);
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		assertThat(stamped).isEqualTo(SchemeIO.fieldTags(root));
+		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
+	}
+
+	/** A ½ in a coefficient: 2 is invertible mod 3, not mod 2 — F3 is proven, F2 and Z are refuted. */
+	@Test
+	public void writeStub_half_scaled_gains_f3_not_f2(@TempDir File dir) throws Exception {
+		File f = new File(dir, "half-strassen-under-q-leaves.json");
+		SchemeIO.writeStub(TestFieldRefutation.scaled(2), f, new Lineage.Atom("test-leaf"), List.of("Q", "R", "C"));
+		var root = SchemeIO.parseJson(f);
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F3", "Q", "R", "C");
+		assertThat(root.get("fields_not").toString()).isEqualTo("[\"F2\",\"Z\"]");
+	}
+
+	/**
+	 * No char-0 claim, no premise: an F2-only scheme's coefficients say nothing about Q (the residual
+	 * would have to be computed), so the claim is stamped as given.
+	 */
+	@Test
+	public void writeStub_without_a_char0_claim_is_not_widened(@TempDir File dir) throws Exception {
+		File f = new File(dir, "f2-only.json");
+		SchemeIO.writeStub(TestFieldRefutation.scaled(1), f, new Lineage.Atom("test-leaf"), List.of("F2"));
+		assertThat(SchemeIO.fieldTags(SchemeIO.parseJson(f))).containsExactly("F2");
+	}
+
+	/** Widening never drops a claimed field, refuted or not: over-claims are VerifySchemes' to report. */
+	@Test
+	public void widening_never_removes_a_claimed_field() {
+		NonCubicBilinearAlgorithm half = TestFieldRefutation.scaled(2);
+		assertThat(SchemeIO.withCoefficientProvenFields(half, List.of("Z", "Q", "R", "C")))
+				.containsExactly("F3", "Z", "Q", "R", "C");
+		assertThat(SchemeIO.withCoefficientProvenFields(half, List.of("R", "C")))
+				.as("rational coefficients + an R claim prove Q (a rational identity holds over Q iff over R)")
+				.containsExactly("F3", "Q", "R", "C");
+	}
+
+	/**
 	 * Field-set inference must be the set-INTERSECTION of leaves' CONTENT fields[]
 	 * — never a single-field collapse or a [Z] fallback. The canonical bug:
 	 * ⟨5,32,32⟩'s recombination uses the rational ⟨3,8,8⟩=145 ([F3,Q,R,C]) leaf, so

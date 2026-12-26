@@ -259,6 +259,45 @@ public final class SchemeIO {
 		return out;
 	}
 
+	/**
+	 * The birth stamp of a derived scheme: {@code fields} (the writer's claim, typically the lineage
+	 * inference {@link FieldAwareLookup#fieldNamesFromLineage}) plus every field the coefficients
+	 * prove GIVEN that claim ({@link FieldRefutation#provenGivenChar0}), in canonical order.
+	 *
+	 * <p>Why: the lineage inference intersects the leaves' fields, so one under-claiming leaf (or a
+	 * bare-shape leaf whose catalog-best is Q-only today) costs the composition its Z / F_p even when
+	 * its own coefficients are integer — about 1,000 derived stubs were born under-claimed that way
+	 * ({@code WidenProvenFields} repaired them, 2026-12-26).</p>
+	 *
+	 * <p>What it assumes, exactly: the characteristic-0 validity the claim already asserts. A
+	 * claim naming {@code Z, Q, R} or {@code C} says the scheme computes matmul in characteristic 0;
+	 * with that, integer coefficients prove {@code Z} and denominators coprime to p prove
+	 * {@code F_p} — no residual is computed (on a ⟨28..32⟩ stub the exact residual takes minutes,
+	 * the denominator scan milliseconds). The widened set is therefore exactly as strong as the
+	 * claim it extends: for a lineage-built stub, the soundness of the composition rules over valid
+	 * leaves, the same premise its {@code Q} already rests on. A claim with no characteristic-0
+	 * field (F2 / F3 only) is returned unchanged: there, F_p validity says nothing about Q.</p>
+	 *
+	 * <p>Never removes a field: a claimed field the coefficients refute stays (an over-claim is
+	 * reported by {@link FieldRefutation#refute} / {@code VerifySchemes}, never silently resolved
+	 * here); {@link #narrowFieldsToCoefficients} is the dropping side.</p>
+	 */
+	public static java.util.List<String> withCoefficientProvenFields(NonCubicBilinearAlgorithm alg,
+			java.util.List<String> fields) {
+		if (alg == null || fields == null || fields.isEmpty() || !FieldRefutation.claimsChar0(fields)) {
+			return fields;
+		}
+		java.util.List<String> proven = FieldRefutation.provenGivenChar0(FieldRefutation.denominators(alg));
+		java.util.List<String> out = new java.util.ArrayList<>();
+		for (String f : FieldRefutation.UNIVERSE) {
+			if (fields.contains(f) || proven.contains(f)) out.add(f);
+		}
+		for (String f : fields) {
+			if (!out.contains(f)) out.add(f); // a non-universe tag keeps its place at the end
+		}
+		return out.equals(fields) ? fields : java.util.List.copyOf(out);
+	}
+
 	/** The contradicted field tags as a set (drop list), given the three denominator flags. */
 	private static java.util.Set<String> contradictedTagSet(java.util.List<String> tags,
 			boolean anyNonInteger, boolean anyEvenDen, boolean anyDen3) {
@@ -1668,14 +1707,21 @@ public final class SchemeIO {
 	 * treats it as ABSENT — so the materialiser passes the lineage-inferred field
 	 * set here ({@link FieldAwareLookup#fieldNamesFromLineage}) to avoid writing a
 	 * silently-invisible stub. {@code fields == null/empty} omits the property
-	 * (back-compat path). With {@code fields}, {@code fields_not[]} is stamped too, from
-	 * {@code alg}'s coefficients ({@link FieldRefutation}).
+	 * (back-compat path). With {@code fields}, the stamped set is {@code fields} widened by what the
+	 * coefficients prove given its characteristic-0 claim ({@link #withCoefficientProvenFields}), and
+	 * {@code fields_not[]} is stamped too, from {@code alg}'s coefficients ({@link FieldRefutation}).
+	 *
+	 * @return the {@code fields[]} actually stamped (empty when none was)
 	 */
-	public static void writeStub(NonCubicBilinearAlgorithm alg, File f, Lineage.Node lineage,
+	public static java.util.List<String> writeStub(NonCubicBilinearAlgorithm alg, File f, Lineage.Node lineage,
 			java.util.List<String> fields) throws IOException {
 		if (lineage == null) {
 			throw new IllegalArgumentException("writeStub requires a lineage (else irreproducible)");
 		}
+		// Born with what the coefficients prove, not only what the leaves claim: the coefficients are
+		// in hand now and never again without a replay (withCoefficientProvenFields: Z / F_p from the
+		// exact denominators, given the char-0 validity the claim asserts).
+		fields = withCoefficientProvenFields(alg, fields);
 		String fieldsLine = (fields == null || fields.isEmpty()) ? ""
 				: "  \"fields\": [" + fields.stream().map(s -> "\"" + s + "\"")
 						.collect(java.util.stream.Collectors.joining(", ")) + "],\n"
@@ -1703,6 +1749,7 @@ public final class SchemeIO {
 			pw.print(MatrixJsonFormatter.format(json));
 		}
 		FieldAwareLookup.onSchemeWritten(f);
+		return fields == null ? java.util.List.of() : fields;
 	}
 
 	/**

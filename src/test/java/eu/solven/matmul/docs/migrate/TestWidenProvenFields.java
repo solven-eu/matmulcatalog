@@ -99,4 +99,31 @@ public class TestWidenProvenFields {
 		assertThat(WidenProvenFields.outcome(dir.resolve("s.json"), node, CTX, 0).source())
 				.isEqualTo(WidenProvenFields.Source.SKIPPED_KIND);
 	}
+
+	/**
+	 * The heavy-stub premise (--char0-from-claim): given the claimed char-0 validity, the denominators
+	 * alone decide Z / F2 / F3 — no residual (minutes on a ⟨28..32⟩ stub).
+	 */
+	@Test
+	public void char0_premise_reads_the_denominators_only() {
+		List<String> undetermined = List.of("F2", "F3", "Z");
+		assertThat(WidenProvenFields.prove(TestFieldRefutation.scaled(1), undetermined, WidenProvenFields.Source.REPLAY,
+				true).added()).containsExactly("F2", "F3", "Z");
+		WidenProvenFields.Outcome half = WidenProvenFields.prove(TestFieldRefutation.scaled(2), undetermined,
+				WidenProvenFields.Source.REPLAY, true);
+		assertThat(half.added()).containsExactly("F3");
+		assertThat(half.reason()).contains("given the claimed char-0 validity");
+	}
+
+	/** The premise is for stubs only: an explicit scheme is cheap to verify and keeps the residual. */
+	@Test
+	public void char0_premise_never_applies_to_explicit_matrices(@TempDir Path dir) throws Exception {
+		double[][][] f = TestFieldRefutation.strassen();
+		f[2][0][0] = 6;
+		NonCubicBilinearAlgorithm broken = new NonCubicBilinearAlgorithm(2, 2, 2, f[0], f[1], f[2]);
+		ObjectNode node = stamped(dir, broken, List.of("C"), null);
+		StampFieldsNot.Context ctx = new StampFieldsNot.Context(16, "never", false);
+		ctx.char0FromClaim = true;
+		assertThat(WidenProvenFields.outcome(dir.resolve("s.json"), node, ctx, 0).added()).isEmpty();
+	}
 }

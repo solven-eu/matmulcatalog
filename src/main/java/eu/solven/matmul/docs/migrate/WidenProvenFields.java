@@ -43,6 +43,19 @@ import tools.jackson.databind.node.ObjectNode;
  *       lives in {@code Z_(p)}, which maps onto F_p) or the exact residual mod p
  *       ({@link Verifier#residualNonCubicFp}) is zero.</li>
  * </ul>
+ * <p>{@code --char0-from-claim} (the heavy-stub pass): for a stub whose replay reproduces its
+ * recorded rank and content hash, or a pin stub (bytes checked against the pinned sha256), that
+ * already claims a characteristic-0 field, the identity is taken from that claim instead of being
+ * recomputed ({@link FieldRefutation#provenGivenChar0}): {@code Z} from integer coefficients,
+ * {@code F_p} from denominators coprime to p, {@code Q} from an {@code R}/{@code C} claim with
+ * rational coefficients. Exact given the premise, never a heuristic — and no stronger than the claim
+ * it extends: the stub's fields already assert char-0 validity (for a derived stub, on the
+ * soundness of its composition over valid leaves; for a pin, on the import's exact gate), and the
+ * hash check makes sure the coefficients read are the ones that claim is about. The exact residual
+ * on a ⟨28..32⟩ stub takes minutes, which stopped the first pass after ~3,000 of 5,082 stubs above
+ * dimension 16; the replay and the denominator scan take milliseconds. A stub claiming F2/F3 only is
+ * not covered (there F_p validity says nothing about Q) and keeps the residual.</p>
+ *
  * <p>A numerical (raw-double) coefficient blocks everything. A field in {@code fields_not} is never
  * considered (the two lists stay disjoint). {@code ZT} is not a field: the manifest computes it.
  * Complex, commutative and non-bilinear schemes are left alone.</p>
@@ -104,8 +117,33 @@ public final class WidenProvenFields {
 	 * an F_p alone is proven by its own exact residual mod p.
 	 */
 	static Outcome prove(NonCubicBilinearAlgorithm alg, List<String> candidates, Source src) {
+		return prove(alg, candidates, src, false);
+	}
+
+	/**
+	 * @param char0Premise the scheme's characteristic-0 validity is taken as given (its own claim,
+	 *                     see {@link #outcome}): no residual is computed, every reason says so
+	 */
+	static Outcome prove(NonCubicBilinearAlgorithm alg, List<String> candidates, Source src, boolean char0Premise) {
 		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
 		if (d.numerical()) return Outcome.none(Source.NONE_NUMERICAL);
+		if (char0Premise) {
+			List<String> proven = FieldRefutation.provenGivenChar0(d);
+			List<String> added = new ArrayList<>();
+			List<String> why = new ArrayList<>();
+			for (String f : FieldRefutation.UNIVERSE) {
+				if (!candidates.contains(f) || !proven.contains(f)) continue;
+				added.add(f);
+				why.add(switch (f) {
+					case "Z" -> "Z: integer coefficients";
+					case "F2", "F3" -> f + ": no denominator divisible by " + f.substring(1);
+					default -> f + ": rational coefficients";
+				});
+			}
+			String reason = added.isEmpty() ? ""
+					: String.join("; ", why) + " (given the claimed char-0 validity; replay = recorded hash)";
+			return new Outcome(src, List.copyOf(added), reason);
+		}
 		boolean needChar0 = candidates.contains("Q") || candidates.contains("R") || candidates.contains("C")
 				|| (candidates.contains("Z") && !d.nonInteger());
 		boolean char0 = needChar0 && Verifier.isExactNonCubic(alg);
@@ -182,7 +220,13 @@ public final class WidenProvenFields {
 				return Outcome.none(Source.NONE_LARGE_STUB);
 			}
 		}
-		return prove(alg, candidates, src);
+		// The premise (--char0-from-claim): a stub's coefficients are replayed (to the recorded hash)
+		// or decoded (a pin), so they are the ones its claim is about; that claim names a char-0
+		// field, so Z / F_p follow from the denominators without the residual (minutes on a
+		// ⟨28..32⟩). Explicit schemes are cheap to verify and keep the residual.
+		boolean premise = ctx.char0FromClaim && src != Source.EXPLICIT
+				&& FieldRefutation.claimsChar0(SchemeIO.fieldTags(node));
+		return prove(alg, candidates, src, premise);
 	}
 
 	/** The canonical file text with {@code added} merged into {@code fields} (canonical order), or null. */
@@ -240,6 +284,7 @@ public final class WidenProvenFields {
 				minStubDim, maxStubDim, execute);
 
 		StampFieldsNot.Context ctx = new StampFieldsNot.Context(maxStubDim, "never", a.contains("--download"));
+		ctx.char0FromClaim = a.contains("--char0-from-claim");
 		Map<Source, AtomicInteger> bySource = new ConcurrentHashMap<>();
 		Map<String, AtomicInteger> byAdded = new ConcurrentHashMap<>();
 		List<String> changed = Collections.synchronizedList(new ArrayList<>());

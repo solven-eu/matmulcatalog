@@ -130,6 +130,41 @@ public final class FieldRefutation {
 	}
 
 	/**
+	 * The fields a real scheme's coefficients prove <b>given</b> that it is exactly valid in
+	 * characteristic 0 (over Q, equivalently R or C: the identity is a polynomial identity with
+	 * rational coefficients). Exact, no residual — the premise is the caller's:
+	 * <ul>
+	 *   <li>{@code Q, R, C} — the premise itself;</li>
+	 *   <li>{@code Z} — every coefficient is an integer: the identity is then an identity between
+	 *       integer polynomials, so it holds over Z;</li>
+	 *   <li>{@code F_p} — no reduced denominator is divisible by p: the identity then lives in
+	 *       {@code Z_(p)} (rationals with denominators coprime to p), which maps onto F_p.</li>
+	 * </ul>
+	 * <p>A numerical (raw-double) coefficient proves nothing beyond the premise (its denominator is a
+	 * rounding), so only {@code Q, R, C} come back then. The answer is exactly as strong as the
+	 * premise: a writer that passes a char-0 claim resting on its lineage (a composition of valid
+	 * leaves) transfers that claim to Z / F_p, it does not re-prove it.</p>
+	 */
+	public static List<String> provenGivenChar0(Denominators d) {
+		List<String> out = new ArrayList<>();
+		for (String f : UNIVERSE) {
+			boolean proven = switch (f) {
+				case "F2" -> !d.numerical() && !d.den2();
+				case "F3" -> !d.numerical() && !d.den3();
+				case "Z" -> !d.nonInteger();
+				default -> true;
+			};
+			if (proven) out.add(f);
+		}
+		return List.copyOf(out);
+	}
+
+	/** Whether {@code fields} names a characteristic-0 field ({@code Z, Q, R} or {@code C}). */
+	public static boolean claimsChar0(Collection<String> fields) {
+		return fields.contains("Z") || fields.contains("Q") || fields.contains("R") || fields.contains("C");
+	}
+
+	/**
 	 * Refutation verdict of a real scheme.
 	 *
 	 * @param claimed      the scheme's {@code fields[]}
