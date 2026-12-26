@@ -42,9 +42,7 @@ public class TestPublishedCatalogVerifies {
 	public void every_manifested_scheme_verifies() throws Exception {
 		JsonMapper mapper = new JsonMapper();
 		JsonNode root;
-		try (Reader r = new FileReader(Path.of("docs/catalog.json").toFile())) {
-			root = mapper.readTree(r);
-		}
+		root = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		JsonNode schemes = root.get("schemes");
 		assertThat(schemes).as("docs/catalog.json must have schemes[]").isNotNull();
 

@@ -32,7 +32,7 @@ class TestCatalogManifestHashes {
 	void every_manifest_entry_carries_its_schemes_hash7() throws Exception {
 		Assumptions.assumeTrue(Files.isRegularFile(MANIFEST) && Files.isDirectory(SCHEMES),
 				"manifest or catalog submodule missing");
-		JsonNode schemes = JsonMapper.builder().build().readTree(MANIFEST.toFile()).get("schemes");
+		JsonNode schemes = eu.solven.matmul.catalog.CatalogManifest.readMerged(MANIFEST).get("schemes");
 		int entries = 0, withHash = 0, checked = 0;
 		List<String> problems = new ArrayList<>();
 		Set<String> refs = new HashSet<>();

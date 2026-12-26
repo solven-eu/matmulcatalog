@@ -1,0 +1,393 @@
+{
+  "max_dim": 2,
+  "schemes": [
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 7,
+      "additions": 24,
+      "min_additions": 15,
+      "additions_optimality": "bound",
+      "additions_source": "Perminov 2023",
+      "slp": {
+        "additions": 15,
+        "scalar_mults": 1,
+        "optimality": "bound",
+        "optimality_method": "Perminov's addition-reduced re-encoding (u_fresh/v_fresh/w_fresh of the _reduced layout), replayed exactly against the file's matrices by MaterialiseFreshVarSlps",
+        "source": "Perminov 2023",
+        "a": {
+          "inputs": 4,
+          "ops": [
+            ["+", 4, 2, 3],
+            ["+", 5, 0, 4],
+            ["+", 6, 0, 2],
+            ["+", 7, 5, 1]
+          ],
+          "forms": [3, 4, 1, 0, 6, 5, 7]
+        },
+        "b": {
+          "inputs": 4,
+          "ops": [
+            ["-", 4, 0, 2],
+            ["-", 5, 1, 4],
+            ["-", 6, 3, 5],
+            ["-", 7, 0, 1],
+            ["*", 8, 5, -1]
+          ],
+          "forms": [6, 7, 3, 1, 4, 8, 2]
+        },
+        "out": {
+          "inputs": 7,
+          "ops": [
+            ["+", 7, 3, 5],
+            ["-", 8, 4, 7],
+            ["+", 9, 7, 6],
+            ["-", 10, 9, 1],
+            ["+", 11, 1, 8],
+            ["+", 12, 2, 3],
+            ["+", 13, 0, 8]
+          ],
+          "forms": [10, 12, 11, 13]
+        }
+      },
+      "multiplications": [
+        "m1 = (a22)*(b11 - b12 - b21 + b22)",
+        "m2 = (a21 + a22)*(b11 - b12)",
+        "m3 = (a12)*(b22)",
+        "m4 = (a11)*(b12)",
+        "m5 = (a11 + a21)*(b11 - b21)",
+        "m6 = (a11 + a21 + a22)*(b11 - b12 - b21)",
+        "m7 = (a11 + a12 + a21 + a22)*(b21)"
+      ],
+      "elements": [
+        "c11 = -m2 + m4 + m6 + m7",
+        "c12 = m3 + m4",
+        "c21 = m2 - m4 + m5 - m6",
+        "c22 = m1 - m4 + m5 - m6"
+      ],
+      "has_buds": false,
+      "projection_margin": 3,
+      "source": "Strassen 1969",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/known/classic/Strassen-222-7-18.m",
+      "year": 1969,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "file": "known/section2/2x2x2-r7-perminov_cr15_cn24_ZT_reduced-e498eb7.json",
+      "hash7": "e498eb7",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "external_best_rank": 7,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [
+        "Z"
+      ],
+      "rank": 7,
+      "additions": 23,
+      "source": "Waksman 1970",
+      "year": 1970,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "commutative": true,
+      "file": "constructed/section2/2x2x2-r7-waksman_1970-0d1209a.json",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 7,
+      "additions": 24,
+      "min_additions": 15,
+      "additions_optimality": "bound",
+      "additions_source": "greedy cancellation-free CSE (Paar-style)",
+      "slp": {
+        "additions": 15,
+        "scalar_mults": 2,
+        "optimality": "bound",
+        "optimality_method": "greedy cancellation-free CSE (Paar-style)",
+        "a": {
+          "inputs": 4,
+          "ops": [
+            ["+", 4, 0, 1],
+            ["-", 5, 2, 4],
+            ["*", 6, 5, -1],
+            ["-", 7, 2, 0],
+            ["+", 8, 3, 5]
+          ],
+          "forms": [6, 2, 3, 4, 7, 8, 1]
+        },
+        "b": {
+          "inputs": 4,
+          "ops": [
+            ["-", 4, 0, 1],
+            ["+", 5, 3, 4],
+            ["*", 6, 4, -1],
+            ["-", 7, 3, 1],
+            ["-", 8, 5, 2]
+          ],
+          "forms": [5, 0, 2, 6, 7, 3, 8]
+        },
+        "out": {
+          "inputs": 7,
+          "ops": [
+            ["+", 7, 0, 1],
+            ["+", 8, 3, 7],
+            ["+", 9, 4, 7],
+            ["-", 10, 9, 6],
+            ["+", 11, 4, 8],
+            ["+", 12, 1, 2],
+            ["+", 13, 5, 8]
+          ],
+          "forms": [10, 11, 12, 13]
+        }
+      },
+      "multiplications": [
+        "m1 = (a11 + a12 - a21)*(b11 - b12 + b22)",
+        "m2 = (a21)*(b11)",
+        "m3 = (a22)*(b21)",
+        "m4 = (a11 + a12)*(-b11 + b12)",
+        "m5 = (-a11 + a21)*(-b12 + b22)",
+        "m6 = (-a11 - a12 + a21 + a22)*(b22)",
+        "m7 = (a12)*(b11 - b12 - b21 + b22)"
+      ],
+      "elements": [
+        "c11 = m1 + m2 + m5 - m7",
+        "c12 = m1 + m2 + m4 + m5",
+        "c21 = m2 + m3",
+        "c22 = m1 + m2 + m4 + m6"
+      ],
+      "has_buds": false,
+      "projection_margin": 3,
+      "source": "derived",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "winograd-1971-7mult^J<1>",
+      "file": "curated/section2/2x2x2-r7-solven_winograd_cousin_axflip1-cb16ec6.json",
+      "hash7": "cb16ec6",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "external_best_rank": 7,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 7,
+      "additions": 18,
+      "multiplications": [
+        "m1 = (a21)*(b11 - b21)",
+        "m2 = (a21 + a22)*(b21)",
+        "m3 = (a12 + a21)*(b12 + b21)",
+        "m4 = (a12)*(b12 - b22)",
+        "m5 = (a11 + a12)*(b12)",
+        "m6 = (a11 - a21)*(b11 + b12)",
+        "m7 = (a12 - a22)*(b21 + b22)"
+      ],
+      "elements": [
+        "c11 = m1 + m3 - m5 + m6",
+        "c12 = -m4 + m5",
+        "c21 = m1 + m2",
+        "c22 = -m2 + m3 - m4 - m7"
+      ],
+      "has_buds": false,
+      "projection_margin": 3,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "2x2x3 ↓[0,1|0,1|1,2]",
+      "file": "derived/section2/2x2x2-r7-derived-e90d233.json",
+      "hash7": "e90d233",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "external_best_rank": 7,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [
+        "F2"
+      ],
+      "rank": 7,
+      "additions": 24,
+      "min_additions": 15,
+      "additions_optimality": "bound",
+      "additions_source": "greedy cancellation-free CSE (Paar-style)",
+      "slp": {
+        "additions": 15,
+        "scalar_mults": 0,
+        "optimality": "bound",
+        "optimality_method": "greedy cancellation-free CSE (Paar-style)",
+        "a": {
+          "inputs": 4,
+          "ops": [
+            ["+", 4, 2, 3],
+            ["+", 5, 1, 4],
+            ["+", 6, 0, 5],
+            ["+", 7, 1, 3]
+          ],
+          "forms": [4, 2, 1, 5, 0, 6, 7]
+        },
+        "b": {
+          "inputs": 4,
+          "ops": [
+            ["+", 4, 2, 3],
+            ["+", 5, 1, 4],
+            ["+", 6, 0, 5],
+            ["+", 7, 1, 3]
+          ],
+          "forms": [4, 6, 2, 5, 0, 1, 7]
+        },
+        "out": {
+          "inputs": 7,
+          "ops": [
+            ["+", 7, 2, 3],
+            ["+", 8, 6, 7],
+            ["+", 9, 2, 4],
+            ["+", 10, 0, 5],
+            ["+", 11, 10, 7],
+            ["+", 12, 1, 8],
+            ["+", 13, 0, 8]
+          ],
+          "forms": [9, 11, 12, 13]
+        }
+      },
+      "multiplications": [
+        "m1 = (a21 + a22)*(b21 + b22)",
+        "m2 = (a21)*(b11 + b12 + b21 + b22)",
+        "m3 = (a12)*(b21)",
+        "m4 = (a12 + a21 + a22)*(b12 + b21 + b22)",
+        "m5 = (a11)*(b11)",
+        "m6 = (a11 + a12 + a21 + a22)*(b12)",
+        "m7 = (a12 + a22)*(b12 + b22)"
+      ],
+      "elements": [
+        "c11 = m3 + m5",
+        "c12 = m1 + m3 + m4 + m6",
+        "c21 = m2 + m3 + m4 + m7",
+        "c22 = m1 + m3 + m4 + m7"
+      ],
+      "has_buds": false,
+      "projection_margin": 3,
+      "source": "AlphaTensor",
+      "year": 2022,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "file": "known/section2/2x2x2-r7-alphatensor_F2-89207d8.json",
+      "hash7": "89207d8",
+      "fields_not": [
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "bud_score": 0,
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_kronecker": 1, "total": 1}
+    },
+    {
+      "format": [2, 2, 2],
+      "max_dim": 2,
+      "fields": [],
+      "rank": 7,
+      "additions": 23,
+      "source": "Waksman 1970",
+      "year": 1970,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "commutative": true,
+      "file": "known/section2/waksman_1970-2x2x2_m7_a23.json",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 7,
+        "details_url": "https://fmm.univ-lille.fr/2x2x2.html",
+        "references": [
+          "strassen:1969"
+        ]
+      },
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    }
+  ]
+}

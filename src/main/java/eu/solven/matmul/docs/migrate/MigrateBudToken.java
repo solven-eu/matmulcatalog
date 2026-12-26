@@ -110,7 +110,7 @@ public final class MigrateBudToken {
 	private static Map<String, Integer> loadCatalogBuds(File catalog) {
 		Map<String, Integer> out = new HashMap<>();
 		if (!catalog.isFile()) return out;
-		JsonNode root = new JsonMapper().readTree(catalog);
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged(catalog.toPath());
 		JsonNode schemes = root.get("schemes");
 		if (schemes == null || !schemes.isArray()) return out;
 		for (JsonNode s : schemes) {

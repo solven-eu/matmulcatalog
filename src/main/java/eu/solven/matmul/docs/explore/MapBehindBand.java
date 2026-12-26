@@ -45,7 +45,7 @@ public class MapBehindBand {
 
 	public static void main(String[] args) throws Exception {
 		JsonMapper mapper = JsonMapper.builder().build();
-		JsonNode root = mapper.readTree(new File("docs/catalog.json"));
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		// Per canonical format: our best COMPARABLE rank + external_best (FMM-sourced only).
 		java.util.Map<String, long[]> best = new java.util.HashMap<>(); // key -> [our,ext]
 		for (JsonNode s : root.get("schemes")) {

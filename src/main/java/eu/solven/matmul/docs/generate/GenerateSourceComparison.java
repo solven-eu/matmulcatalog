@@ -73,7 +73,7 @@ public final class GenerateSourceComparison {
 
 	public static void main(String[] args) throws Exception {
 		JsonMapper mapper = JsonMapper.builder().build();
-		JsonNode catalog = mapper.readTree(Files.readString(Path.of("docs/catalog.json")));
+		JsonNode catalog = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		JsonNode schemes = catalog.isArray() ? catalog : catalog.get("schemes");
 
 		JsonNode fmmEntries = entries(mapper, "references/catalogs/fmm-lille-catalog.json");

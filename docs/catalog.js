@@ -1,4 +1,5 @@
-// Browser-side filter/display for catalog.json.
+// Browser-side filter/display for the catalog manifest (catalog.json = index of the
+// per-max_dim shards catalog/dNN.json; see loadCatalog).
 //
 // Loads the manifest, wires up controls, re-renders on any change.
 // No framework — vanilla DOM updates so this works on GitHub Pages
@@ -162,6 +163,147 @@ let citedBounds = []; // entries from cited-bounds.json (literature claims w/o s
 // Indices are assigned ONCE at load time, ordered by first appearance, so [3] stays [3] across filter changes.
 let refRegistry = new Map();
 
+// The manifest is sharded by max_dim (= max(n,m,p)): docs/catalog.json is an INDEX
+// ({total, shards:[{max_dim, file, entries, bytes, sha256}], …}) and docs/catalog/dNN.json
+// holds {max_dim, schemes:[…]}. The shards the opening view needs (its min/max dim range,
+// exact shapes in the shape query, the deep-linked scheme's shape) are fetched first and
+// rendered; the rest follow in the background, then every view re-renders on the whole
+// catalog. A legacy single-file manifest (a `schemes` array in catalog.json) still loads.
+let catalogIndex = null;
+const shardEntries = new Map();   // max_dim → entries (fetched shards only)
+const shardPromises = new Map();  // max_dim → in-flight/settled fetch
+let catalogComplete = false;
+let catalogCompletePromise = null; // resolves once every shard is in
+let boundsRaw = { lower: [], derived: [], cited: [] };
+let _modalOpenedPartial = false;  // a modal opened before the full load: re-render it after
+
+function shardRows() {
+  return (catalogIndex && Array.isArray(catalogIndex.shards)) ? catalogIndex.shards : [];
+}
+
+function fetchShard(row) {
+  if (!shardPromises.has(row.max_dim)) {
+    shardPromises.set(row.max_dim, fetchJsonWithRetry(row.file)
+      .then((d) => {
+        const schemes = d.schemes || [];
+        // Integrity: the index says how many entries the shard holds.
+        if (row.entries != null && schemes.length !== row.entries) {
+          console.warn(`[catalog] ${row.file}: ${schemes.length} entries, index says ${row.entries}`);
+        }
+        // Catalog schemes have no explicit year — derive it from the source string
+        // via classifySource so sort-by-year works for ALL rows, not just cited bounds.
+        for (const s of schemes) {
+          if (s.year == null) s.year = classifySource(s.source).year;
+        }
+        shardEntries.set(row.max_dim, schemes);
+        return schemes;
+      }));
+  }
+  return shardPromises.get(row.max_dim);
+}
+
+// A burst of ~30 parallel shard fetches occasionally sees one fail at the network level
+// ("Failed to fetch", seen with a local http.server): retry a couple of times before giving up.
+async function fetchJsonWithRetry(url, attempts = 4) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return await r.json();
+    } catch (err) {
+      if (i >= attempts) throw err;
+      console.warn(`[catalog] ${url}: ${err.message}, retry ${i}/${attempts - 1}`);
+      await new Promise((res) => setTimeout(res, 150 * i));
+    }
+  }
+}
+
+function ensureMaxDims(dims) {
+  const want = new Set(dims);
+  return Promise.all(shardRows().filter((r) => want.has(r.max_dim)).map(fetchShard));
+}
+
+function isDimLoaded(d) {
+  if (catalogComplete) return true;
+  const listed = shardRows().some((r) => r.max_dim === d);
+  return !listed || shardEntries.has(d);
+}
+
+// Max dims a ref names ("11x11x11@2684bff", "4x4x4", "file:…/4x4x4-r47-….json"), or [].
+function maxDimsOfRef(ref) {
+  const m = /(\d+)x(\d+)x(\d+)/.exec(String(ref || ""));
+  return m ? [Math.max(+m[1], +m[2], +m[3])] : [];
+}
+
+// The shards the URL's view needs first. A deep link to a scheme: only its shape's shard, so the
+// modal opens before the rest arrives (the table behind it fills in once complete). Otherwise
+// the exact shapes of the shape query (every pattern fully pinned, e.g. "11.11.11, 9.17.18"),
+// else the min..max dim range.
+function priorityMaxDims() {
+  const h = parseHash();
+  const openDims = maxDimsOfRef(h.open);
+  if (openDims.length) return openDims;
+  const dims = new Set();
+  const lo = parseInt(h.min ?? HASH_DEFAULTS.min, 10) || 2;
+  const hi = parseInt(h.max ?? HASH_DEFAULTS.max, 10) || 32;
+  const patterns = String(h.shape || "").split(/[\s,]+/).filter(Boolean);
+  const exact = patterns.map((p) => {
+    const toks = p.match(/\d+(?:\+|-(?!\d))?|\*/g) || [];
+    return toks.length === 3 && toks.every((t) => /^\d+$/.test(t)) ? Math.max(...toks.map(Number)) : null;
+  });
+  if (patterns.length && exact.every((d) => d != null)) {
+    exact.forEach((d) => dims.add(d));
+  } else {
+    for (let d = lo; d <= hi; d++) dims.add(d);
+  }
+  return [...dims];
+}
+
+// Load timing, on the console and on <html data-catalog-first-render="ms; shards"> (read by
+// headless checks, which cannot see the console).
+function markCatalogTiming(kind) {
+  const text = `${Math.round(performance.now())} ms; ${shardStats()}`;
+  console.info(`[catalog] ${kind} at ${text}`);
+  document.documentElement.dataset[`catalog${kind[0].toUpperCase()}${kind.slice(1)}`] = text;
+}
+
+// "12/31 shards, 4.1 MB" — what has been fetched so far (from the index's byte counts).
+function shardStats() {
+  const rows = shardRows();
+  if (!rows.length) return "a single-file manifest";
+  const got = rows.filter((r) => shardEntries.has(r.max_dim));
+  const mb = got.reduce((a, r) => a + (r.bytes || 0), 0) / 1e6;
+  return `${got.length}/${rows.length} shards, ${mb.toFixed(1)} MB`;
+}
+
+function setShardStatus(text) {
+  let el = document.getElementById("shard-status");
+  if (!el) {
+    const rc = document.getElementById("result-count");
+    if (!rc) return;
+    el = document.createElement("span");
+    el.id = "shard-status";
+    el.className = "muted";
+    el.style.marginLeft = "1em";
+    rc.after(el);
+  }
+  el.textContent = text;
+}
+
+function dimRangeLabel(dims) {
+  const sorted = [...dims].sort((a, b) => a - b);
+  const pad = (d) => "d" + String(d).padStart(2, "0");
+  // Compress runs: d02–d05, d09, d21–d32.
+  const parts = [];
+  for (let i = 0; i < sorted.length; i++) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    parts.push(i === j ? pad(sorted[i]) : `${pad(sorted[i])}–${pad(sorted[j])}`);
+    i = j;
+  }
+  return parts.join(", ");
+}
+
 async function loadCatalog() {
   const [catResp, lbResp, dbResp, cbResp] = await Promise.all([
     fetch("catalog.json"),
@@ -169,19 +311,85 @@ async function loadCatalog() {
     fetch("derived-from-cited-bounds.json").catch(() => null),
     fetch("cited-bounds.json").catch(() => null),
   ]);
-  const data = await catResp.json();
-  allSchemes = data.schemes;
-  let baseSchemes = allSchemes.length;
-  // Catalog schemes have no explicit year — derive it from the source string
-  // via classifySource so sort-by-year works for ALL rows, not just cited bounds.
-  for (const s of allSchemes) {
-    if (s.year == null) s.year = classifySource(s.source).year;
+  if (!catResp.ok) throw new Error(`catalog.json: HTTP ${catResp.status}`);
+  catalogIndex = await catResp.json();
+  boundsRaw = {
+    lower: (lbResp && lbResp.ok) ? ((await lbResp.json()).entries || []) : [],
+    derived: (dbResp && dbResp.ok) ? ((await dbResp.json()).entries || []) : [],
+    cited: (cbResp && cbResp.ok) ? ((await cbResp.json()).entries || []) : [],
+  };
+  if (Array.isArray(catalogIndex.schemes)) {
+    // Legacy single-file manifest: everything is already here.
+    for (const s of catalogIndex.schemes) {
+      if (s.year == null) s.year = classifySource(s.source).year;
+    }
+    shardEntries.set("all", catalogIndex.schemes);
+    catalogComplete = true;
+  } else {
+    await ensureMaxDims(priorityMaxDims());
+    catalogComplete = shardRows().every((r) => shardEntries.has(r.max_dim));
   }
-  if (lbResp && lbResp.ok) {
-    lowerBounds = (await lbResp.json()).entries || [];
+  assembleSchemes();
+  // First render of references uses the full registry; render() will re-filter on first call.
+  renderReferences();
+  bindControls();
+  // Restore filter state from URL hash (if any) BEFORE first render so a
+  // shared link lands on the intended view, not the default.
+  readHashState();
+  render();
+  syncModalFromHash(); // a shared link to a scheme lands with its detail modal open
+  renderOmegaTriangle();  // static view (filter-independent) — build after load
+  // The heatmap has its own controls (colour mode + column order) AND now resyncs to
+  // the Field filter (so the per-shape best ω reflects the selected algebra).
+  for (const id of ["omega-heat-mode", "omega-heat-order", "f-field"]) {
+    document.getElementById(id)?.addEventListener("change", renderOmegaTriangle);
   }
-  if (dbResp && dbResp.ok) {
-    derivedBounds = (await dbResp.json()).entries || [];
+  markCatalogTiming("firstRender");
+  if (catalogComplete) {
+    catalogCompletePromise = Promise.resolve();
+    return;
+  }
+  const rest = shardRows().filter((r) => !shardEntries.has(r.max_dim));
+  setShardStatus(`loading ${dimRangeLabel(rest.map((r) => r.max_dim))}…`);
+  catalogCompletePromise = Promise.all(rest.map(fetchShard)).then(onCatalogComplete);
+  catalogCompletePromise.catch((err) => {
+    setShardStatus("ERROR loading a catalog shard: " + err.message);
+    console.error(err);
+  });
+}
+
+// Every shard is in: rebuild the rows and every view that was built on the partial set.
+function onCatalogComplete() {
+  catalogComplete = true;
+  assembleSchemes();
+  renderReferences();
+  render();
+  renderOmegaTriangle();
+  setShardStatus("");
+  markCatalogTiming("complete");
+  // A deep link that could not resolve on the partial set, or a modal whose lineage badges
+  // (ranks of other shapes) were computed before those shapes arrived: (re)open it now.
+  const ref = parseHash().open || null;
+  if (ref && (_modalOpenedPartial || !document.getElementById("entry-modal"))) {
+    const s = resolveSchemeRef(ref);
+    if (s) openEntryModal(s);
+    else syncModalFromHash();
+  }
+  _modalOpenedPartial = false;
+}
+
+// (Re)build allSchemes from the shards fetched so far + the bound files. Idempotent: called on
+// the partial set, then again once complete. While partial, rows of a max_dim whose shard is not
+// in yet are left out (bound rows included), so no view mixes a shape's cited bound with a
+// missing on-disk scheme.
+function assembleSchemes() {
+  SHAPE_RANK_INDEX = null;
+  _schemeHashIndex = null;
+  const dims = [...shardEntries.keys()].sort((a, b) => (a === "all" ? -1 : b === "all" ? 1 : a - b));
+  allSchemes = dims.flatMap((d) => shardEntries.get(d));
+  lowerBounds = boundsRaw.lower || [];
+  derivedBounds = boundsRaw.derived || [];
+  {
     for (const d of derivedBounds) {
       // 'split' can be: undefined (Rosowski formula), [u, v] (cubic split),
       // or [[..], [..], [..]] (non-cubic per-axis allocs). Render compactly.
@@ -211,8 +419,8 @@ async function loadCatalog() {
       });
     }
   }
-  if (cbResp && cbResp.ok) {
-    citedBounds = (await cbResp.json()).entries || [];
+  {
+    citedBounds = boundsRaw.cited || [];
     // Expand FAMILY entries (cited bounds with a symbolic format like
     // ⟨N,2,P⟩ + rank_formula) into concrete (n,m,p,rank) rows on the
     // fly. Each var sweeps its declared range.
@@ -336,24 +544,12 @@ async function loadCatalog() {
     });
   }
 
-  buildRefRegistry();
-  // First render of references uses the full registry; render() will re-filter on first call.
-  renderReferences();
-  document.getElementById("result-count").textContent =
-    `${allSchemes.length} entries loaded (${baseSchemes} verified schemes + ${derivedBounds.length} derived + ${citedBounds.length} cited bounds; manifest ${data.generated}; ${lowerBounds.length} lower bounds; ${refRegistry.size} references)`;
-  bindControls();
-  // Restore filter state from URL hash (if any) BEFORE first render so a
-  // shared link lands on the intended view, not the default.
-  readHashState();
-  render();
-  syncModalFromHash(); // a shared link to a scheme lands with its detail modal open
-  renderOmegaTriangle();  // static view (filter-independent) — build after load
-  // The heatmap has its own controls (colour mode + column order) AND now resyncs to
-  // the Field filter (so the per-shape best ω reflects the selected algebra).
-  for (const id of ["omega-heat-mode", "omega-heat-order", "f-field"]) {
-    document.getElementById(id)?.addEventListener("change", renderOmegaTriangle);
+  if (!catalogComplete) {
+    allSchemes = allSchemes.filter((s) => isDimLoaded(s.max_dim ?? Math.max(...s.format)));
   }
+  buildRefRegistry();
 }
+
 
 // Categorise the scheme that wins a heatmap cell, for the "source / composition
 // type" colour mode. Composed/derived schemes bucket by their composition op
@@ -1816,6 +2012,8 @@ function syncModalFromHash() {
   const s = resolveSchemeRef(ref);
   if (s) {
     openEntryModal(s);
+  } else if (!catalogComplete) {
+    // Its shard may not be in yet: onCatalogComplete() retries once every shard is loaded.
   } else {
     console.warn("open=" + ref + ": no catalog entry matches");
     _openRef = null;
@@ -1828,6 +2026,7 @@ function syncModalFromHash() {
 // Raw-catalog-entry modal (#186). Shows the precomputed catalog.json entry
 // verbatim (no SPA-side computation — user principle). Opened by clicking a row.
 function openEntryModal(s) {
+  _modalOpenedPartial = !catalogComplete;
   let ov = document.getElementById("entry-modal");
   if (ov) ov.remove();
   _openRef = schemeRef(s);
@@ -2295,6 +2494,11 @@ function shapeBadge(shape) {
 function lineageNodeClick(shapeStr) {
   const shape = String(shapeStr).split("x").map(Number);
   if (shape.length !== 3 || shape.some((x) => !Number.isFinite(x))) return;
+  if (!isDimLoaded(Math.max(...shape)) && catalogCompletePromise) {
+    // That shape's shard is still loading: open it once the catalog is complete.
+    catalogCompletePromise.then(() => lineageNodeClick(shapeStr));
+    return;
+  }
   const s = bestSchemeForShape(shape);
   if (s) openEntryModal(s);
 }
