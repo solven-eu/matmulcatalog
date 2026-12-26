@@ -70,7 +70,8 @@ public class TestFreezeLineageLeaves {
 				.as(ref).isIn(LineageReplayer.LeafClass.PINNED, LineageReplayer.LeafClass.PINNED_STUB));
 		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
 				.as("bit-exact replay after the freeze").isEqualTo(before);
-		assertThat(SchemeIO.fieldTags(root)).containsExactly("Z", "Q", "R", "C");
+		// The freeze never touches fields (writeStub stamps the coefficient-proven F2/F3 too since #114).
+		assertThat(SchemeIO.fieldTags(root)).contains("Z", "Q", "R", "C");
 
 		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome()).as("idempotent")
 				.isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);
@@ -84,6 +85,25 @@ public class TestFreezeLineageLeaves {
 		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome())
 				.as("freezing would lock in an unverified state: restamp first")
 				.isEqualTo(FreezeLineageLeaves.Outcome.RANK_DRIFT);
+		assertThat(Files.readString(stub)).isEqualTo(untouched);
+	}
+
+	/**
+	 * A stub replaying at its recorded rank but to other matrices than its stamped {@code hash} is NOT frozen: the
+	 * before/after guard alone (replay unchanged by the freeze) locked 1,408 such stubs in at the drifted content
+	 * on the #100/#109 passes, making the wrong matrices permanent under a stamp that names others (2026-12-26).
+	 */
+	@Test
+	public void a_stub_whose_replay_is_not_its_stamped_hash_is_not_frozen(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		Path stub = writeStub(dir, lineage, replayer.replay(lineage).r);
+		String stamped = SchemeIO.readHash(SchemeIO.parseJson(stub.toFile()));
+		String other = (stamped.charAt(0) == '0' ? "1" : "0") + stamped.substring(1);
+		Files.writeString(stub, Files.readString(stub).replace(stamped, other));
+		String untouched = Files.readString(stub);
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.HASH_DRIFT);
+		assertThat(r.detail()).contains(other.substring(0, 7));
 		assertThat(Files.readString(stub)).isEqualTo(untouched);
 	}
 

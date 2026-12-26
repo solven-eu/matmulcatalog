@@ -60,7 +60,8 @@ import tools.jackson.databind.JsonNode;
  *                                      stored matrices (explicit): a replay ABOVE the record is a
  *                                      false rank claim — see rankViolation (parallel; ~minutes);
  *                                      a stub's declared Z/F2/F3 is also checked against its
- *                                      replayed coefficients (replayViolations)
+ *                                      replayed coefficients, and its stamped content hash against
+ *                                      the replay's (hash drift: replayViolations)
  *   --check=all                        lineage,coefficients,full,rank
  *   --field=Z|Q|R|C|F2|F3              restrict to schemes declaring this field
  *   --shape=NxMxP[,NxMxP…]             restrict to these shapes (sorted-agnostic)
@@ -80,21 +81,28 @@ public final class VerifySchemes {
 
 	/**
 	 * One replayer per lookup, shared by every {@code rank} check of a run (thread-safe:
-	 * its replay descent is thread-local).
+	 * its replay descent is thread-local). Keyed by lookup identity: a run uses the Q lookup
+	 * and, for F2/F3-only stubs, their modular lookup.
 	 */
-	private static volatile FieldAwareLookup replayerLookup;
-	private static volatile LineageReplayer replayer;
+	private static final java.util.Map<FieldAwareLookup, LineageReplayer> REPLAYERS =
+			java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
 	static LineageReplayer replayerFor(FieldAwareLookup lookup) {
-		if (replayer == null || replayerLookup != lookup) {
-			synchronized (VerifySchemes.class) {
-				if (replayer == null || replayerLookup != lookup) {
-					replayer = LineageReplayer.withDefaultPool(lookup);
-					replayerLookup = lookup;
-				}
-			}
-		}
-		return replayer;
+		return REPLAYERS.computeIfAbsent(lookup, LineageReplayer::withDefaultPool);
+	}
+
+	/** Lookups for stubs that claim only a modular field (their atoms are not in the Q lookup), by field. */
+	private static final java.util.Map<String, FieldAwareLookup> MODULAR_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * The lookup a stub replays under: {@code dflt} (the Q lookup, which admits Z and Q atoms) unless the stub
+	 * claims only F2 / F3, whose atoms (AlphaTensor-F2, …) the Q lookup does not index.
+	 */
+	static FieldAwareLookup lookupFor(JsonNode root, FieldAwareLookup dflt) {
+		List<String> f = SchemeIO.fieldTags(root);
+		if (f.isEmpty() || f.stream().anyMatch(t -> Set.of("Z", "Q", "R", "C").contains(t))) return dflt;
+		String mod = f.contains("F2") ? "F2" : f.contains("F3") ? "F3" : null;
+		return mod == null ? dflt : MODULAR_LOOKUPS.computeIfAbsent(mod, FieldAwareLookup::new);
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -298,7 +306,7 @@ public final class VerifySchemes {
 		NonCubicBilinearAlgorithm actual;
 		try {
 			if (SchemeIO.isStub(root)) {
-				actual = replayerFor(lookup).replayFromFile(f.toFile());
+				actual = replayerFor(lookupFor(root, lookup)).replayFromFile(f.toFile());
 			} else if (root.has("u") || root.has("u_sparse")) {
 				if (SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return List.of();
 				actual = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
@@ -318,6 +326,16 @@ public final class VerifySchemes {
 					SchemeIO.isStub(root) ? "lineage replays to" : "matrices hold", actual.r));
 		}
 		if (SchemeIO.isStub(root)) {
+			// Hash drift: the stamped hash names the matrices the lineage built when the stub was written;
+			// every `shape@hash` pin, deep link and field proof relies on it. A lineage that builds other
+			// matrices today (a leaf that moved, a same-rank sibling frozen in its place) is a broken record
+			// even at the same rank (1,422 stubs above dim 16 on 2026-12-26; RestoreStubHashes repairs them).
+			String stamped = SchemeIO.readHash(root);
+			String replayed = SchemeIO.contentHash(actual);
+			if (stamped != null && !stamped.isBlank() && !replayed.startsWith(stamped)) {
+				out.add(String.format("recorded hash %s but lineage replays to %s (r=%d, recorded m=%d): hash drift",
+						stamped.substring(0, Math.min(7, stamped.length())), replayed.substring(0, 7), actual.r, recorded));
+			}
 			for (String why : SchemeIO.fieldsContradictedByCoefficients(actual, declared)) {
 				out.add("replayed coefficients: " + why);
 			}

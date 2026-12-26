@@ -66,7 +66,9 @@ import tools.jackson.databind.node.ObjectNode;
  * {@code RestampStubRanks --direction=all --execute}, so every recorded rank equals its replay and
  * the freeze locks in verified state; a stub that replays ABOVE its recorded {@code m} is skipped and
  * reported ({@link Outcome#RANK_DRIFT}), one that replays below it is frozen as it replays today
- * ({@link Outcome#FROZEN_LOOSE}).</p>
+ * ({@link Outcome#FROZEN_LOOSE}), and one that replays at its recorded {@code m} but to other matrices than its
+ * stamped {@code hash} is skipped and reported ({@link Outcome#HASH_DRIFT}): the before/after guard alone froze
+ * 1,408 such stubs at the wrong content (found 2026-12-26).</p>
  *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.FreezeLineageLeaves
  *     [-Dexec.args="--execute --limit=N --sample=N --shape=NxMxP --files=list.txt"]</pre>
@@ -92,7 +94,12 @@ public final class FreezeLineageLeaves {
 		 */
 		FROZEN_LOOSE,
 		/** Stub whose replay is ABOVE its recorded {@code m} (a false claim): never locked in. */
-		RANK_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
+		RANK_DRIFT,
+		/**
+		 * Stub whose replay is at its recorded {@code m} but is not the content its {@code hash} names: never locked
+		 * in (the freeze would make the wrong matrices permanent under the old stamp).
+		 */
+		HASH_DRIFT, CONTENT_CHANGED, UNRESOLVED_LEAF, FAILED,
 		/** Explicit file: the frozen lineage does not replay to the file's own matrices (left as is). */
 		NOT_REPRODUCIBLE,
 		/** The frozen lineage leads back to the file itself: circular provenance (left as is). */
@@ -272,8 +279,8 @@ public final class FreezeLineageLeaves {
 			// the legacy replay (best-of-the-day blocks) does not, the leaves are right as they are: honour them
 			// (the ⟨27,28,32⟩ parent of ⟨26,28,32⟩=12219, whose ⟨7,7,2⟩/⟨6,7,2⟩ leaves reproduce its stamp).
 			String stamped = SchemeIO.readHash(root);
-			if (stamped != null && !stamped.isBlank() && !recombs.isEmpty()
-					&& !SchemeIO.contentHash(before).startsWith(stamped)) {
+			boolean stampDrift = stamped != null && !stamped.isBlank() && !SchemeIO.contentHash(before).startsWith(stamped);
+			if (stampDrift && !recombs.isEmpty()) {
 				try {
 					// Record the serendipitous products the leaf replay builds (those inside recombination leaves
 					// too, which the legacy replay never builds), so their inner blocks are pinned below.
@@ -292,6 +299,14 @@ public final class FreezeLineageLeaves {
 						+ stamped.substring(0, Math.min(7, stamped.length()));
 			}
 			int recorded = root.path("m").asInt(-1);
+			// Same rank, other matrices: freezing would lock the drifted content in under the stamp that names
+			// another (1,408 stubs on 2026-12-26, frozen by the #100/#109 passes at what they replayed that day).
+			// Restore the stamp first (RestoreStubHashes), or restamp the hash (RestampStubRanks --hash-drift).
+			if (stampDrift && !keepRecordedLeaves && before.r == recorded) {
+				return new Result(Outcome.HASH_DRIFT, 0, "replays " + SchemeIO.contentHash(before).substring(0, 7)
+						+ " at the recorded m=" + recorded + ", stamped hash " + stamped.substring(0, Math.min(7, stamped.length()))
+						+ " (run RestoreStubHashes, then RestampStubRanks --hash-drift)");
+			}
 			if (before.r > recorded) {
 				return new Result(Outcome.RANK_DRIFT, 0, "recorded m=" + recorded + " replays r=" + before.r
 						+ " (run RestampStubRanks first)");

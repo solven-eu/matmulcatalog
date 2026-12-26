@@ -392,6 +392,16 @@ Canonical examples (all from real silent regressions in this repo):
   (`TestLineageAtomFromFilename`). Two tools that answer the same question must share one
   grammar: `AuditLineageRefs` reported 17 859 "unresolvable" refs that all replayed until
   it delegated to `LineageReplayer.classifyLeaf` (`TestAuditLineageRefs`).
+- A stub's `hash` is a snapshot too, and a rank-only check cannot see it move: 1,050 stubs
+  above dim 16 replayed at their recorded `m` to OTHER matrices (2026-12-26). The freezes
+  (#100/#109) had pinned each moving part to what it resolved to on the freeze day — a legacy
+  stem to the catalog-best instead of the file it names, a serendipitous inner block to a
+  same-rank sibling — guarded only by "the freeze does not change the replay", never by "the
+  replay is the stamp". Guards: `VerifySchemes --check=rank` reports hash drift
+  (`TestVerifySchemes.rank_check_flags_a_stub_whose_leaf_content_changed_under_it`) and
+  `FreezeLineageLeaves` refuses to freeze one (`HASH_DRIFT`). Scan with `ScanStubHashDrift`,
+  repair with `RestoreStubHashes` (recorded content first), then
+  `RestampStubRanks --hash-drift` for the unreachable rest.
 - The default recombination pool capped non-cubic bases at dim 5 while committed stubs
   stood on dim-6/7 outer bases that only one-off `--base=` runs had offered (⟨3,4,6⟩,
   ⟨2,5,6⟩, ⟨3,4,7⟩, …), so the closure sweep could not re-derive what the catalog held and
