@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
  * A lineage atom backed by a scheme file that lives in <b>someone else's repository</b>,
  * pinned so that the reference never silently changes meaning:
  *
- * <pre>Upstream(repo=OWNER/NAME,class=ZT|Z|Q,commit=&lt;40 hex&gt;,path=&lt;repo path&gt;,sha256=&lt;64 hex&gt;)</pre>
+ * <pre>Upstream(repo=OWNER/NAME,class=ZT|Z|Q|F2,commit=&lt;40 hex&gt;,path=&lt;repo path&gt;,sha256=&lt;64 hex&gt;)</pre>
  *
  * <p>Why: schemes with a dimension above the importer's explicit cap (Sidebottom's and He's
  * ⟨17..32⟩ files, 2000–12000 products, several GB as canonical JSON) are too large to commit
@@ -52,12 +52,17 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>The coefficient {@code class} is part of the ref (like {@code r=} in
  * {@code TA_lita_npz(n=N,r=R)}) so field inference never needs a download: it is a fact about
- * the pinned bytes, established by the exact gate at import.</p>
+ * the pinned bytes, established by the exact gate at import. {@code ZT}, {@code Z} and {@code Q} are
+ * characteristic-0 classes (gate: the exact identity over ℚ); {@code F2} is a scheme published as a
+ * GF(2) certificate (gate: the exact identity mod 2 only, issue #70) — it claims nothing in
+ * characteristic 0, so it never feeds a ℚ lookup. Refs written before {@code F2} existed parse
+ * unchanged.</p>
  *
  * <p>A repository without a licence for its coefficients is pinned whatever the size (its
  * {@code explicitMaxDim} is 0). The pinned file is decoded by its own layout: Perminov's dense
- * JSON, the rank-row JSON, or FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}),
- * gzip / bzip2 being undone first.</p>
+ * JSON, the rank-row JSON, FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}) or the
+ * GF(2) hex-mask text ({@code {n}x{m}x{p}.txt[.gz]}, {@link Gf2MaskScheme}), gzip / bzip2 being undone
+ * first.</p>
  */
 @Slf4j
 public record UpstreamPin(String repo, String cls, String commit, String path, String sha256) {
@@ -66,7 +71,7 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	public static final String MIRROR_ORG = "solven-eu";
 
 	private static final Pattern REF = Pattern.compile("Upstream\\(repo=([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+),"
-			+ "class=(ZT|Z|Q),commit=([0-9a-f]{40}),path=([^,()]+),sha256=([0-9a-f]{64})\\)");
+			+ "class=(ZT|Z|Q|F2),commit=([0-9a-f]{40}),path=([^,()]+),sha256=([0-9a-f]{64})\\)");
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
@@ -188,7 +193,18 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	 * (a reduction mod 3 is a per-scheme property, stamped on the stub, not on the atom).
 	 */
 	public List<String> fields() {
-		return cls.equals("Q") ? List.of("Q", "R", "C") : List.of("F2", "F3", "Z", "Q", "R", "C");
+		return switch (cls) {
+			case "Q" -> List.of("Q", "R", "C");
+			// A GF(2) certificate: valid mod 2 by its gate, nothing else is implied (CLAUDE.md "ZT is NOT a
+			// field" / "Field discipline": characteristic 2 is its own universe).
+			case "F2" -> List.of("F2");
+			default -> List.of("F2", "F3", "Z", "Q", "R", "C");
+		};
+	}
+
+	/** Is the class a characteristic-0 one (the pinned bytes compute matmul over ℚ)? {@code F2} is not. */
+	public boolean characteristicZero() {
+		return !cls.equals("F2");
 	}
 
 	/**
@@ -391,6 +407,10 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	public static NonCubicBilinearAlgorithm decode(byte[] raw, String path) throws IOException {
 		byte[] json = decompress(raw, path);
+		if (Gf2MaskScheme.matchesPath(path)) {
+			// GF(2) hex masks: the format is in the file name, the rank is the line count.
+			return Gf2MaskScheme.read(json, path);
+		}
 		if (isMaple(path)) {
 			// Same layout as FMM-Lille's _tensor.mpl artifacts: W is given p×n (transposed), the
 			// parser re-orients it; the import gate's exact check refuses any misreading.

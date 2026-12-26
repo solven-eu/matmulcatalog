@@ -61,7 +61,8 @@ public class TestKnownSchemeKeys {
 		SchemeIO.addFields(ternary, Map.of("fields", ALL), true);
 		// Rational → Q only.
 		dense(dir, "rational.json", 2, "[[\"1/2\"], [\"1/2\"]]", "\"fields\": [\"Q\", \"R\", \"C\"]");
-		// Commutative-only and F2-native schemes say nothing about the NC char-0 classes.
+		// Commutative-only schemes say nothing; an F2-native one keys its own class (F2), never a
+		// characteristic-0 one (issue #70).
 		dense(dir, "commutative.json", 5, "[[1], [1], [1], [1], [1]]",
 				"\"fields\": [\"Z\", \"Q\", \"R\", \"C\"], \"commutative\": true");
 		dense(dir, "f2.json", 4, "[[1], [1], [1], [1]]", "\"fields\": [\"F2\"]");
@@ -72,8 +73,11 @@ public class TestKnownSchemeKeys {
 
 		assertThat(keys).containsExactlyInAnyOrder(
 				"1x2x3-r6-Q", "1x2x3-r6-Z", "1x2x3-r6-ZT",
-				"1x1x1-r2-Q");
+				"1x1x1-r2-Q",
+				"1x1x1-r4-F2");
 		assertThat(KnownSchemeKeys.covers(keys, 2, 3, 1, 6, "ZT")).as("any orientation").isTrue();
+		assertThat(KnownSchemeKeys.covers(keys, 2, 3, 1, 6, "F2"))
+				.as("an integer scheme reducing mod 2 does not hide a GF(2) certificate: a different file").isFalse();
 	}
 
 	@Test
@@ -82,6 +86,8 @@ public class TestKnownSchemeKeys {
 		assertThat(KnownSchemeKeys.classOfTag("ZT_reduced")).isEqualTo("ZT");
 		assertThat(KnownSchemeKeys.classOfTag("Z")).isEqualTo("Z");
 		assertThat(KnownSchemeKeys.classOfTag("Q")).isEqualTo("Q");
+		assertThat(KnownSchemeKeys.classOfTag("F2")).isEqualTo("F2");
+		assertThat(KnownSchemeKeys.classOfTag("GF(2)")).isEqualTo("F2");
 	}
 
 	/** Fast real-catalog probe (two small sections): content-driven keys exist for the classics. */

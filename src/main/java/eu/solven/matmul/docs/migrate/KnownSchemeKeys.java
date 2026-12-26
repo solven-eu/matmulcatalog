@@ -33,8 +33,11 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>Shapes are canonical (sorted dims): rank and ternarity are invariant under the
  * transposition symmetries, so a scheme held at any orientation covers the upstream
- * file. Commutative-only schemes and schemes not valid over {@code Q}
- * (F₂-native, C-only) cover nothing — every upstream catalog is NC, char-0.</p>
+ * file. Commutative-only schemes and C-only schemes cover nothing. An F₂-native scheme (fields hold
+ * F₂ but not {@code Q}) has a class of its own, {@code F2}, outside the ladder: it covers an upstream
+ * GF(2) certificate at its {@code (shape, rank)} and nothing in characteristic 0, and a
+ * characteristic-0 scheme that merely reduces mod 2 does not cover a GF(2) certificate (a different
+ * file, gated and compared by content, issue #70).</p>
  */
 @Slf4j
 final class KnownSchemeKeys {
@@ -43,6 +46,8 @@ final class KnownSchemeKeys {
 	static final String ZT = "ZT";
 	static final String Z = "Z";
 	static final String Q = "Q";
+	/** A GF(2) certificate: its own class, not on the {@code ZT ⊂ Z ⊂ Q} ladder. */
+	static final String F2 = "F2";
 
 	/** {@code "{a}x{b}x{c}-r{rank}-{class}"} with {@code a≤b≤c}. */
 	static String key(int n, int m, int p, int rank, String cls) {
@@ -77,7 +82,8 @@ final class KnownSchemeKeys {
 
 	/** {@link #add} and, when {@code source} is known, the per-source keys of {@link #coversFrom}. */
 	static void add(Set<String> keys, int n, int m, int p, int rank, String cls, String source) {
-		List<String> ladder = ZT.equals(cls) ? List.of(Q, Z, ZT) : Z.equals(cls) ? List.of(Q, Z) : List.of(Q);
+		List<String> ladder = F2.equals(cls) ? List.of(F2)
+				: ZT.equals(cls) ? List.of(Q, Z, ZT) : Z.equals(cls) ? List.of(Q, Z) : List.of(Q);
 		for (String c : ladder) {
 			String k = key(n, m, p, rank, c);
 			keys.add(k);
@@ -162,6 +168,7 @@ final class KnownSchemeKeys {
 	/** Normalise an upstream filename tag / directory segment to a class. */
 	static String classOfTag(String tag) {
 		String t = tag.toUpperCase(java.util.Locale.ROOT);
+		if (t.equals(F2) || t.equals("GF(2)") || t.equals("Z2")) return F2;
 		if (t.contains(ZT)) return ZT;
 		if (t.contains(Q)) return Q;
 		return Z;
@@ -234,16 +241,20 @@ final class KnownSchemeKeys {
 			return;
 		}
 		List<String> fields = SchemeIO.fieldTags(root);
+		JsonNode source = root.get("source");
+		String src = source == null || source.isNull() ? null : source.asString();
 		if (!fields.isEmpty() && !fields.contains(Q)) {
-			return; // F₂-native / C-only: no claim over the char-0 classes
+			// F₂-native: its own class (a GF(2) certificate is held); C-only: no claim at all.
+			if (fields.contains(F2)) {
+				held.add(f, dims.get(0).asInt(), dims.get(1).asInt(), dims.get(2).asInt(), rank.asInt(), F2, src);
+			}
+			return;
 		}
 		String cls = Q;
 		if (fields.contains(Z)) {
 			cls = isTernary(root) ? ZT : Z;
 		}
-		JsonNode source = root.get("source");
-		held.add(f, dims.get(0).asInt(), dims.get(1).asInt(), dims.get(2).asInt(), rank.asInt(), cls,
-				source == null || source.isNull() ? null : source.asString());
+		held.add(f, dims.get(0).asInt(), dims.get(1).asInt(), dims.get(2).asInt(), rank.asInt(), cls, src);
 	}
 
 	/** Stored {@code zt} flag when stamped, else the coefficients (explicit schemes only). */

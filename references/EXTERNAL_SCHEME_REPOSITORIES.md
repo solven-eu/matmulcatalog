@@ -12,7 +12,7 @@ do when it changes or disappears, and how licences shape what we copy.
 
 | | Explicit file | Pinned stub |
 |---|---|---|
-| What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q,commit=<40 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`) |
+| What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q\|F2,commit=<40 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`; `F2` = a GF(2) certificate, gated mod 2 only) |
 | Where the matrices live | Here | In the origin repository at one commit, and in our fork |
 | Chosen when | **No longer, for external schemes** (since 2026-12-22). Explicit files hold our own constructions and the transcribed classics only. Copies imported before that date are being converted to pins | Every scheme from an external repository, whatever its size or licence |
 | Gate | Exact proof, random spot check, mod-p reduction, disk round-trip | **The same gate**, run on the pinned bytes before the stub is written |
@@ -48,7 +48,10 @@ want?".
     `w` (row- or column-major) is **detected from the identity**, so either works;
   - FMM-Lille's Maple tensor layout (`*_tensor.mpl`, `.mpl.bz2` or `.mpl.gz`:
     `Tensor:=TriadSet([Triad([U, V, Wᵀ]), …])`, the third matrix p×n), read by
-    `io.MapleTensorParser` through `UpstreamPin.decode` (Canli's Quantavane records, 2026-12).
+    `io.MapleTensorParser` through `UpstreamPin.decode` (Canli's Quantavane records, 2026-12);
+  - GF(2) certificates as hex masks (`{n}x{m}x{p}.txt[.gz]`, one product `u v w` per line, A, B, C
+    row-major), read by `io.Gf2MaskScheme` (MetaFlip, issue #70). Such schemes are valid over F₂
+    only: they are pinned with `class=F2` and gated by the exact identity mod 2, never over ℚ.
 - **Exact coefficients:** integers, or rationals as `"a/b"` strings. Doubles are accepted:
   we recover fractions exactly when the double determines them uniquely
   (`SymbolicVerifier.fractionOfExactDouble`). Strings remove the question.
@@ -59,6 +62,10 @@ want?".
 - An index file, `matmulcatalog-index/1` (PUBLISHING_SCHEMES.md § "The index file",
   `io.SchemeRepositoryIndex`, the registry's `index` path). It adds the licence, published
   hashes (checked) and per-scheme provenance. A licence of `none` forces pin-only.
+  Further indexes in other layouts are declared under the registry's `extraIndexes` (`path`,
+  `format`, `field`): every declared index is read, and one that cannot be is a sync warning
+  (`UpstreamExtraIndexes`). The only format so far is `shape-rank-field-tsv`
+  (`shape rank field file sha256`), MetaFlip's GF(2) `index.tsv`.
 - A SHA-256 manifest of the decompressed files (Zortex publishes one). We compute our own,
   but a published one lets a reader check our pin against the author's statement.
 - A provenance table per scheme: construction, outer scheme, block sizes, input files
@@ -172,6 +179,7 @@ give us room:
 | Reuse "with attribution" stated in a README, no licence file (Shukla) | Yes, citing the README statement | Yes |
 | A licence file that does not name the scheme files, contradicted by the README (Canli: README and CITATION.cff say CC BY 4.0, LICENSE names only graphs/, records.json, README.md) | **No**, until the author makes the files agree | **Yes:** `explicitMaxDim = 0` |
 | **No licence at all** (Zortex) | **No:** default copyright, even when the author asked us to import | **Yes:** `explicitMaxDim = 0` |
+| No licence file; the README names the terms of the sources it modified and says third-party contributions keep theirs (MetaFlip: CC BY 4.0 for Orly's and this catalog's data, MIT for Perminov's) | **No:** nothing licenses the files as a whole | **Yes:** `explicitMaxDim = 0` |
 
 **Why a stub works without a licence.** A stub copies no coefficient: it carries metadata
 (format, rank, field, which we derive ourselves by verification) and a reference (repository,

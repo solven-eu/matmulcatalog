@@ -5,7 +5,7 @@
 
 The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) reads, one row per registry entry. FMM-Lille, Perminov's own results and the KGP LITA archives have their own channels and are not listed. Policy (licence, pins, force-push handling): [EXTERNAL_SCHEME_REPOSITORIES.md](EXTERNAL_SCHEME_REPOSITORIES.md); how to publish a repository we can wire: [PUBLISHING_SCHEMES.md](../PUBLISHING_SCHEMES.md).
 
-**Read via**: `direct` = the files the path pattern matches; `index` = the repository's `matmulcatalog-index/1` file only; `perminov-mirror` = Perminov's `schemes/known/<sub>` copy (the origin has no JSON, or no repository); `pin-only` = nothing is copied, every scheme is a pinned stub. **Cap**: largest dimension imported as an explicit file; above it a scheme is a pinned stub (`--pin-large`) whose bytes stay upstream and on the mirror fork. **Licence**: SPDX id of the repository we read, as we read it.
+**Read via**: `direct` = the files the path pattern matches; `index` = the repository's `matmulcatalog-index/1` file only; `perminov-mirror` = Perminov's `schemes/known/<sub>` copy (the origin has no JSON, or no repository); `pin-only` = nothing is copied, every scheme is a pinned stub. **Cap**: largest dimension imported as an explicit file; above it a scheme is a pinned stub (`--pin-large`) whose bytes stay upstream and on the mirror fork. **Licence**: SPDX id of the repository we read, as we read it. **Layout** `+ F2 (index.tsv)`: an extra index (`extraIndexes`) listing GF(2) certificates, pinned with `class=F2` and gated by the exact identity mod 2.
 
 | Key | Repository | Read via | Licence | Cap | Layout | Source label | Ref | Mirror |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `weihaoyang` | [weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication) `codex-additions-2510-3310` | direct | MIT | 0 | Perminov + SLP | weihaoyang 2026 | [\[105\]](../REFERENCES.md#105-weihaoyang-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) (shared: fork of dronperminov/FastMatrixMultiplication) |
 | `ybkim` | [ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) `main` | index | MIT | 0 | rank rows | Kim 2026 | [\[106\]](../REFERENCES.md#106-kim-2026-world1-records) | [solven-eu/world1-math-records-2026](https://github.com/solven-eu/world1-math-records-2026) |
 | `riorio3` | [riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) `main` | index | CC-BY-4.0 | 0 | rank rows | Zelaya 2026 | [\[107\]](../REFERENCES.md#107-zelaya-2026-fmm-records) | [solven-eu/fmm-records-2026](https://github.com/solven-eu/fmm-records-2026) |
-| `metaflip` | [tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) `main` | index | none | 0 | rank rows | MetaFlip 2026 | [\[108\]](../REFERENCES.md#108-metaflip-2026) | [solven-eu/metaflip-gf2](https://github.com/solven-eu/metaflip-gf2) |
+| `metaflip` | [tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) `main` | index | none | 0 | rank rows + F2 (`index.tsv`) | MetaFlip 2026 | [\[108\]](../REFERENCES.md#108-metaflip-2026) | [solven-eu/metaflip-gf2](https://github.com/solven-eu/metaflip-gf2) |
 
 ## Entries
 
@@ -190,10 +190,11 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 ### `metaflip` — MetaFlip 2026
 
 - **Authors**: MetaFlip ([GitHub](https://github.com/tungsten-lang))
-- **Citation**: MetaFlip, Exact matrix multiplication certificates over the rationals, 2026, github.com/tungsten-lang/metaflip-gf2 — no licence (pinned only)
+- **Citation**: MetaFlip, Matrix multiplication certificates over GF(2) and the rationals, 2026, github.com/tungsten-lang/metaflip-gf2 — no licence file (pinned only)
 - **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
-- **Licence note**: No licence file; the index declares licence none. The README credits modified data from Aviv Orly's matmul-explicit-schemes (CC BY 4.0), this catalog and Perminov's FastMatrixMultiplication (MIT). Pinned, never copied.
-- **Notes**: Issue #71. Read through its matmulcatalog-index/1 file only: the 13 exact schemes over Q under schemes/ (2 ZT, 3 Z, 8 Q). The 38 GF(2) certificates under coefficients/ (index.tsv, mask format) are not read here (issue #70).
+- **Extra index**: `index.tsv` (shape-rank-field-tsv, every row class `F2`)
+- **Licence note**: No LICENSE file of its own; the matmulcatalog index declares licence none. The README says the certificates include modified data from Aviv Orly's matmul-explicit-schemes and this catalog (both CC BY 4.0), Perminov's FastMatrixMultiplication (MIT, notice reproduced), Witteveen's fmm-schemes, AlphaTensor and AlphaEvolve, and that third-party contributions retain their respective terms: no licence covers the files as a whole. Pinned, never copied.
+- **Notes**: Issues #71 and #70. Two indexes: matmulcatalog-index.json (the 13 exact schemes over Q under schemes/: 2 ZT, 3 Z, 8 Q) and index.tsv (the 38 GF(2) certificates under coefficients/, hex-mask text read by io.Gf2MaskScheme, pinned with class=F2 and gated by the exact identity mod 2).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 
