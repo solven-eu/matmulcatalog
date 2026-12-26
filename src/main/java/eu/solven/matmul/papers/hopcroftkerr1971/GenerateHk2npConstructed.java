@@ -89,7 +89,7 @@ public class GenerateHk2npConstructed {
 				}
 
 				// ── In-sweep verification (opt-in; see header note) ──
-				boolean spot = !verify || Verifier.passesRandomMatmulSpotCheck(alg, 20_000, 42L);
+				boolean spot = !verify || Verifier.passesRandomMatmulSpotCheck(alg);
 				boolean fullDouble = !verify || Verifier.isExactNonCubic(alg);
 				boolean symbolic = !verify || exactRationalVerify(alg);
 				if (verify && spot && fullDouble && !symbolic) {

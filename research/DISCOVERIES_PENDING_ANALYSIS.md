@@ -7,6 +7,32 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-25 — lineage drift: explicit files' lineages and rank-drifted stubs (PARTLY DIGESTED; follow-ups OPEN)
+
+- **Claim:** (1) of 1 274 explicit files with a lineage, 251 no longer replay to their own matrices
+  (147 same rank, 102 better, 2 worse; 6 more do not replay). One better replay is a record:
+  **F₃⟨13,13,16⟩ 1704 → 1703** (Q best stays 1693, Orly 2026, not F₃-valid). (2) 75 stubs replay off
+  their recorded `m` (74 below, 1 above), not the 13 the #100 freeze reported. Restamping the 54 whose
+  lower rank does not depend on the replayer gives **22 Q records** (largest ⟨23,23,26⟩ 7108 → 7050,
+  ⟨23,29,30⟩ 10707 → 10661, ⟨22,28,29⟩ 9637 → 9593). All bounds. (An apparent F₂⟨3,22,24⟩ 1158 was a
+  carried-over F₂ claim the replay does not hold; fields of all restamped stubs re-verified exactly.)
+- **Cause:** moving parts still in the lineages: legacy filename stems that resolve to the catalog-best
+  (moved by the Orly 2026 ⟨2,m,n⟩ import), `Recombination` sub-blocks resolved to the best of the day
+  (leaves ignored), unpinned `SerendipitousProduct`s.
+- **Repro:** `ReplayExplicitLineages --out=target/explicit-replay.tsv` (40 s);
+  `MaterialiseExplicitLineageRecords --execute <13x13x16-r1709-derived-c95de64.json>`;
+  `RestampStubRanks --direction=all` (dry, 55 min) then `--direction=loose --files=<54> --execute`.
+- **Side finding (fixed):** `RestampStubRanks`, `RepinDanglingLineageRefs` and `GenerateHk2npConstructed`
+  called `passesRandomMatmulSpotCheck(alg, 2_000, 42L)`: the third argument is ε, not a seed, so the
+  check accepted wrong schemes and took hours on ⟨20..32⟩ stubs. Guard: `TestSpotCheckScale`.
+- **Open:** the 22 Q records and 49 restamped stubs are today's *legacy* Recombination resolution: they
+  hold only if freeze-recombination-leaves pins that resolution before honouring leaves (under its WIP
+  replay they build up to +414 above). 21 drifted stubs (incl. `26x28x32-r12219`, which leaf-honouring
+  restores to 12219) were deliberately not restamped. 251 explicit files keep lineages that do not
+  describe their matrices. Details: `research/EXPLICIT_LINEAGE_DRIFT_2026-12-25.md`.
+
+---
+
 ## 2026-12-22 — Aviv's ⟨2,m,n⟩ bases in the ⟨4,m,n⟩ band: 100 + 184 Q records (DIGESTED, schemes#11, #12)
 
 - **Claim:** 100 strictly better Q ranks among the 351 shapes ⟨4,m,n⟩, 7 ≤ m ≤ n ≤ 32;

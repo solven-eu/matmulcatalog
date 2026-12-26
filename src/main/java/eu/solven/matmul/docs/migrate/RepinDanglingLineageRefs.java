@@ -337,7 +337,7 @@ public class RepinDanglingLineageRefs {
 			// Tier 2 candidate: same shape + rank, spot-check valid.
 			if (bestRegen == null && replayed.n == sn && replayed.m == sm && replayed.p == sp
 					&& replayed.r == storedRank
-					&& Verifier.passesRandomMatmulSpotCheck(replayed, 2_000, 42L)) {
+					&& Verifier.passesRandomMatmulSpotCheck(replayed)) {
 				bestRegen = trial;
 				bestRegenAlg = replayed;
 				bestRegenAssignment = full;
