@@ -38,8 +38,7 @@ import tools.jackson.databind.JsonNode;
  * {@link Lineage.KronChain}, {@link Lineage.ConcatCols},
  * {@link Lineage.ConcatRows}, {@link Lineage.SumInner}, {@link Lineage.RecombinationN},
  * {@link Lineage.Transpose}. Unsupported (rare in practice):
- * {@link Lineage.RecombinationWithPairN}, {@link Lineage.AugmentSquareDiscard},
- * {@link Lineage.Dce} — these throw {@link UnsupportedOperationException}
+ * {@link Lineage.RecombinationWithPairN}, {@link Lineage.AugmentSquareDiscard} — these throw {@link UnsupportedOperationException}
  * with a clear message so callers can tally them separately.</p>
  *
  * <p>Caching: two layers, deliberately decoupled to keep memory bounded:</p>
@@ -210,11 +209,15 @@ public final class LineageReplayer {
 			}
 			case Lineage.AxisFlip af -> applyAxisFlip(af, memo);
 			case Lineage.AxisPermute ap -> applyAxisPermute(ap, memo);
+			case Lineage.Isotropy iso -> eu.solven.matmul.recombination.RecombinationDce.isotropy(
+					replayInternal(iso.child(), memo), iso.p(), iso.q(), iso.r());
 			case Lineage.RecombinationWithPairN r -> replayRecombinationWithPair(r, memo);
 			case Lineage.AugmentSquareDiscard ignored -> throw new UnsupportedOperationException(
 					"AugmentSquareDiscard replay not implemented");
-			case Lineage.Dce ignored -> throw new UnsupportedOperationException(
-					"Dce replay not implemented");
+			// Dead-code elimination: drop the products with an all-zero factor column (the leaf products an
+			// uneven recombination embeds onto padded cells only, RecombinationDce).
+			case Lineage.Dce d -> eu.solven.matmul.recombination.RecombinationDce.dropDeadProducts(
+					replayInternal(d.child(), memo));
 			case Lineage.DisjointSum ignored -> throw new UnsupportedOperationException(
 					"DisjointSum materialisation not yet implemented (rank-prediction-only node)");
 			// Reconstruct under the CHEAPEST bud ordering (min over ALL_ORDERINGS), matching
@@ -1283,25 +1286,8 @@ public final class LineageReplayer {
 	private NonCubicBilinearAlgorithm applyAxisPermute(Lineage.AxisPermute ap,
 			IdentityHashMap<Lineage.Node, NonCubicBilinearAlgorithm> memo) {
 		NonCubicBilinearAlgorithm child = replayInternal(ap.child(), memo);
-		// Reuse the full enumeration to dispatch via the same code path
-		// (cheap — permA/B/C are small) and locate the matching entry.
-		// Simpler: re-implement the same forward transform here.
-		int n = child.n, m = child.m, p = child.p, r = child.r;
-		double[][] srcU = child.denseU();
-		double[][] srcV = child.denseV();
-		double[][] srcW = child.denseW();
-		double[][] U2 = new double[n * m][r];
-		double[][] V2 = new double[m * p][r];
-		double[][] W2 = new double[n * p][r];
-		for (int i = 0; i < n; i++) for (int j = 0; j < m; j++)
-			for (int k = 0; k < r; k++)
-				U2[ap.permA()[i] * m + ap.permB()[j]][k] = srcU[i * m + j][k];
-		for (int j = 0; j < m; j++) for (int l = 0; l < p; l++)
-			for (int k = 0; k < r; k++)
-				V2[ap.permB()[j] * p + ap.permC()[l]][k] = srcV[j * p + l][k];
-		for (int i = 0; i < n; i++) for (int l = 0; l < p; l++)
-			for (int k = 0; k < r; k++)
-				W2[ap.permA()[i] * p + ap.permC()[l]][k] = srcW[i * p + l][k];
-		return new NonCubicBilinearAlgorithm(n, m, p, U2, V2, W2);
+		// Exact sparse relabelling (new index = perm[old] on each axis). Was a dense double
+		// round-trip, which rationalised every coefficient back from a double.
+		return eu.solven.matmul.recombination.RecombinationDce.permute(child, ap.permA(), ap.permB(), ap.permC());
 	}
 }
