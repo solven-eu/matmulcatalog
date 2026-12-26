@@ -136,6 +136,38 @@ class TestPinCopies {
 		assertThat(leaf.pinned().path()).isEqualTo(copyFile);
 	}
 
+	/**
+	 * 2026-12-26: converting Perminov's ⟨4,7,8⟩ copy {@code 281318d} left the derived explicit ⟨4,8,7⟩
+	 * {@code derived-39ff712} (the same content re-oriented, its lineage pinning {@code 4x7x8@281318d…}) as
+	 * the only explicit holder of that hash with pins off: its lineage resolved to itself. After converting,
+	 * every ref to a converted hash must resolve to a source holder (the pin stub), never a derived file.
+	 */
+	@Test
+	void refs_to_a_converted_hash_resolve_to_the_pin_not_to_a_derived_twin() throws Exception {
+		NonCubicBilinearAlgorithm alg = NonCubicBilinearAlgorithm.naive(2, 2, 3);
+		String hash = SchemeIO.contentHash(alg);
+		String path = "schemes/results/ZT/2x2x3_m12_ZT.json";
+		Path copyFile = writeCopy(alg, path);
+		JsonNode copy = SchemeIO.parseJson(copyFile.toFile());
+		PinCopies.Copy c = PinCopies.classify(copyFile, copy, UpstreamRepositoryRegistry.get()).orElseThrow();
+		// The derived twin: the same content at ⟨2,3,2⟩, its lineage pinning the copy's hash.
+		Path twin = Files.createDirectories(root.resolve("derived/section3")).resolve("2x3x2-r12-derived.json");
+		SchemeIO.write(alg.orientAs(2, 3, 2).orElseThrow(), twin.toFile(),
+				new eu.solven.matmul.catalog.Lineage.Dce(new eu.solven.matmul.catalog.Lineage.Atom("2x2x3@" + hash)));
+		SchemeIO.updateFields(twin.toFile(), java.util.Map.of("fields", List.of("Z", "Q", "R", "C")), List.of(), true);
+
+		PinCopies.pinFromBytes(c, copy, path, upstreamBytes(alg), COMMIT);
+		assertThat(PinCopies.checkConvertedRefsResolve(root, List.of(copyFile))).isEmpty();
+
+		// Had the conversion left no source holder (here: the stub's lineage is no pin any more), the
+		// ref would land on the derived twin: reported.
+		JsonNode stub = SchemeIO.parseJson(copyFile.toFile());
+		SchemeIO.writeStub(alg, copyFile.toFile(), new eu.solven.matmul.catalog.Lineage.Atom("naive-2x2x3"),
+				SchemeIO.fieldTags(stub));
+		assertThat(PinCopies.checkConvertedRefsResolve(root, List.of(copyFile)))
+				.anySatisfy(p -> assertThat(p).contains("2x3x2-r12-derived.json"));
+	}
+
 	@Test
 	void different_content_is_refused_and_the_copy_stays() throws Exception {
 		NonCubicBilinearAlgorithm alg = strassen();
@@ -159,6 +191,60 @@ class TestPinCopies {
 		assertThat(Files.readString(copyFile)).isEqualTo(before);
 	}
 
+	/**
+	 * Perminov's {@code schemes/known/tensor/*.mpl} (his mirror of FMM-Lille's Maple tensors): 395 copies
+	 * stayed copies after the 2026-12-21 conversion because {@link PinCopies#READABLE} listed JSON only,
+	 * although {@link UpstreamPin#decode} reads Maple. A Maple copy must convert like any other, and its
+	 * stub must replay (Maple decode) to the copy's content hash.
+	 */
+	@Test
+	void a_maple_tensor_copy_is_pinned_and_replays_to_its_hash() throws Exception {
+		String maple = eu.solven.matmul.io.TestUpstreamPinMaple.strassen(eu.solven.matmul.io.TestUpstreamPinMaple.M2_W);
+		NonCubicBilinearAlgorithm alg = eu.solven.matmul.io.MapleTensorParser.parse(maple);
+		String hash = SchemeIO.contentHash(alg);
+		String path = "schemes/known/tensor/2x2x2_tensor.mpl";
+		Path copyFile = writeCopy(alg, path);
+		JsonNode copy = SchemeIO.parseJson(copyFile.toFile());
+		PinCopies.Copy c = PinCopies.classify(copyFile, copy, UpstreamRepositoryRegistry.get()).orElseThrow();
+		assertThat(c.repo()).isEqualTo(PinCopies.PERMINOV);
+		assertThat(PinCopies.preStatus(c)).isNull();
+
+		PinCopies.pinFromBytes(c, copy, path, maple.getBytes(java.nio.charset.StandardCharsets.UTF_8), COMMIT);
+
+		JsonNode stub = SchemeIO.parseJson(copyFile.toFile());
+		assertThat(SchemeIO.isStub(stub)).isTrue();
+		assertThat(UpstreamPinStubs.pinOf(stub).orElseThrow().path()).isEqualTo(path);
+		assertThat(SchemeIO.readHash(stub)).isEqualTo(hash);
+		assertThat(SchemeIO.contentHash(SchemeIO.read(copyFile.toFile()))).isEqualTo(hash);
+	}
+
+	/**
+	 * The 344 copies whose {@code original_source_path} named Perminov's {@code known/tensor/*.mpl} (FMM-Lille
+	 * mirror) are byte-identical to his {@code results/} files (2026-12-25 dry run, e.g. ⟨10,10,10⟩=651 is
+	 * {@code results/ZT/10x10x10_m651_ZT.json}). The provenance keys must then name the resolved file —
+	 * attribution reads them — and keep the stale one in {@code pinned_copy.recorded_path}.
+	 */
+	@Test
+	void a_stale_recorded_path_is_replaced_by_the_resolved_one() throws Exception {
+		NonCubicBilinearAlgorithm alg = strassen();
+		String recorded = "schemes/known/tensor/2x2x2_tensor.mpl";
+		String resolved = "schemes/results/ZT/2x2x2_m7_ZT.json";
+		Path copyFile = writeCopy(alg, recorded);
+		JsonNode copy = SchemeIO.parseJson(copyFile.toFile());
+		PinCopies.Copy c = PinCopies.classify(copyFile, copy, UpstreamRepositoryRegistry.get()).orElseThrow();
+
+		PinCopies.pinFromBytes(c, copy, resolved, upstreamBytes(alg), COMMIT);
+
+		JsonNode stub = SchemeIO.parseJson(copyFile.toFile());
+		assertThat(UpstreamPinStubs.pinOf(stub).orElseThrow().path()).isEqualTo(resolved);
+		assertThat(stub.path("original_source_path").asString()).isEqualTo(resolved);
+		assertThat(stub.path("source_scheme_url").asString()).endsWith("/blob/" + COMMIT + "/" + resolved);
+		assertThat(stub.path("pinned_copy").path("recorded_path").asString()).isEqualTo(recorded);
+		assertThat(eu.solven.matmul.catalog.PerminovKnownAttribution
+				.forPath(stub.path("original_source_path").asString()).orElseThrow().isPerminovOwn()).isTrue();
+		assertThat(SchemeIO.contentHash(SchemeIO.read(copyFile.toFile()))).isEqualTo(SchemeIO.contentHash(alg));
+	}
+
 	@Test
 	void what_is_not_a_convertible_copy() throws Exception {
 		NonCubicBilinearAlgorithm alg = strassen();
@@ -180,7 +266,7 @@ class TestPinCopies {
 		ObjectNode maple = o.deepCopy();
 		maple.put("original_source_path", "schemes/known/tensor/2x2x2_tensor.mpl");
 		assertThat(PinCopies.preStatus(PinCopies.classify(f, maple, reg).orElseThrow()))
-				.isEqualTo(PinCopies.Status.UNREADABLE_FORMAT);
+				.as("a Maple tensor is decoded by UpstreamPin: it is pinned, not kept as a copy").isNull();
 
 		ObjectNode gpl = o.deepCopy();
 		gpl.put("original_source_path", "solutions/222-7-mod0.exp");
@@ -202,8 +288,9 @@ class TestPinCopies {
 		List<String> tree = List.of("schemes/results/Z/2x2x2_m7_aaaa_Z.json", "schemes/results/ZT/2x2x2_m7_bbbb_ZT.json",
 				"schemes/results/Z/2x2x2_m7_cccc_Z.json", "schemes/results/Z/2x2x2_m8_dddd_Z.json",
 				"schemes/results/Z/2x2x3_m7_eeee_Z.json", "schemes/known/tensor/2x2x2_m7.mpl",
-				"other/2x2x2-r7.json");
+				"schemes/known/x/2x2x2_m7.exp", "other/2x2x2-r7.json");
 		assertThat(PinCopies.siblings(c, tree)).containsExactly("schemes/results/Z/2x2x2_m7_cccc_Z.json",
-				"schemes/results/ZT/2x2x2_m7_bbbb_ZT.json", "other/2x2x2-r7.json");
+				"schemes/known/tensor/2x2x2_m7.mpl", "schemes/results/ZT/2x2x2_m7_bbbb_ZT.json",
+				"other/2x2x2-r7.json");
 	}
 }

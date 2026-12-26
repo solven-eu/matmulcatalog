@@ -62,15 +62,17 @@ import tools.jackson.databind.node.ObjectNode;
  * and compared to the copy <b>exactly</b>: same products in the same order, same orientation, i.e.
  * the same {@link SchemeIO#contentHash}. Anything else is refused, never written.</p>
  *
- * <p>The stub is written with {@link SchemeIO#writeStub}, keeps every metadata key of the copy
+ * <p>The stub is written with {@link SchemeIO#writeStub}, keeps every metadata key of the copy (except a stale
+ * {@code original_source_path} / {@code source_scheme_url}, which then name the resolved file; the recorded
+ * one stays in {@code pinned_copy.recorded_path})
  * ({@code discovery}, {@code attribution_for_rank}, {@code fields}, {@code zt}, {@code additions},
  * {@code slp}, {@code buds}, {@code upstream_*}, …) and the SAME {@code hash} (so {@code shape@hash7}
  * refs keep resolving), plus {@code upstream_mirror} and a {@code pinned_copy} record. The bytes seed the
  * local pin cache; the stub is re-read through {@link SchemeIO#read} (pin decode) and must give the
  * copy's hash and fields back before it replaces the copy (same path, same name).</p>
  *
- * <p>Left as copies, and reported: formats {@link UpstreamPin#decode} cannot read ({@code .mpl},
- * {@code .m}, {@code .exp}, npz), copies in the reduced SLP form ({@code u_fresh}: a stub would hide the
+ * <p>Left as copies, and reported: formats {@link UpstreamPin#decode} cannot read ({@code .m},
+ * {@code .exp}, npz), copies in the reduced SLP form ({@code u_fresh}: a stub would hide the
  * stored program from the readers of that form), unregistered repositories. A licence is never a reason
  * to keep a copy: copyleft ({@code jakobmoosbauer/flips}, GPL-3.0) is pinned like the rest.</p>
  *
@@ -80,6 +82,8 @@ import tools.jackson.databind.node.ObjectNode;
  *                          paper datasets he re-hosts), or 'all' (default)
  *   --min-dim=N            only copies whose largest dimension is ≥ N
  *   --limit=N              stop after N copies (in path order)
+ *   --path-prefix=P        only copies whose recorded upstream path starts with P
+ *                          (e.g. schemes/known/tensor/)
  *   --threads=N            parallel decoders (default 4)
  *   --schemes-root=PATH    default src/main/resources/catalog/schemes
  *   --work=PATH            git mirrors, commit record, reports (default target/pin-copies)
@@ -100,8 +104,13 @@ public final class PinCopies {
 	/** Keys {@link SchemeIO#writeStub} owns. */
 	static final Set<String> STUB_KEYS = Set.of("n", "m", "hash", "fields", "scheme_type", "lineage", "lineage_str",
 			"lineage_compact");
-	/** Formats {@link UpstreamPin#decode} reads. */
-	static final List<String> READABLE = List.of(".json", ".json.gz");
+	/**
+	 * Formats {@link UpstreamPin#decode} reads: JSON, and FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]},
+	 * {@link UpstreamPin#isMaple}). Until 2026-12-25 the Maple form was missing here although the decoder
+	 * read it, so the 395 copies of Perminov's {@code schemes/known/tensor/*.mpl} mirror stayed copies
+	 * (reported UNREADABLE_FORMAT) when every other copy was pinned.
+	 */
+	static final List<String> READABLE = List.of(".json", ".json.gz", ".mpl", ".mpl.bz2", ".mpl.gz");
 
 	/** Shape and rank in an upstream file name: {@code 2x10x10-r148}, {@code 9x11x11_m705_Q}, {@code 14x18x19_rank2829}. */
 	static final Pattern NAME_SHAPE = Pattern
@@ -119,7 +128,7 @@ public final class PinCopies {
 		UNRESOLVED,
 		/** The recorded path exists, decodes, and differs; no sibling is identical. */
 		MISMATCHED,
-		/** The upstream format cannot be decoded by {@link UpstreamPin#decode} (.mpl, .m, .exp, npz). */
+		/** The upstream format cannot be decoded by {@link UpstreamPin#decode} (.m, .exp, npz). */
 		UNREADABLE_FORMAT,
 		/** The copy is in the reduced SLP form ({@code u_fresh}): kept. */
 		SLP_FORM,
@@ -623,6 +632,14 @@ public final class PinCopies {
 			if (c.recordedPath() != null && !c.recordedPath().equals(hit.path())) {
 				pc.put("recorded_path", c.recordedPath());
 				pc.put("resolved_path", hit.path());
+				// The recorded path was wrong (the bytes are another upstream file): the provenance keys
+				// name the file the bytes ARE, since readers attribute from them (PerminovKnownAttribution
+				// keys off original_source_path). The 344 copies recorded under Perminov's known/tensor/
+				// (his FMM-Lille mirror) are his results/ files: crediting them "FMM-Lille" came from this.
+				if (copy.has("original_source_path")) stub.put("original_source_path", hit.path());
+				if (copy.has("source_scheme_url")) {
+					stub.put("source_scheme_url", "https://github.com/" + c.repo() + "/blob/" + commit + "/" + hit.path());
+				}
 			}
 			Files.writeString(tmp, MatrixJsonFormatter.format(stub));
 			// The stub must give the copy back: same content hash through the pin decode, same fields.
@@ -649,6 +666,7 @@ public final class PinCopies {
 		String originArg = arg(argv, "--origin", "all");
 		int minDim = Integer.parseInt(arg(argv, "--min-dim", "0"));
 		int limit = Integer.parseInt(arg(argv, "--limit", "0"));
+		String pathPrefix = arg(argv, "--path-prefix", "");
 		int threads = Integer.parseInt(arg(argv, "--threads", "4"));
 		Path root = Path.of(arg(argv, "--schemes-root", "src/main/resources/catalog/schemes"));
 		Path work = Path.of(arg(argv, "--work", "target/pin-copies"));
@@ -677,7 +695,9 @@ public final class PinCopies {
 		});
 		List<Copy> todo = copies.stream()
 				.filter(c -> originArg.equals("all") || c.origin().equals(originArg))
-				.filter(c -> c.maxDim() >= minDim).sorted(Comparator.comparing(c -> c.file().toString()))
+				.filter(c -> c.maxDim() >= minDim)
+				.filter(c -> pathPrefix.isEmpty() || (c.recordedPath() != null && c.recordedPath().startsWith(pathPrefix)))
+				.sorted(Comparator.comparing(c -> c.file().toString()))
 				.collect(Collectors.toList());
 		if (limit > 0 && todo.size() > limit) todo = new ArrayList<>(todo.subList(0, limit));
 		Map<String, Long> byOrigin = copies.stream().collect(Collectors.groupingBy(Copy::origin, TreeMap::new,
@@ -741,6 +761,81 @@ public final class PinCopies {
 			pool.shutdown();
 		}
 		report(root, work, results, execute, originArg);
+		if (execute) {
+			List<Path> converted = results.stream()
+					.filter(r -> r.status() == Status.CONVERTIBLE || r.status() == Status.STALE_PATH_MATCHED)
+					.map(r -> r.copy().file()).sorted().toList();
+			List<String> problems = checkConvertedRefsResolve(root, converted);
+			problems.forEach(p -> log.error("[REF-CHECK] {}", p));
+			if (!problems.isEmpty()) {
+				log.error("{} ref(s) to converted hashes no longer resolve to a source: repair before committing",
+						problems.size());
+				System.exit(1);
+			}
+			log.info("[REF-CHECK] every ref to the {} converted hashes resolves to a source holder", converted.size());
+		}
+	}
+
+	/**
+	 * After converting copies into pin stubs: every hash ref to a converted scheme ({@code shape@hash}, full
+	 * and 7-char) must still resolve, in the provenance sense ({@link eu.solven.matmul.search.LineageReplayer#leafFile}),
+	 * to a SOURCE holder of that content ({@link FieldAwareLookup#isSource}: the pin stub itself, or another
+	 * lineage-free copy) — checked with pins NOT decoded, the mode of the catalog-wide lineage scan, where the
+	 * pin stub stops being an explicit holder. Before 2026-12-26 nothing checked it, and a derived explicit
+	 * re-orientation of a converted copy (⟨4,8,7⟩ {@code derived-39ff712} over ⟨4,7,8⟩ {@code 281318d}) became
+	 * the only explicit holder of the hash its own lineage pins: a provenance self-loop. Returns the problems
+	 * (empty when every ref resolves to a source).
+	 */
+	public static List<String> checkConvertedRefsResolve(Path root, List<Path> converted) {
+		String previous = System.getProperty("matmul.lookup.pins");
+		System.setProperty("matmul.lookup.pins", "off");
+		FieldAwareLookup.invalidateCache();
+		List<String> problems = new ArrayList<>();
+		Map<String, FieldAwareLookup> lookups = new TreeMap<>();
+		Map<String, eu.solven.matmul.search.LineageReplayer> replayers = new TreeMap<>();
+		try {
+			for (Path f : converted) {
+				JsonNode stub;
+				try {
+					stub = SchemeIO.parseJson(f.toFile());
+				} catch (IOException | RuntimeException e) {
+					problems.add(root.relativize(f) + ": unreadable after conversion: " + e);
+					continue;
+				}
+				String hash = SchemeIO.readHash(stub);
+				JsonNode nn = stub.path("n");
+				if (hash == null || !nn.isArray() || nn.size() != 3) {
+					problems.add(root.relativize(f) + ": no stamped hash / shape");
+					continue;
+				}
+				List<String> fields = SchemeIO.fieldTags(stub);
+				String field = fields.contains("Q") || fields.isEmpty() ? "Q" : fields.get(0);
+				FieldAwareLookup lookup = lookups.computeIfAbsent(field, k -> new FieldAwareLookup(k, root));
+				eu.solven.matmul.search.LineageReplayer replayer = replayers.computeIfAbsent(field,
+						k -> eu.solven.matmul.search.LineageReplayer.withDefaultPool(lookup));
+				String shape = nn.get(0).asInt() + "x" + nn.get(1).asInt() + "x" + nn.get(2).asInt();
+				for (String ref : List.of(shape + "@" + hash, shape + "@" + hash.substring(0, 7))) {
+					Optional<Path> target;
+					try {
+						target = replayer.leafFile(ref);
+					} catch (RuntimeException e) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolution throws " + e);
+						continue;
+					}
+					if (target.isEmpty()) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolves to nothing");
+					} else if (!lookup.isSource(target.get())) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolves to the derived file "
+								+ target.get().getFileName() + " instead of a source (the pin stub)");
+					}
+				}
+			}
+		} finally {
+			if (previous == null) System.clearProperty("matmul.lookup.pins");
+			else System.setProperty("matmul.lookup.pins", previous);
+			FieldAwareLookup.invalidateCache();
+		}
+		return problems;
 	}
 
 	static void report(Path root, Path work, List<Result> results, boolean execute, String origin) throws IOException {

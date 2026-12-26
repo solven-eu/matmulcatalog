@@ -209,6 +209,6 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `jakobmoosbauer_symmetric_flips` | Moosbauer-Poole 2025 | paper dataset |
 | `fmm_add_reduction` | FMM add-reduction (werekorren) | FMM-Lille-side dataset |
 | `classic` | per file | literature schemes, attributed per file to their author |
-| `tensor` | FMM-Lille | FMM-Lille dump, pulled by our own FMM channel |
+| `tensor` | Perminov 2023 | Perminov's own results (byte-identical to his results/ tree; the recorded known/tensor path was wrong, #102) |
 | `matmulcatalog` | MatMulCatalog (this repo) | this catalog, re-hosted by Perminov |
 | `lita` | Khoruzhii 2026 | KGP LITA archives, pulled by ImportKhoruzhiiLita (release archives, not a scheme-file repository) |

@@ -1021,6 +1021,13 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 				// turning a copy into a pin never silently drops it from find()/findWithSource (the
 				// sub-block resolver of every search).
 				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
+				if (alg == null && eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) {
+					// A pin stub that does not decode here (pins off, a cache miss in "cached" mode, an
+					// undecodable pin): no matrices - pins off means pins are invisible. Never handed
+					// to the derived-stub replay, which would rebuild it from its Upstream atom anyway
+					// (a download) and, for a root-pool base, re-entered the pool build (2026-12-25).
+					return null;
+				}
 				if (alg == null) {
 					// A derived stub: its matrices are a cache, rebuilt from the lineage on demand up to
 					// the cap (user decision 2026-12-25 — a scheme with a lineage is stored as a stub).
@@ -1128,11 +1135,20 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 		// Inside another replay descent, a failure may be that descent's cycle guard tripping (the
 		// outer stub reaches this one, which reaches the outer one back): not held against this file.
-		boolean nested = eu.solven.matmul.search.LineageReplayer.replayInProgress();
+		// Read while this thread builds the root pool: the stub replayer is built ON that pool, so
+		// asking for it here re-entered the build through every stub read until the stack overflowed
+		// (2026-12-25). Replay with a pool-free replayer instead: the hash check below still accepts
+		// only the exact stamped content, so a base served this way is the one the pooled replayer
+		// would give. A failure there may only mean the lineage names a pool base: not memoised.
+		boolean poolBuild = eu.solven.matmul.recombination.BlockSplitSearch.rootPoolBuildInProgress();
+		boolean nested = poolBuild || eu.solven.matmul.search.LineageReplayer.replayInProgress();
 		long t0 = System.nanoTime();
 		NonCubicBilinearAlgorithm alg;
 		try {
-			alg = stubReplayer().replayFromFile(path.toFile());
+			eu.solven.matmul.search.LineageReplayer replayer = poolBuild
+					? new eu.solven.matmul.search.LineageReplayer(this, Map.of())
+					: stubReplayer();
+			alg = replayer.replayFromFile(path.toFile());
 		} catch (RuntimeException | StackOverflowError e) {
 			STATS.rejected.incrementAndGet();
 			if (nested) {
@@ -1230,6 +1246,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		}
 		Optional<NonCubicBilinearAlgorithm> pin = eu.solven.matmul.io.UpstreamPinStubs.decode(root);
 		if (pin.isPresent()) return pin;
+		// An undecoded pin stub (pins off, cached-mode miss) has no matrices: never a derived stub.
+		if (eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) return Optional.empty();
 		int[] dims = declaredDims(root);
 		if (dims == null || Math.max(dims[0], Math.max(dims[1], dims[2])) > stubReplayCap()) return Optional.empty();
 		List<String> tags = SchemeIO.fieldTags(root);
@@ -1523,7 +1541,21 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	private final java.util.concurrent.ConcurrentHashMap<String, String> hashMemo = new java.util.concurrent.ConcurrentHashMap<>();
 
 	public Optional<WithSource> findByHash(int n, int m, int p, String hash) {
-		Optional<WithSource> explicit = findByHash(n, m, p, hash, false);
+		return findByHash(n, m, p, hash, (Path) null);
+	}
+
+	/**
+	 * {@link #findByHash(int, int, int, String)} never returning {@code exclude}: the file whose lineage
+	 * carries the ref being resolved. A derived explicit file holds the content hash its own lineage
+	 * pins whenever it is a mere re-orientation of its base (an all-ones Recombination, a Transpose), so
+	 * once the source copy of that hash became a pin stub — undecoded with {@code matmul.lookup.pins=off}
+	 * — the file was the only explicit holder and its lineage resolved to itself (2026-12-26, ⟨4,8,7⟩
+	 * {@code derived-39ff712} over the ⟨4,7,8⟩ Perminov pin {@code 281318d}). A ref can never mean the
+	 * file that contains it.
+	 */
+	public Optional<WithSource> findByHash(int n, int m, int p, String hash, Path exclude) {
+		Path ex = exclude == null ? null : exclude.toAbsolutePath().normalize();
+		Optional<WithSource> explicit = findByHash(n, m, p, hash, false, ex);
 		if (explicit.isPresent()) return explicit;
 		// Derived stubs under the cap: a ref pinning a stub's STAMPED hash is left to the caller's stub
 		// branch (LineageReplayer.classifyLeaf → PINNED_STUB, an edge LineageGraph walks); what only
@@ -1531,6 +1563,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// frame), which explicit files matched and a stub must keep matching once the migration has
 		// turned them into stubs. A stamped match anywhere at the shape settles it without a replay.
 		for (Path path : findFiles(n, m, p)) {
+			if (isExcluded(path, ex)) continue;
 			try {
 				String stamped = SchemeIO.readHash(SchemeIO.parseJson(path.toFile()));
 				if (stamped != null && stamped.startsWith(hash)) return Optional.empty();
@@ -1538,12 +1571,17 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 				// unreadable: not this one
 			}
 		}
-		return findByHash(n, m, p, hash, true);
+		return findByHash(n, m, p, hash, true, ex);
 	}
 
-	private Optional<WithSource> findByHash(int n, int m, int p, String hash, boolean stubPass) {
+	private static boolean isExcluded(Path path, Path exclude) {
+		return exclude != null && path.toAbsolutePath().normalize().equals(exclude);
+	}
+
+	private Optional<WithSource> findByHash(int n, int m, int p, String hash, boolean stubPass, Path exclude) {
 		List<WithSource> exactHits = new ArrayList<>(), prefixHits = new ArrayList<>();
 		for (Path path : findFiles(n, m, p)) {
+			if (isExcluded(path, exclude)) continue;
 			NonCubicBilinearAlgorithm alg;
 			if (stubPass) {
 				if (!REPLAYED_PATHS.contains(path) && !isDerivedStubUnderCap(path, hash)) continue;
@@ -1581,17 +1619,37 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// Same-content twins (an import and a derived copy carrying a lineage, both named by this hash):
 		// the replay is the same whichever file is read, but the PROVENANCE is not — the derived twin's
 		// lineage can lead back to the file pinning it (⟨3,3,7⟩ derived-00460b6 ↔ ⟨3,3,6⟩ derived-d246191,
-		// twin of the Smirnov import). Prefer a twin with the same content and no lineage: a source, so
-		// the provenance terminates. Only content-identical twins are considered (else first match wins).
+		// twin of the Smirnov import). Prefer a twin with the same content that is a SOURCE (no lineage,
+		// or a decoded upstream pin stub, whose lineage is the external file), so the provenance
+		// terminates. Only content-identical twins are considered (else first match wins).
 		WithSource first = hits.get(0);
-		if (hits.size() > 1) {
+		if (hits.size() > 1 && !isSource(first.path())) {
 			String firstHash = SchemeIO.contentHash(first.alg());
 			for (WithSource h : hits) {
-				if (!hasLineage(h.path()) && SchemeIO.contentHash(h.alg()).equals(firstHash)) return Optional.of(h);
+				if (isSource(h.path()) && SchemeIO.contentHash(h.alg()).equals(firstHash)) return Optional.of(h);
 			}
 		}
 		return Optional.of(first);
 	}
+
+	/**
+	 * Whether a scheme file is a SOURCE of its content: no lineage (an import, a transcription) or an
+	 * upstream pin stub (its lineage is the external file, not a derivation). A lineage-carrying file
+	 * that is neither is a derivation: as the target of a hash ref it continues the provenance instead of
+	 * ending it.
+	 */
+	public boolean isSource(Path path) {
+		if (!hasLineage(path)) return true;
+		return pinMemo.computeIfAbsent(path, k -> {
+			try {
+				return eu.solven.matmul.io.UpstreamPinStubs.pinOf(SchemeIO.parseJson(k.toFile())).isPresent();
+			} catch (Exception e) {
+				return false;
+			}
+		});
+	}
+
+	private final java.util.concurrent.ConcurrentHashMap<Path, Boolean> pinMemo = new java.util.concurrent.ConcurrentHashMap<>();
 
 	/** Whether a scheme file carries a {@code lineage} (memoised; unreadable counts as having one). */
 	private boolean hasLineage(Path path) {
