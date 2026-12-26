@@ -126,4 +126,16 @@ public class TestWidenProvenFields {
 		ctx.char0FromClaim = true;
 		assertThat(WidenProvenFields.outcome(dir.resolve("s.json"), node, ctx, 0).added()).isEmpty();
 	}
+
+	/** --also-fields-not: one read of the coefficients stamps both directions (½-scaled: +F3, not F2/Z). */
+	@Test
+	public void also_fields_not_stamps_the_refuted_fields(@TempDir Path dir) throws Exception {
+		ObjectNode node = stamped(dir, TestFieldRefutation.scaled(2), List.of("Q", "R", "C"), null);
+		StampFieldsNot.Context ctx = new StampFieldsNot.Context(16, "never", false);
+		ctx.alsoFieldsNot = true;
+		WidenProvenFields.Outcome o = WidenProvenFields.outcome(dir.resolve("s.json"), node, ctx, 0);
+		assertThat(o.added()).containsExactly("F3");
+		assertThat(o.fieldsNot()).containsExactly("F2", "Z");
+		assertThat(o.overclaims()).isEmpty();
+	}
 }

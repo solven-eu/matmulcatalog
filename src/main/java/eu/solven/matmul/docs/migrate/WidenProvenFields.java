@@ -56,6 +56,11 @@ import tools.jackson.databind.node.ObjectNode;
  * dimension 16; the replay and the denominator scan take milliseconds. A stub claiming F2/F3 only is
  * not covered (there F_p validity says nothing about Q) and keeps the residual.</p>
  *
+ * <p>{@code --also-fields-not}: from the same coefficients, also stamp {@code fields_not} with what
+ * they refute ({@link StampFieldsNot}'s rule, {@link FieldRefutation#refute} without re-verifying
+ * claims), so one replay serves both stamps; a scheme with no undetermined field but no
+ * {@code fields_not} key is then processed too. Over-claims are reported, never resolved.</p>
+ *
  * <p>A numerical (raw-double) coefficient blocks everything. A field in {@code fields_not} is never
  * considered (the two lists stay disjoint). {@code ZT} is not a field: the manifest computes it.
  * Complex, commutative and non-bilinear schemes are left alone.</p>
@@ -91,9 +96,18 @@ public final class WidenProvenFields {
 	}
 
 	/** One file's outcome: the fields proven and not yet claimed (empty: no change). */
-	record Outcome(Source source, List<String> added, String reason) {
+	record Outcome(Source source, List<String> added, String reason, List<String> fieldsNot, List<String> overclaims) {
+		Outcome(Source source, List<String> added, String reason) {
+			this(source, added, reason, null, List.of());
+		}
+
 		static Outcome none(Source s) {
 			return new Outcome(s, List.of(), "");
+		}
+
+		/** This outcome plus the {@code fields_not} its coefficients prove (null: leave the key alone). */
+		Outcome withFieldsNot(List<String> target, List<String> over) {
+			return new Outcome(source, added, reason, target, over);
 		}
 	}
 
@@ -187,7 +201,10 @@ public final class WidenProvenFields {
 			return Outcome.none(Source.SKIPPED_KIND);
 		}
 		List<String> candidates = undetermined(node);
-		if (candidates.isEmpty()) return Outcome.none(Source.NOTHING_TO_WIDEN);
+		// --also-fields-not: a scheme still lacking fields_not is worth its coefficients too.
+		if (candidates.isEmpty() && !(ctx.alsoFieldsNot && !node.has("fields_not"))) {
+			return Outcome.none(Source.NOTHING_TO_WIDEN);
+		}
 		int maxDim = maxDim(node);
 		NonCubicBilinearAlgorithm alg;
 		Source src;
@@ -226,7 +243,15 @@ public final class WidenProvenFields {
 		// ⟨28..32⟩). Explicit schemes are cheap to verify and keep the residual.
 		boolean premise = ctx.char0FromClaim && src != Source.EXPLICIT
 				&& FieldRefutation.claimsChar0(SchemeIO.fieldTags(node));
-		return prove(alg, candidates, src, premise);
+		Outcome o = prove(alg, candidates, src, premise);
+		if (!ctx.alsoFieldsNot || o.source() == Source.NONE_NUMERICAL) return o;
+		// The same coefficients, the other direction (StampFieldsNot's rule): what they refute among the
+		// fields claimed after widening. With a char-0 claim and no claim re-verified, FieldRefutation
+		// reads denominators only — one replay serves both stamps.
+		List<String> claimed = new ArrayList<>(SchemeIO.fieldTags(node));
+		for (String f : o.added()) if (!claimed.contains(f)) claimed.add(f);
+		FieldRefutation.Verdict v = FieldRefutation.refute(alg, claimed, false);
+		return o.withFieldsNot(v.fieldsNot(claimed), v.overclaims());
 	}
 
 	/** The canonical file text with {@code added} merged into {@code fields} (canonical order), or null. */
@@ -285,12 +310,16 @@ public final class WidenProvenFields {
 
 		StampFieldsNot.Context ctx = new StampFieldsNot.Context(maxStubDim, "never", a.contains("--download"));
 		ctx.char0FromClaim = a.contains("--char0-from-claim");
+		ctx.alsoFieldsNot = a.contains("--also-fields-not");
 		Map<Source, AtomicInteger> bySource = new ConcurrentHashMap<>();
 		Map<String, AtomicInteger> byAdded = new ConcurrentHashMap<>();
 		List<String> changed = Collections.synchronizedList(new ArrayList<>());
 		List<String> lines = Collections.synchronizedList(new ArrayList<>());
 		List<String> skipped = Collections.synchronizedList(new ArrayList<>());
 		List<String> budgetSkipped = Collections.synchronizedList(new ArrayList<>());
+		List<String> overclaims = Collections.synchronizedList(new ArrayList<>());
+		AtomicInteger fieldsNotStamped = new AtomicInteger();
+		AtomicLong lastLog = new AtomicLong(System.nanoTime());
 		AtomicInteger done = new AtomicInteger();
 		AtomicLong doneWeight = new AtomicLong();
 		long t0 = System.nanoTime();
@@ -304,6 +333,15 @@ public final class WidenProvenFields {
 				bySource.computeIfAbsent(o.source(), k -> new AtomicInteger()).incrementAndGet();
 				if (o.source() == Source.NONE_BUDGET) budgetSkipped.add(t.file().toString());
 				String formatted = withFields(node, o.added());
+				if (!o.overclaims().isEmpty()) overclaims.add(t.file() + "\t" + o.overclaims());
+				if (o.fieldsNot() != null) {
+					ObjectNode base = formatted == null ? node : (ObjectNode) MAPPER.readTree(formatted);
+					String withNot = StampFieldsNot.withFieldsNot(base, o.fieldsNot());
+					if (withNot != null) {
+						formatted = withNot;
+						fieldsNotStamped.incrementAndGet();
+					}
+				}
 				if (formatted == null) return;
 				if (!MatrixJsonFormatter.format(existing).equals(existing)) {
 					skipped.add(t.file() + "\tnot canonical on disk");
@@ -314,7 +352,8 @@ public final class WidenProvenFields {
 				changed.add(t.file().toString());
 				lines.add(t.file() + "\t" + n.path(0).asInt() + "x" + n.path(1).asInt() + "x" + n.path(2).asInt() + "\t"
 						+ node.path("m").asInt() + "\t" + o.source() + "\t" + SchemeIO.fieldTags(node) + "\t"
-						+ SchemeIO.fieldTags(MAPPER.readTree(formatted)) + "\t" + o.added() + "\t" + o.reason());
+						+ SchemeIO.fieldTags(MAPPER.readTree(formatted)) + "\t" + o.added() + "\t" + o.reason()
+						+ (o.fieldsNot() == null ? "" : "\tfields_not=" + o.fieldsNot()));
 				if (execute) {
 					Files.writeString(t.file(), formatted);
 					FieldAwareLookup.onSchemeWritten(t.file().toFile());
@@ -326,7 +365,10 @@ public final class WidenProvenFields {
 			} finally {
 				int d = done.incrementAndGet();
 				long w = doneWeight.addAndGet(t.weight());
-				if (d % 500 == 0 || d == todo.size()) {
+				long now = System.nanoTime();
+				long last = lastLog.get();
+				// Every 500 files, or every minute: the heavy tail runs a few files per minute.
+				if (d % 500 == 0 || d == todo.size() || (now - last > 60_000_000_000L && lastLog.compareAndSet(last, now))) {
 					long ms = (System.nanoTime() - t0) / 1_000_000L;
 					long eta = w == 0 ? -1 : (long) (ms * (double) (totalWeight - w) / w / 1000);
 					log.info("[progress] {}/{} processed ({} widened) {}ms elapsed, ~{}s remaining", d, todo.size(),
@@ -352,13 +394,17 @@ public final class WidenProvenFields {
 		Collections.sort(skipped);
 		skipped.forEach(s -> log.warn("  SKIPPED {}", s));
 		budgetSkipped.forEach(s -> log.info("  BUDGET {}", s));
-		log.info("WidenProvenFields: {} files, {} widened, {} skipped, execute={}", todo.size(), changed.size(),
+		log.info("fields_not stamped/changed on {} files; {} over-claim(s)", fieldsNotStamped.get(), overclaims.size());
+		overclaims.forEach(s -> log.warn("  OVERCLAIM {}", s));
+		log.info("WidenProvenFields: {} files, {} changed, {} skipped, execute={}", todo.size(), changed.size(),
 				skipped.size(), execute);
 		if (report != null) {
 			List<String> out = new ArrayList<>();
 			out.add("# file\tshape\trank\tsource\tfields before\tfields after\tadded\treason");
 			Collections.sort(lines);
 			out.addAll(lines);
+			out.add("# over-claims (claimed fields the coefficients refute; left in fields[])");
+			out.addAll(overclaims);
 			out.add("# skipped");
 			out.addAll(skipped);
 			out.add("# not reached within the budget");

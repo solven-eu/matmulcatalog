@@ -231,6 +231,8 @@ public final class StampFieldsNot {
 		 * characteristic-0 field is taken at that claim, so Z / F_p follow from its denominators alone.
 		 */
 		boolean char0FromClaim;
+		/** {@link WidenProvenFields} only: also stamp fields_not from the same coefficients. */
+		boolean alsoFieldsNot;
 
 		Context(int maxStubDim, String verifyClaims, boolean download) {
 			this.maxStubDim = maxStubDim;
