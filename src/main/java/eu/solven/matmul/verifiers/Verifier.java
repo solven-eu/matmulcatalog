@@ -681,8 +681,8 @@ public class Verifier {
 		int n = alg.n, m = alg.m, pp = alg.p, r = alg.r;
 		int dimU = n * m, dimV = m * pp, dimW = n * pp;
 		int[][] uM = new int[dimU][r], vM = new int[dimV][r], wM = new int[dimW][r];
-		if (!reduceFactorModP(alg.denseU(), uM, p) || !reduceFactorModP(alg.denseV(), vM, p)
-				|| !reduceFactorModP(alg.denseW(), wM, p)) {
+		if (!reduceFactorModP(alg.u(), uM, p) || !reduceFactorModP(alg.v(), vM, p)
+				|| !reduceFactorModP(alg.w(), wM, p)) {
 			return false;  // not representable mod p
 		}
 		java.util.Random rng = new java.util.Random(0xC0DE);
@@ -1109,12 +1109,11 @@ public class Verifier {
 	 * (Aviv Orly's 1,160 pins, 2026-12-16). {@code slabCells} is exposed for the equivalence test.
 	 */
 	static FpReduction residualNonCubicFp(NonCubicBilinearAlgorithm alg, int p, long slabCells) {
-		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
 		int n = alg.n, m = alg.m, pp = alg.p, r = alg.r;
 		int dimU = n * m, dimV = m * pp, dimW = n * pp;
 		int[][] uM = new int[dimU][r], vM = new int[dimV][r], wM = new int[dimW][r];
-		if (!reduceFactorModP(srcU, uM, p) || !reduceFactorModP(srcV, vM, p)
-				|| !reduceFactorModP(srcW, wM, p)) {
+		if (!reduceFactorModP(alg.u(), uM, p) || !reduceFactorModP(alg.v(), vM, p)
+				|| !reduceFactorModP(alg.w(), wM, p)) {
 			return new FpReduction(false, -1);
 		}
 		int[][] uIdx = nonzeroRows(uM, r), vIdx = nonzeroRows(vM, r), wIdx = nonzeroRows(wM, r);
@@ -1169,11 +1168,10 @@ public class Verifier {
 
 	/** The original dense quadruple loop, kept as the reference for the sparse version's test. */
 	static FpReduction residualNonCubicFpDense(NonCubicBilinearAlgorithm alg, int p) {
-		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
 		int dimU = alg.n * alg.m, dimV = alg.m * alg.p, dimW = alg.n * alg.p;
 		int[][] uM = new int[dimU][alg.r], vM = new int[dimV][alg.r], wM = new int[dimW][alg.r];
-		if (!reduceFactorModP(srcU, uM, p) || !reduceFactorModP(srcV, vM, p)
-				|| !reduceFactorModP(srcW, wM, p)) {
+		if (!reduceFactorModP(alg.u(), uM, p) || !reduceFactorModP(alg.v(), vM, p)
+				|| !reduceFactorModP(alg.w(), wM, p)) {
 			return new FpReduction(false, -1);
 		}
 		int wrong = 0;
@@ -1196,6 +1194,53 @@ public class Verifier {
 	/** True iff the scheme reduces mod p (all denominators coprime to p) AND verifies. */
 	public static boolean isExactNonCubicFp(NonCubicBilinearAlgorithm alg, int p) {
 		return residualNonCubicFp(alg, p).exact();
+	}
+
+	/**
+	 * Reduce a factor mod {@code p} into {@code dst[row][product]} from its EXACT coefficients.
+	 *
+	 * @return false iff some entry's reduced denominator is divisible by {@code p}, or is a raw
+	 *         double's binary expansion (a numerical entry: its residue would decide on a rounding)
+	 */
+	private static boolean reduceFactorModP(FactorMatrix f, int[][] dst, int p) {
+		if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s)) {
+			double[][] dense = new double[f.rows()][f.cols()];
+			f.forEachNonZero((row, col, v) -> dense[row][col] = v);
+			return reduceFactorModP(dense, dst, p);
+		}
+		// Read the exact values, never the double view: a 41-digit denominator (MetaFlip's
+		// Q<2,22,29>=899) rounds to a double no continued fraction recovers, which made every such
+		// scheme "not representable" mod p and hid its F2 validity (2026-12-26).
+		if (!s.isBig() && s.isIntegral()) {
+			// Integer fast path: no Rational per entry.
+			for (int k = 0; k < s.cols(); k++) {
+				int[] rows = s.columnRows(k);
+				long[] nums = s.columnNumerators(k);
+				for (int i = 0; i < rows.length; i++) dst[rows[i]][k] = (int) Math.floorMod(nums[i], (long) p);
+			}
+			return true;
+		}
+		java.math.BigInteger bp = java.math.BigInteger.valueOf(p);
+		for (int k = 0; k < s.cols(); k++) {
+			final int col = k;
+			boolean[] ok = { true };
+			s.forEachExactInColumn(k, (row, q) -> {
+				if (!ok[0]) return;
+				int res = residueModP(q, bp);
+				if (res < 0) ok[0] = false;
+				else dst[row][col] = res;
+			});
+			if (!ok[0]) return false;
+		}
+		return true;
+	}
+
+	/** {@code q mod p} for an exact (reduced) rational, or -1 when it does not reduce mod p. */
+	static int residueModP(eu.solven.matmul.Rational q, java.math.BigInteger p) {
+		java.math.BigInteger den = q.den();
+		if (den.mod(p).signum() == 0) return -1;
+		if (den.bitCount() == 1 && den.bitLength() > 40) return -1; // a raw double's binary expansion
+		return q.num().multiply(den.modInverse(p)).mod(p).intValue();
 	}
 
 	/** @return false iff some entry's denominator is divisible by {@code p}. */
