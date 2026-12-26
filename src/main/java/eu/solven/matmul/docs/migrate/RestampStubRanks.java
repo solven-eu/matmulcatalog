@@ -67,6 +67,8 @@ import tools.jackson.databind.node.ObjectNode;
  *   --execute              write (default: dry-run, report only)
  *   --schemes-root=PATH    default src/main/resources/catalog/schemes
  *   --staging=PATH         default target/restamp-staging (wiped at start)
+ *   --files=LIST           only the stubs listed in LIST (one path per line), not every stub under the root;
+ *                          re-pinning still scans the whole root
  * </pre>
  */
 @Slf4j
@@ -109,7 +111,10 @@ public final class RestampStubRanks {
 				.findFirst().orElse("target/restamp-staging"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
-		List<Path> stubs = stubs(root);
+		// --files=<list>: only these files (one path per line, stubs kept), e.g. the loose stubs a freeze reported.
+		Optional<Path> fileList = argv.stream().filter(a -> a.startsWith("--files=")).map(a -> Path.of(a.substring(8)))
+				.findFirst();
+		List<Path> stubs = fileList.isPresent() ? listedStubs(fileList.get()) : stubs(root);
 		log.info("RestampStubRanks: {} stubs under {} (direction={}, {})", stubs.size(), root, all ? "all" : "over",
 				execute ? "EXECUTE" : "dry-run");
 		List<Drift> drifts = drifts(stubs, replayer);
@@ -178,6 +183,18 @@ public final class RestampStubRanks {
 		try (Stream<Path> s = Files.walk(dir)) {
 			for (Path p : s.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) Files.deleteIfExists(p);
 		}
+	}
+
+	/** The stubs among the files listed in {@code list} (one path per line; blank lines and non-stubs skipped). */
+	static List<Path> listedStubs(Path list) throws IOException {
+		List<Path> out = new ArrayList<>();
+		for (String l : Files.readAllLines(list)) {
+			String s = l.strip();
+			if (s.isEmpty()) continue;
+			Path p = Path.of(s);
+			if (Files.isRegularFile(p) && SchemeIO.isStub(SchemeIO.parseJson(p.toFile()))) out.add(p);
+		}
+		return out;
 	}
 
 	static List<Path> stubs(Path root) throws IOException {
