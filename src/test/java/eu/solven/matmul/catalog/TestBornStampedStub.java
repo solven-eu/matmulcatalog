@@ -51,6 +51,18 @@ public class TestBornStampedStub {
 	}
 
 	/**
+	 * Born right: a stub written with {@code fields[]} also carries the {@code fields_not[]} its
+	 * coefficients prove ({@link FieldRefutation}) — a ½-scaled Strassen refutes Z and F2, not F3.
+	 */
+	@Test
+	public void writeStub_stamps_the_refuted_fields(@TempDir File dir) throws Exception {
+		File f = new File(dir, "half-strassen.json");
+		SchemeIO.writeStub(TestFieldRefutation.scaled(2), f, new Lineage.Atom("test-leaf"), List.of("F3", "Q", "R", "C"));
+		var root = SchemeIO.parseJson(f);
+		assertThat(root.get("fields_not").toString()).isEqualTo("[\"F2\",\"Z\"]");
+	}
+
+	/**
 	 * Field-set inference must be the set-INTERSECTION of leaves' CONTENT fields[]
 	 * — never a single-field collapse or a [Z] fallback. The canonical bug:
 	 * ⟨5,32,32⟩'s recombination uses the rational ⟨3,8,8⟩=145 ([F3,Q,R,C]) leaf, so

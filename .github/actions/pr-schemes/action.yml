@@ -1,0 +1,71 @@
+name: Schemes for this run
+description: >-
+  Check out the matmulcatalog_schemes commit this run is tested against, in the
+  src/main/resources/catalog submodule, and list the scheme files it changes in
+  changed-schemes.txt (paths from the repository root).
+
+  A pull request never moves the submodule pointer itself (it has no commit to name yet:
+  the schemes change is a pull request too). Its schemes are, in order:
+    1. the matmulcatalog_schemes branch with the SAME NAME as the pull request's branch,
+       if it exists (the pair of PRs that make one change);
+    2. else the pointer the pull request records, if it differs from its base's
+       (an older PR that still bumps the pointer by hand);
+    3. else matmulcatalog_schemes master (what master will point at once the bot catches up).
+  The changed files are the diff from the merge-base with schemes master, so a branch
+  behind master lists only its own changes. Any other event (push, schedule, dispatch)
+  uses the pointer the commit records, unchanged.
+  The checkout step must run first, with `submodules: true` and `fetch-depth: 0`.
+
+outputs:
+  sha:
+    description: The schemes commit checked out in the submodule.
+    value: ${{ steps.pick.outputs.sha }}
+  source:
+    description: Which rule chose it (for the log).
+    value: ${{ steps.pick.outputs.source }}
+
+runs:
+  using: composite
+  steps:
+    - id: pick
+      shell: bash
+      env:
+        # Branch names come from the pull request: pass them through the environment,
+        # never interpolate them into the script.
+        EVENT: ${{ github.event_name }}
+        HEAD_REF: ${{ github.head_ref }}
+        BASE_REF: ${{ github.base_ref }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        set -euo pipefail
+        sub=src/main/resources/catalog
+        : > changed-schemes.txt
+        if [ "$EVENT" != "pull_request" ]; then
+          sha=$(git rev-parse "HEAD:$sub")
+          source="pointer recorded by the commit"
+        else
+          git -C "$sub" fetch -q --unshallow origin 2>/dev/null || true
+          git -C "$sub" fetch -q origin '+refs/heads/master:refs/remotes/origin/master'
+          base_ptr=$(git rev-parse "origin/$BASE_REF:$sub")
+          head_ptr=$(git rev-parse "$PR_HEAD_SHA:$sub")
+          if [ -n "$HEAD_REF" ] && git -C "$sub" ls-remote --exit-code --heads origin "refs/heads/$HEAD_REF" > /dev/null 2>&1; then
+            git -C "$sub" fetch -q origin "+refs/heads/$HEAD_REF:refs/remotes/origin/pr-schemes"
+            sha=$(git -C "$sub" rev-parse refs/remotes/origin/pr-schemes)
+            source="schemes branch with the same name"
+          elif [ "$head_ptr" != "$base_ptr" ]; then
+            git -C "$sub" fetch -q origin "$head_ptr" 2> /dev/null || true
+            sha=$head_ptr
+            source="pointer recorded by the pull request"
+            echo "::warning::This pull request moves the schemes submodule pointer by hand. Push the schemes change as a same-name branch of matmulcatalog_schemes instead; the advance-schemes-pointer workflow moves master's pointer after the schemes PR merges."
+          else
+            sha=$(git -C "$sub" rev-parse refs/remotes/origin/master)
+            source="schemes master"
+          fi
+          git -C "$sub" checkout -q --detach "$sha"
+          base=$(git -C "$sub" merge-base "$sha" refs/remotes/origin/master)
+          git -C "$sub" diff --name-only --diff-filter=AMR "$base" "$sha" -- 'schemes/**/*.json' \
+            | sed "s#^#$sub/#" > changed-schemes.txt
+        fi
+        echo "Schemes: $source -> ${sha:0:12}; $(wc -l < changed-schemes.txt) changed scheme file(s)"
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "source=$source" >> "$GITHUB_OUTPUT"

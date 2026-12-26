@@ -122,6 +122,14 @@ public final class LineageReplayer {
 							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
 					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
 					.build();
+	/** {@link #STUB_CACHE} for {@link #replayRecordingLegacy} replays. */
+	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> LEGACY_STUB_CACHE =
+			com.google.common.cache.CacheBuilder.newBuilder()
+					.maximumWeight(STUB_CACHE_CELL_BUDGET / 2)
+					.weigher((Path k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
+							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
+					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
+					.build();
 
 	/**
 	 * Per-thread set of stub files currently being replayed on this descent, for
@@ -289,6 +297,68 @@ public final class LineageReplayer {
 			if (r != null && r.source() != null) rec.put(k, r); // null source = naive unit-axis block
 		}
 		recorder.put(sp, rec);
+		return out;
+	}
+
+	/**
+	 * Per-thread recorder of the sub-blocks each {@link Lineage.RecombinationN} resolved during a
+	 * {@link #replayRecordingLegacy} call: node (by identity) → oriented sub-block shape → what it resolved
+	 * to and from which file. {@code null} outside such a call, where leaves are honoured.
+	 */
+	private static final ThreadLocal<IdentityHashMap<Lineage.RecombinationN, RecombUse>> RECOMB_RECORDER =
+			new ThreadLocal<>();
+
+	/** What a {@link Lineage.RecombinationN} replayed the legacy way: each sub-block's resolution, and the result. */
+	public record RecombUse(Map<String, ShapeResolution> blocks, NonCubicBilinearAlgorithm out) {}
+
+	/**
+	 * Replay {@code node} the LEGACY way — every {@link Lineage.RecombinationN} (here and in every stub the
+	 * replay descends into) resolves its sub-blocks to the catalog-best of the day, ignoring its leaves, as
+	 * every replay did before leaves were honoured — and report what each sub-block resolved to, and what
+	 * each legacy {@link Lineage.SerendipitousProduct} used ({@link #replayRecordingInners}). This is the
+	 * state the catalog was stamped under; {@code FreezeLineageLeaves} pins it.
+	 */
+	public NonCubicBilinearAlgorithm replayRecordingLegacy(Lineage.Node node,
+			IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> spOut,
+			IdentityHashMap<Lineage.RecombinationN, RecombUse> recombOut) {
+		IdentityHashMap<Lineage.RecombinationN, RecombUse> prev = RECOMB_RECORDER.get();
+		RECOMB_RECORDER.set(recombOut);
+		try {
+			return replayRecordingInners(node, spOut);
+		} finally {
+			if (prev == null) RECOMB_RECORDER.remove();
+			else RECOMB_RECORDER.set(prev);
+		}
+	}
+
+	/**
+	 * The leaves a {@link Lineage.RecombinationN} must record so that honouring them reproduces exactly what
+	 * {@code used} resolved (from {@link #replayRecordingLegacy}): one exact pin ({@link ExactLeafRef}) per
+	 * sub-block shape, in first-use order, skipping a shape that an earlier pin of the same sorted shape
+	 * already reproduces bit-for-bit through {@code orientAs} (the replay's fallback).
+	 */
+	public List<Lineage.Node> leavesOf(Map<String, ShapeResolution> used) {
+		List<Lineage.Node> out = new java.util.ArrayList<>();
+		Map<String, NonCubicBilinearAlgorithm> firstBySorted = new java.util.HashMap<>();
+		for (Map.Entry<String, ShapeResolution> e : used.entrySet()) {
+			NonCubicBilinearAlgorithm a = e.getValue().alg();
+			String sk = sortedKey(a.n, a.m, a.p);
+			NonCubicBilinearAlgorithm first = firstBySorted.get(sk);
+			if (first != null) {
+				Optional<NonCubicBilinearAlgorithm> o = first.orientAs(a.n, a.m, a.p);
+				if (o.isPresent() && SchemeIO.contentHash(o.get()).equals(SchemeIO.contentHash(a))) continue;
+			} else {
+				firstBySorted.put(sk, a);
+			}
+			if (e.getValue().source() == null) {
+				if (a.n != 1 && a.m != 1 && a.p != 1) {
+					throw new IllegalStateException("RecombinationN sub-block ⟨" + e.getKey() + "⟩ has no source file to pin");
+				}
+				out.add(new Lineage.Atom("naive-" + a.n + "x" + a.m + "x" + a.p));
+			} else {
+				out.add(ExactLeafRef.of(e.getValue().source(), a, this));
+			}
+		}
 		return out;
 	}
 
@@ -545,9 +615,29 @@ public final class LineageReplayer {
 	 * PROVENANCE edge, which a consumer replaying lineages instead of matrices follows.
 	 */
 	public Optional<Path> leafFile(String ref) {
-		LeafResolution leaf = classifyLeaf(ref);
+		return leafFile(ref, null);
+	}
+
+	/**
+	 * {@link #leafFile(String)} for a ref carried by {@code referrer}'s lineage: never {@code referrer}
+	 * itself (a ref cannot mean the file that contains it), and, for a hash ref, the SOURCE holder of
+	 * the content (lineage-free, or an upstream pin stub even when it is not decoded) over a derived
+	 * file that merely holds the same content. The replay reads the same content either way; the
+	 * provenance must end at the source, else a derived re-orientation of a pinned scheme, the only
+	 * explicit holder of its hash once the copy became a pin stub, points at itself (2026-12-26,
+	 * ⟨4,8,7⟩ {@code derived-39ff712}).
+	 */
+	public Optional<Path> leafFile(String ref, Path referrer) {
+		LeafResolution leaf = classifyLeaf(ref, referrer);
 		return switch (leaf.cls()) {
-			case PINNED -> Optional.ofNullable(leaf.pinned().path());
+			case PINNED -> {
+				Path p = leaf.pinned().path();
+				if (p != null && !lookup.isSource(p)) {
+					Optional<Path> pin = pinStubHolding(leaf.shape(), ref.substring(ref.indexOf('@') + 1), referrer);
+					if (pin.isPresent()) yield pin;
+				}
+				yield Optional.ofNullable(p);
+			}
 			case PINNED_STUB -> Optional.of(leaf.stubFile());
 			case SHAPE_BEST, LEGACY_SHAPE_BEST -> {
 				ShapeTarget t = shapeTarget(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2]);
@@ -563,6 +653,41 @@ public final class LineageReplayer {
 	 * single source of truth for what {@link #resolveLeaf} will do with the ref.
 	 */
 	public LeafResolution classifyLeaf(String ref) {
+		return classifyLeaf(ref, null);
+	}
+
+	/**
+	 * The upstream pin stub at ⟨sh⟩ whose stamped hash is {@code hash} (exact first, then prefix), other
+	 * than {@code exclude}: the source of that content, decoded or not.
+	 */
+	private Optional<Path> pinStubHolding(int[] sh, String hash, Path exclude) {
+		Path ex = exclude == null ? null : exclude.toAbsolutePath().normalize();
+		Path prefix = null;
+		for (Path cand : lookup.findFiles(sh[0], sh[1], sh[2])) {
+			if (ex != null && cand.toAbsolutePath().normalize().equals(ex)) continue;
+			try {
+				JsonNode root = SchemeIO.parseJson(cand.toFile());
+				String stamped = SchemeIO.readHash(root);
+				if (stamped == null || !stamped.startsWith(hash)
+						|| eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isEmpty()) {
+					continue;
+				}
+				if (stamped.equals(hash)) return Optional.of(cand);
+				if (prefix == null) prefix = cand;
+			} catch (Exception e) {
+				// unreadable candidate — keep scanning
+			}
+		}
+		return Optional.ofNullable(prefix);
+	}
+
+	/**
+	 * {@link #classifyLeaf(String)} for a ref carried by {@code referrer}'s lineage: a hash ref never
+	 * resolves to {@code referrer} (see {@link FieldAwareLookup#findByHash(int, int, int, String, Path)}).
+	 * {@code null} = no referrer (a replay of a lineage that is in no file).
+	 */
+	public LeafResolution classifyLeaf(String ref, Path referrer) {
+		Path ex = referrer == null ? null : referrer.toAbsolutePath().normalize();
 		// Hash-ref: "{n}x{m}x{p}@{contentHash}" — the EXACT scheme by content hash
 		// (precise; avoids the shape-ref picking a bud-poor sibling of the same
 		// shape/rank/adds). A hash that no longer resolves is DANGLING → the replay
@@ -574,14 +699,17 @@ public final class LineageReplayer {
 			Matcher hm = SHAPE_REF.matcher(shapePart);
 			if (hm.matches()) {
 				int[] sh = { Integer.parseInt(hm.group(2)), Integer.parseInt(hm.group(3)), Integer.parseInt(hm.group(4)) };
-				Optional<FieldAwareLookup.WithSource> byHash = lookup.findByHash(sh[0], sh[1], sh[2], hash);
+				Optional<FieldAwareLookup.WithSource> byHash = lookup.findByHash(sh[0], sh[1], sh[2], hash, ex);
 				if (byHash.isPresent()) {
 					return new LeafResolution(LeafClass.PINNED, sh, null, byHash.get());
 				}
 				// findByHash only hashes materialised candidates — a ref pinned to a
 				// STUB's hash never matched it (audit 2026-06-10 blind spot). Check the
-				// stubs' stamped "hash" field.
+				// stubs' stamped "hash" field. An upstream pin stub first: it is the source.
+				Optional<Path> pinStub = pinStubHolding(sh, hash, ex);
+				if (pinStub.isPresent()) return new LeafResolution(LeafClass.PINNED_STUB, sh, pinStub.get(), null);
 				for (Path cand : lookup.findFiles(sh[0], sh[1], sh[2])) {
+					if (ex != null && cand.toAbsolutePath().normalize().equals(ex)) continue;
 					try {
 						JsonNode candRoot = SchemeIO.parseJson(cand.toFile());
 						String stamped = SchemeIO.readHash(candRoot);
@@ -645,7 +773,7 @@ public final class LineageReplayer {
 		int[] sh = leaf.shape();
 		return switch (leaf.cls()) {
 			case PINNED -> leaf.pinned().alg();
-			case PINNED_STUB -> replayStub(leaf.stubFile());
+			case PINNED_STUB -> cachedStub(leaf.stubFile());
 			// Hash gone → THROW. A pin records exact content; substituting the shape-best
 			// sibling replays DIFFERENT content under the same lineage — the phantom-replay
 			// mechanism behind task #91's ⟨17,22,29⟩ 6129→6138. (Historically this fell
@@ -854,13 +982,28 @@ public final class LineageReplayer {
 	 * ⟨n,mm,p⟩ (the stub's natural shape is some canonical ordering of the axes).
 	 */
 	private NonCubicBilinearAlgorithm resolveStubFile(Path path, int n, int mm, int p) {
-		NonCubicBilinearAlgorithm cached = STUB_CACHE.getIfPresent(path);
-		NonCubicBilinearAlgorithm alg = (cached != null) ? cached : replayStub(path);
-		if (cached == null) STUB_CACHE.put(path, alg);
+		NonCubicBilinearAlgorithm alg = cachedStub(path);
 		if (alg.n == n && alg.m == mm && alg.p == p) return alg;
 		return alg.orientAs(n, mm, p).orElseThrow(() -> new IllegalStateException(
 				"LineageReplayer: cannot orient ⟨" + alg.n + "," + alg.m + "," + alg.p
 				+ "⟩ as ⟨" + n + "," + mm + "," + p + "⟩"));
+	}
+
+	/**
+	 * {@link #replayStub} through the cross-call {@link #STUB_CACHE} (by path) — for a shape-best leaf and for a
+	 * pinned stub alike: the pins written by {@code FreezeLineageLeaves} name stubs above the lookup's replay-cache
+	 * cap, and replaying one per reference (a recombination has one leaf per sub-block) re-built it every time.
+	 */
+	private NonCubicBilinearAlgorithm cachedStub(Path path) {
+		// Legacy-recording replays (RecombinationN leaves ignored) cache apart: the two modes can replay
+		// the same stub to different matrices until its leaves are frozen.
+		com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> cache =
+				RECOMB_RECORDER.get() == null ? STUB_CACHE : LEGACY_STUB_CACHE;
+		NonCubicBilinearAlgorithm cached = cache.getIfPresent(path);
+		if (cached != null) return cached;
+		NonCubicBilinearAlgorithm alg = replayStub(path);
+		cache.put(path, alg);
+		return alg;
 	}
 
 	/**
@@ -941,6 +1084,25 @@ public final class LineageReplayer {
 		catch (RuntimeException e) { return "?"; }
 	}
 
+	/**
+	 * Replay a {@link Lineage.RecombinationN}: the base tiled over the allocation grid, each sub-block
+	 * (one per base product, shape fixed by base + allocations) filled by a scheme.
+	 *
+	 * <p><b>Which scheme fills a sub-block — the rule.</b> The node's {@code leaves} are honoured when they
+	 * <em>describe the blocks</em>: every leaf replays, and every non-empty sub-block shape is covered by a
+	 * leaf of the same exact shape or, failing that, of the same sorted shape (re-oriented with
+	 * {@code orientAs}, first such leaf in document order — the producer records one leaf per sorted shape,
+	 * {@code RecursiveMaterialiser.RecursiveLookup}). Then the replay is a function of the lineage alone:
+	 * a better scheme landing at a sub-block shape does not change it. Otherwise (no leaves, a sub-block
+	 * shape no leaf covers, a leaf that no longer replays) the node is <em>legacy</em> and every sub-block
+	 * resolves to the catalog-best of the day ({@link #resolveShape}) — the behaviour before leaves were
+	 * honoured, and the drift {@code FreezeLineageLeaves} freezes by rewriting the leaves to exact pins of
+	 * what this resolution uses. A leaf holding a dangling pin throws (never a silent shape-best
+	 * substitution, as for any pin).</p>
+	 *
+	 * <p>Inside {@link #replayRecordingLegacy} every node replays the legacy way and records what each
+	 * sub-block resolved to — the state the catalog was stamped under, which the freeze pins.</p>
+	 */
 	private NonCubicBilinearAlgorithm applyRecomb(Lineage.RecombinationN r,
 			IdentityHashMap<Lineage.Node, NonCubicBilinearAlgorithm> memo) {
 		NonCubicBilinearAlgorithm base = replayInternal(r.base(), memo);
@@ -958,12 +1120,102 @@ public final class LineageReplayer {
 				base = oriented.get();
 			}
 		}
-		Recombination.AlgorithmLookup recombLookup = (n, mm, p) -> {
-			try { return Optional.of(resolveShape(n, mm, p)); }
-			catch (Exception e) { return Optional.empty(); }
+		IdentityHashMap<Lineage.RecombinationN, RecombUse> recorder = RECOMB_RECORDER.get();
+		if (recorder == null) {
+			Optional<Recombination.AlgorithmLookup> fromLeaves = leafLookup(r, base, memo);
+			if (fromLeaves.isPresent()) {
+				return Recombination.constructWithAllocation(base, fromLeaves.get(), r.allocA(), r.allocB(),
+						r.allocC());
+			}
+			Recombination.AlgorithmLookup recombLookup = (n, mm, p) -> {
+				try { return Optional.of(resolveShape(n, mm, p)); }
+				catch (Exception e) { return Optional.empty(); }
+			};
+			return Recombination.constructWithAllocation(base, recombLookup,
+					r.allocA(), r.allocB(), r.allocC());
+		}
+		Map<String, ShapeResolution> used = new java.util.LinkedHashMap<>();
+		Recombination.AlgorithmLookup recording = (n, mm, p) -> {
+			try {
+				ShapeResolution s = resolveShapeWithSource(n, mm, p);
+				used.putIfAbsent(n + "x" + mm + "x" + p, s);
+				return Optional.of(s.alg());
+			} catch (Exception e) {
+				if (n == 1 || mm == 1 || p == 1) {
+					// What constructWithAllocation builds for an unresolved width-1 block; recorded with no
+					// source, so leavesOf names it as a naive leaf.
+					ShapeResolution s = new ShapeResolution(naiveScheme(n, mm, p), null);
+					used.putIfAbsent(n + "x" + mm + "x" + p, s);
+					return Optional.of(s.alg());
+				}
+				return Optional.empty();
+			}
 		};
-		return Recombination.constructWithAllocation(base, recombLookup,
-				r.allocA(), r.allocB(), r.allocC());
+		NonCubicBilinearAlgorithm out = Recombination.constructWithAllocation(base, recording, r.allocA(),
+				r.allocB(), r.allocC());
+		recorder.put(r, new RecombUse(used, out));
+		return out;
+	}
+
+	/**
+	 * The sub-block resolver of a node whose leaves describe its blocks (see {@link #applyRecomb}), or empty
+	 * for a legacy node.
+	 */
+	private Optional<Recombination.AlgorithmLookup> leafLookup(Lineage.RecombinationN r, NonCubicBilinearAlgorithm base,
+			IdentityHashMap<Lineage.Node, NonCubicBilinearAlgorithm> memo) {
+		if (r.leaves() == null || r.leaves().isEmpty()) return Optional.empty();
+		List<NonCubicBilinearAlgorithm> algs = new java.util.ArrayList<>();
+		for (Lineage.Node lf : r.leaves()) {
+			if (hasDanglingPin(lf)) {
+				replayInternal(lf, memo); // throws the dangling-pin error
+			}
+			try {
+				algs.add(replayInternal(lf, memo));
+			} catch (RuntimeException | StackOverflowError e) {
+				log.debug("RecombinationN leaf {} does not replay ({}): legacy shape resolution", lf, e.toString());
+				return Optional.empty();
+			}
+		}
+		Map<String, NonCubicBilinearAlgorithm> exact = new java.util.HashMap<>();
+		Map<String, NonCubicBilinearAlgorithm> sorted = new java.util.HashMap<>();
+		for (NonCubicBilinearAlgorithm a : algs) {
+			exact.putIfAbsent(a.n + "x" + a.m + "x" + a.p, a);
+			sorted.putIfAbsent(sortedKey(a.n, a.m, a.p), a);
+		}
+		Map<String, NonCubicBilinearAlgorithm> resolved = new java.util.HashMap<>();
+		int[][] sizes = Recombination.recombineWithAllocation(base, (a, b, c) -> 0, r.allocA(), r.allocB(),
+				r.allocC()).smallMatrixSizes;
+		for (int[] sz : sizes) {
+			if (sz[0] == 0 || sz[1] == 0 || sz[2] == 0) continue;
+			String key = sz[0] + "x" + sz[1] + "x" + sz[2];
+			if (resolved.containsKey(key)) continue;
+			NonCubicBilinearAlgorithm a = exact.get(key);
+			if (a == null) {
+				NonCubicBilinearAlgorithm s = sorted.get(sortedKey(sz[0], sz[1], sz[2]));
+				a = s == null ? null : s.orientAs(sz[0], sz[1], sz[2]).orElse(null);
+			}
+			if (a == null) {
+				log.debug("RecombinationN leaves do not cover sub-block ⟨{}⟩: legacy shape resolution", key);
+				return Optional.empty();
+			}
+			resolved.put(key, a);
+		}
+		return Optional.of((n, mm, p) -> Optional.ofNullable(resolved.get(n + "x" + mm + "x" + p)));
+	}
+
+	private static String sortedKey(int n, int mm, int p) {
+		int[] s = { n, mm, p };
+		java.util.Arrays.sort(s);
+		return s[0] + "x" + s[1] + "x" + s[2];
+	}
+
+	/** Does any Atom under {@code node} hold a pin that no longer resolves? */
+	private boolean hasDanglingPin(Lineage.Node node) {
+		if (node instanceof Lineage.Atom at) return classifyLeaf(at.ref()).cls() == LeafClass.DANGLING_PIN;
+		for (Lineage.Node c : Lineage.childrenOf(node)) {
+			if (hasDanglingPin(c)) return true;
+		}
+		return false;
 	}
 
 	private NonCubicBilinearAlgorithm applyTranspose(Lineage.Transpose t,

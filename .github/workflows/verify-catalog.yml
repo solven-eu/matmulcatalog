@@ -62,9 +62,11 @@ jobs:
       # new one per run (immutable cache entries); the replay then fetches only new pins.
       # One cache namespace for every job, keyed by the schemes commit: same catalog -> exact hit and
       # no re-save; a moved pointer restores the newest entry and fetches only the new pins.
+      # A pull request is tested against its same-name schemes branch (or schemes master); every
+      # other run against the pointer it records. Also writes changed-schemes.txt.
       - name: Schemes commit (pin cache key)
         id: pins
-        run: echo "sha=$(git rev-parse HEAD:src/main/resources/catalog)" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/pr-schemes
 
       - name: Cache pinned upstream schemes
         id: pin-cache
@@ -127,24 +129,15 @@ jobs:
             -Xmx3g
             -XX:+HeapDumpOnOutOfMemoryError
             -XX:HeapDumpPath=target/oom-dumps/
-        # A pull request verifies the scheme files it adds or modifies (the schemes are a submodule:
-        # diff the commit the base records against the one the PR records). The engine code a PR may
+        # A pull request verifies the scheme files it adds or modifies: those of its same-name
+        # schemes branch, diffed from the merge-base with schemes master (pr-schemes step). The engine code a PR may
         # change is covered by the test jobs; the push to master and the daily run still verify the
         # whole catalog (~37 min), so a code change that breaks old schemes is caught on merge.
         run: |
           mkdir -p target/oom-dumps
           args=""
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sub=src/main/resources/catalog
-            old=$(git rev-parse "origin/${{ github.base_ref }}:$sub" 2>/dev/null || true)
-            new=$(git rev-parse "HEAD:$sub")
-            : > changed-schemes.txt
-            if [ -n "$old" ] && [ "$old" != "$new" ]; then
-              git -C "$sub" fetch -q origin "$old" 2>/dev/null || git -C "$sub" fetch -q --unshallow origin || true
-              git -C "$sub" diff --name-only --diff-filter=AMR "$old" "$new" -- 'schemes/**/*.json' \
-                | sed "s#^#$sub/#" > changed-schemes.txt
-            fi
-            echo "$(wc -l < changed-schemes.txt) changed scheme file(s)"
+            # changed-schemes.txt: written by the pr-schemes step (the schemes this PR changes).
             args="-Dexec.args=@changed-schemes.txt"
           fi
           mvn -B -ntp -q exec:java \

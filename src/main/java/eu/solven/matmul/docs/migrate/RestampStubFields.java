@@ -133,7 +133,7 @@ public final class RestampStubFields {
 				log.info("{}: fields {} → {}{}", f.getFileName(), cur, fields,
 						apply ? " (APPLIED)" : " (dry-run)");
 				if (apply) {
-					writeFieldsInPlace(f, fields);
+					writeFieldsInPlace(f, fields, alg);
 				}
 			} catch (RuntimeException e) {
 				log.warn("{}: replay failed ({}) — NOT restamping", f.getFileName(), e.getMessage());
@@ -147,9 +147,10 @@ public final class RestampStubFields {
 	/**
 	 * Rewrites {@code fields[]} where it stands (an update that removed and re-added the key moved
 	 * it to the end of the object, a reorder-only diff), and {@code fields_not[]}, when present, as
-	 * its complement over {@code F2, F3, Z}.
+	 * what the replayed coefficients refute ({@link eu.solven.matmul.catalog.FieldRefutation}).
 	 */
-	static void writeFieldsInPlace(Path f, List<String> fields) throws java.io.IOException {
+	static void writeFieldsInPlace(Path f, List<String> fields, NonCubicBilinearAlgorithm alg)
+			throws java.io.IOException {
 		String existing = Files.readString(f);
 		tools.jackson.databind.node.ObjectNode root = (tools.jackson.databind.node.ObjectNode) SchemeIO.parseJson(f.toFile());
 		tools.jackson.databind.node.ArrayNode arr = root.arrayNode();
@@ -157,9 +158,7 @@ public final class RestampStubFields {
 		root.set("fields", arr);
 		if (root.has("fields_not")) {
 			tools.jackson.databind.node.ArrayNode not = root.arrayNode();
-			for (String t : ORDER.subList(0, 3)) {
-				if (!fields.contains(t)) not.add(t);
-			}
+			eu.solven.matmul.catalog.FieldRefutation.refute(alg, fields, false).fieldsNot(fields).forEach(not::add);
 			root.set("fields_not", not);
 		}
 		SchemeIO.updateFields(f.toFile(), root, existing, Map.of(), List.of(), true);

@@ -247,7 +247,7 @@ public class DraftFirstPublicationMap {
 	static void catalogClaims(Map<String, List<Claim>> claims, Map<String, Integer> best,
 			Map<String, Boolean> bestDerived, Map<String, LocalDate> firstAdd, Map<String, LocalDate> derivedLabelFirst,
 			LocalDate root) throws IOException {
-		for (JsonNode s : MAPPER.readTree(new File("docs/catalog.json")).path("schemes")) {
+		for (JsonNode s : eu.solven.matmul.catalog.CatalogManifest.readSchemes()) {
 			List<String> fields = new ArrayList<>();
 			s.path("fields").forEach(x -> fields.add(x.asString()));
 			if (!fields.contains("Q")) continue;

@@ -37,6 +37,7 @@ import tools.jackson.databind.JsonNode;
  * <p>Rewrites a file only when {@code fields[]} actually changes (minimal diff).</p>
  *
  * <pre>mvn -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.NarrowFields -Dexec.args="--apply"</pre>
+ * <pre>… -Dexec.args="--verify-listed=files.txt [--exact] [--apply]"   (stubs replayed, any dimension)</pre>
  */
 @Slf4j
 public final class NarrowFields {
@@ -49,6 +50,12 @@ public final class NarrowFields {
 
 	public static void main(String[] args) throws Exception {
 		boolean apply = List.of(args).contains("--apply");
+		java.util.Optional<String> listed = List.of(args).stream().filter(a -> a.startsWith("--verify-listed=")).findFirst();
+		if (listed.isPresent()) {
+			verifyListed(Path.of(listed.get().substring("--verify-listed=".length())), apply,
+					List.of(args).contains("--exact"));
+			return;
+		}
 		List<Path> files;
 		try (Stream<Path> walk = Files.walk(SCHEMES_ROOT)) {
 			files = walk.filter(p -> p.toString().endsWith(".json")).toList();
@@ -73,7 +80,7 @@ public final class NarrowFields {
 					if (expanded.isEmpty()) { errors.incrementAndGet(); return; }
 					mechanical.incrementAndGet();
 					if (!sameSet(cur, expanded)) {
-						if (apply) rewriteFields(file, expanded);
+						if (apply) rewriteFields(file, expanded, null);
 						changed.incrementAndGet();
 					}
 					return;
@@ -92,7 +99,11 @@ public final class NarrowFields {
 				if (fields.isEmpty()) { errors.incrementAndGet(); return; }
 
 				if (!sameSet(cur, fields) && apply) {
-					rewriteFields(file, fields);
+					// Verified from the coefficients: fields_not is what they refute. Mechanically
+					// expanded (no verification): an existing fields_not only loses what fields now holds.
+					rewriteFields(file, fields, maxDim <= MAX_VERIFY_DIM
+							? eu.solven.matmul.catalog.FieldRefutation.refute(alg, fields, false).fieldsNot(fields)
+							: null);
 					changed.incrementAndGet();
 				} else if (!sameSet(cur, fields)) {
 					changed.incrementAndGet();
@@ -106,8 +117,51 @@ public final class NarrowFields {
 				changed.get(), verified.get(), mechanical.get(), errors.get(), apply);
 	}
 
+	/**
+	 * {@code --verify-listed=PATH}: for each file listed (one path per line; stubs are replayed), narrow
+	 * {@code fields[]} to what the replayed coefficients can carry ({@link SchemeIO#narrowFieldsToCoefficients}:
+	 * no Z over a non-integer, no F₂ over an even denominator, no F₃ over a denominator divisible by 3). For a
+	 * Q-exact scheme that is exact: the identity reduces mod p as soon as every coefficient is p-integral. It
+	 * never widens. With {@code --exact}, set {@code fields[]} to {@link #verifyFields} instead (widens too;
+	 * exact verification, slow and memory-hungry above dimension ~20). For stubs whose claim was carried over
+	 * from an older replay (RestampStubRanks before 2026-12-25 kept an F₂ claim over even denominators:
+	 * ⟨3,22,24⟩ 1158).
+	 */
+	static void verifyListed(Path list, boolean apply, boolean exact) throws Exception {
+		eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.search.LineageReplayer
+				.withDefaultPool(new eu.solven.matmul.catalog.FieldAwareLookup("Q"));
+		List<Path> files = Files.readAllLines(list).stream().map(String::trim).filter(l -> !l.isEmpty()).map(Path::of)
+				.toList();
+		AtomicInteger changed = new AtomicInteger(), done = new AtomicInteger();
+		long t0 = System.currentTimeMillis();
+		files.parallelStream().forEach(f -> {
+			try {
+				JsonNode root = SchemeIO.parseJson(f.toFile());
+				List<String> cur = SchemeIO.fieldTags(root);
+				NonCubicBilinearAlgorithm rep = replayer.replayFromFile(f.toFile());
+				List<String> verified = exact ? verifyFields(rep) : SchemeIO.narrowFieldsToCoefficients(rep, cur);
+				if (verified.isEmpty()) {
+					log.warn("{}: valid over no field — left as is", f.getFileName());
+				} else if (!sameSet(cur, verified)) {
+					changed.incrementAndGet();
+					log.info("{}: fields {} → {}{}", f.getFileName(), cur, verified, apply ? "" : " (dry run)");
+					// Exact: fields_not is what the replayed coefficients refute; otherwise an existing
+					// fields_not only loses what fields now holds (same rule as the expansion above).
+					if (apply) rewriteFields(f, verified, exact
+							? eu.solven.matmul.catalog.FieldRefutation.refute(rep, verified, false).fieldsNot(verified)
+							: null);
+				}
+			} catch (Exception e) {
+				log.warn("{}: {}", f.getFileName(), e.toString());
+			}
+			log.info("[progress] {}/{} verified, {} to rewrite, {} ms", done.incrementAndGet(), files.size(), changed.get(),
+					System.currentTimeMillis() - t0);
+		});
+		log.info("NarrowFields --verify-listed: {} of {} file(s) {}", changed, files.size(), apply ? "rewritten" : "to rewrite");
+	}
+
 	/** Exact field set via the cheap Z/Q-base + mechanical-containment rule. */
-	static List<String> verifyFields(NonCubicBilinearAlgorithm alg) {
+	public static List<String> verifyFields(NonCubicBilinearAlgorithm alg) {
 		if (allIntegers(alg)) {
 			if (Verifier.isExactNonCubic(alg)) {
 				// Integer-exact ⇒ valid over every field (reduces mod any prime).
@@ -170,18 +224,30 @@ public final class NarrowFields {
 	private static final Pattern FIELDS = Pattern.compile("\"fields\"\\s*:\\s*\\[[^\\]]*\\]");
 	private static final Pattern FIELDS_NOT = Pattern.compile("\"fields_not\"\\s*:\\s*\\[[^\\]]*\\]");
 
-	/** Textual patch of fields[] / fields_not[] — minimal diff, preserves formatting. */
-	private static void rewriteFields(Path file, List<String> fields) throws java.io.IOException {
+	/**
+	 * Textual patch of fields[] / fields_not[] — minimal diff, preserves formatting. {@code not} is
+	 * the proven {@code fields_not} ({@link eu.solven.matmul.catalog.FieldRefutation}); null keeps
+	 * the existing one minus what {@code fields} now claims (never the complement of fields: a field
+	 * left unverified is "not established", not refuted).
+	 */
+	private static void rewriteFields(Path file, List<String> fields, List<String> not) throws java.io.IOException {
 		String s = Files.readString(file);
 		String fieldsArr = "\"fields\": [" + quoteJoin(fields) + "]";
-		java.util.List<String> not = new java.util.ArrayList<>();
-		for (String f : ALL) if (!fields.contains(f)) not.add(f);
-		String notArr = "\"fields_not\": [" + quoteJoin(not) + "]";
 
 		Matcher mf = FIELDS.matcher(s);
 		if (mf.find()) s = s.substring(0, mf.start()) + fieldsArr + s.substring(mf.end());
 		Matcher mn = FIELDS_NOT.matcher(s);
-		if (mn.find()) s = s.substring(0, mn.start()) + notArr + s.substring(mn.end());
+		if (mn.find()) {
+			java.util.List<String> next = not;
+			if (next == null) {
+				next = new java.util.ArrayList<>();
+				for (String t : mn.group().replaceAll("^[^\\[]*\\[|\\]$", "").split(",")) {
+					String tag = t.trim().replace("\"", "");
+					if (!tag.isEmpty() && !fields.contains(tag)) next.add(tag);
+				}
+			}
+			s = s.substring(0, mn.start()) + "\"fields_not\": [" + quoteJoin(next) + "]" + s.substring(mn.end());
+		}
 		// Route through the single shared formatter so the on-disk file stays
 		// canonical (and is validated as JSON before being written).
 		Files.writeString(file, eu.solven.matmul.catalog.MatrixJsonFormatter.format(s));

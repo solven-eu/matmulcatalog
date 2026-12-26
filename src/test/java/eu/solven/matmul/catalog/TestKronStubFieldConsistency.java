@@ -51,7 +51,7 @@ public class TestKronStubFieldConsistency {
 
 	@Test
 	public void kron_schemes_do_not_overclaim_a_field_their_rank_cannot_support() throws IOException {
-		JsonNode root = new JsonMapper().readTree(Path.of("docs/catalog.json").toFile());
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		JsonNode schemes = root.get("schemes");
 
 		// bestRank[field][sortedShapeKey] = lowest catalog rank valid over that field.

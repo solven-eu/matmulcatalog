@@ -1,0 +1,83 @@
+name: Advance the schemes submodule
+
+# The only writer of master's submodule pointer (src/main/resources/catalog).
+#
+# A change to the schemes is a pair of pull requests with the SAME branch name, one in
+# solven-eu/matmulcatalog_schemes and one here (if code changes too). The code pull request
+# never moves the pointer (that was the source of a conflict between every two open PRs):
+# its CI checks out the same-name schemes branch instead (.github/actions/pr-schemes).
+# Merge the schemes PR first; this workflow then commits the new schemes master to master here,
+# which fires the push-to-master workflows (tests, catalog verification, manifest regeneration).
+#
+# Triggers:
+#   * repository_dispatch `schemes-master-updated`, sent by matmulcatalog_schemes on every push
+#     to its master (its notify-main.yml; needs the MIRROR_TOKEN secret there);
+#   * hourly, in case a dispatch was missed;
+#   * manual.
+on:
+  repository_dispatch:
+    types: [schemes-master-updated]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: advance-schemes-pointer
+  cancel-in-progress: false
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A push made with GITHUB_TOKEN fires no workflow; MIRROR_TOKEN (fine-grained, solven-eu,
+      # Contents read/write) does, so the new pointer is tested and the manifest regenerated at once.
+      # Without it the push still lands and the daily runs catch up.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.MIRROR_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Advance the pointer to schemes master
+        env:
+          SCHEMES_URL: https://github.com/solven-eu/matmulcatalog_schemes.git
+        run: |
+          set -euo pipefail
+          sub=src/main/resources/catalog
+          for attempt in 1 2 3; do
+            git fetch -q --depth=1 origin master
+            git reset -q --hard origin/master
+            current=$(git rev-parse "HEAD:$sub")
+            target=$(git ls-remote "$SCHEMES_URL" refs/heads/master | cut -f1)
+            if [ -z "$target" ]; then echo "::error::cannot read schemes master"; exit 1; fi
+            if [ "$current" = "$target" ]; then
+              echo "Pointer already at schemes master ${target:0:12}"; exit 0
+            fi
+            # Never move backwards or sideways: the new commit must contain the current one
+            # (a force-push on schemes master needs a human).
+            rm -rf /tmp/schemes.git
+            git clone -q --bare --filter=blob:none "$SCHEMES_URL" /tmp/schemes.git
+            if ! git -C /tmp/schemes.git merge-base --is-ancestor "$current" "$target"; then
+              echo "::error::schemes master ${target:0:12} does not contain the current pointer ${current:0:12}; refusing to move it"
+              exit 1
+            fi
+            {
+              echo "Advance catalog submodule to matmulcatalog_schemes master ${target:0:12}"
+              echo
+              git -C /tmp/schemes.git log --first-parent --format='- %s' "$current..$target" | head -40
+            } > /tmp/msg.txt
+            git update-index --cacheinfo "160000,$target,$sub"
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -q -F /tmp/msg.txt
+            if git push -q origin HEAD:master; then
+              echo "Advanced ${current:0:12} -> ${target:0:12}"; exit 0
+            fi
+            echo "Push raced with another commit (attempt $attempt); retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::could not push the pointer after 3 attempts"; exit 1

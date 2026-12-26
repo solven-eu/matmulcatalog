@@ -117,6 +117,13 @@ public final class Lineage {
 	 */
 	public record SumInner(Node left, Node right) implements Node {}
 
+	/**
+	 * Recombination: {@code base} tiled over the allocation grid, each base product filling one sub-block
+	 * (shape fixed by base + allocations). {@code leaves} name the schemes that fill the blocks — one per
+	 * oriented sub-block shape (older producers: one per sorted shape, re-oriented at replay). The replay
+	 * honours them only when they cover every block; otherwise (legacy node) each block resolves to the
+	 * catalog-best of the day. The exact rule: {@code LineageReplayer.applyRecomb}.
+	 */
 	public record RecombinationN(Node base, int[] allocA, int[] allocB,
 			int[] allocC, List<Node> leaves) implements Node {}
 
