@@ -7,6 +7,51 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-25 — MetaFlip's 38 GF(2) certificates pinned (issue #70; follow-ups OPEN)
+
+- **Claim:** 38 F₂ ranks from `tungsten-lang/metaflip-gf2` `index.tsv` (pinned at 4c7404c, `class=F2`,
+  exact identity mod 2 each); 37 below every F₂ rank known from another source (17 formats had none),
+  F₂⟨3,21,21⟩=972 above our ℤ 969. Each `fields_not: [F3, Z, Q, R, C]`. Audit in each stub's `discovery_note`.
+- **Repro:** `ImportUpstreamSchemeRepos --repo=metaflip --pin-large` (about 1 min; ⟨23,31,32⟩:11988 gates in 6 s).
+- **RESOLVED (#111) — under-claimed ℚ pins:** MetaFlip's ℚ⟨2,22,29⟩=899 (`8dc0506`) and ℚ⟨3,28,31⟩=1826 (`0158d53`) carry
+  `fields: [Q, R, C]`, yet every denominator is odd and their image mod 2 is, term by term, the F₂ certificate
+  at the same rank: they are F₂-valid (F₃ not checked). Likely cause: the modular residual reads the
+  coefficients as doubles (`Verifier.residualNonCubicFp` → `denseU()`), which a 41-digit integer defeats.
+  Confirmed and fixed in #111 (exact denominators in the F_p gates); both pins now claim F₂.
+- **Open 2 — F₂ neighbours:** `PinNeighbours` now skips `class=F2` pins (an F₂ rank is no ℚ bound); projecting
+  them onto their F₂ neighbours (and the F₂ closure in general) is not wired.
+- **RESOLVED (#111) — `upstream_seen` stringified:** 4611 pin stubs carry `"upstream_seen": "{no_later_than=…}"` (a
+  string; `SchemeIO.putValue` stringified maps until this branch). `StampReproductions` reads
+  `upstream_seen.no_later_than` and finds nothing on them. Repaired by `FixUpstreamSeenStrings` (#111): 4 611 fixed.
+
+---
+
+## 2026-12-25 — lineage drift: explicit files' lineages and rank-drifted stubs (PARTLY DIGESTED; follow-ups OPEN)
+
+- **Claim:** (1) of 1 274 explicit files with a lineage, 251 no longer replay to their own matrices
+  (147 same rank, 102 better, 2 worse; 6 more do not replay). One better replay is a record:
+  **F₃⟨13,13,16⟩ 1704 → 1703** (Q best stays 1693, Orly 2026, not F₃-valid). (2) 75 stubs replay off
+  their recorded `m` (74 below, 1 above), not the 13 the #100 freeze reported. Restamping the 54 whose
+  lower rank does not depend on the replayer gives **22 Q records** (largest ⟨23,23,26⟩ 7108 → 7050,
+  ⟨23,29,30⟩ 10707 → 10661, ⟨22,28,29⟩ 9637 → 9593). All bounds. (An apparent F₂⟨3,22,24⟩ 1158 was a
+  carried-over F₂ claim the replay does not hold; fields of all restamped stubs re-verified exactly.)
+- **Cause:** moving parts still in the lineages: legacy filename stems that resolve to the catalog-best
+  (moved by the Orly 2026 ⟨2,m,n⟩ import), `Recombination` sub-blocks resolved to the best of the day
+  (leaves ignored), unpinned `SerendipitousProduct`s.
+- **Repro:** `ReplayExplicitLineages --out=target/explicit-replay.tsv` (40 s);
+  `MaterialiseExplicitLineageRecords --execute <13x13x16-r1709-derived-c95de64.json>`;
+  `RestampStubRanks --direction=all` (dry, 55 min) then `--direction=loose --files=<54> --execute`.
+- **Side finding (fixed):** `RestampStubRanks`, `RepinDanglingLineageRefs` and `GenerateHk2npConstructed`
+  called `passesRandomMatmulSpotCheck(alg, 2_000, 42L)`: the third argument is ε, not a seed, so the
+  check accepted wrong schemes and took hours on ⟨20..32⟩ stubs. Guard: `TestSpotCheckScale`.
+- **Open:** the 22 Q records and 49 restamped stubs are today's *legacy* Recombination resolution: they
+  hold only if freeze-recombination-leaves pins that resolution before honouring leaves (under its WIP
+  replay they build up to +414 above). 21 drifted stubs (incl. `26x28x32-r12219`, which leaf-honouring
+  restores to 12219) were deliberately not restamped. 251 explicit files keep lineages that do not
+  describe their matrices. Details: `research/EXPLICIT_LINEAGE_DRIFT_2026-12-25.md`.
+
+---
+
 ## 2026-12-22 — Aviv's ⟨2,m,n⟩ bases in the ⟨4,m,n⟩ band: 100 + 184 Q records (DIGESTED, schemes#11, #12)
 
 - **Claim:** 100 strictly better Q ranks among the 351 shapes ⟨4,m,n⟩, 7 ≤ m ≤ n ≤ 32;

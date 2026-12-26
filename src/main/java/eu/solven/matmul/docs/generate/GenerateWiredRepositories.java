@@ -55,13 +55,17 @@ public final class GenerateWiredRepositories {
 				+ "(the origin has no JSON, or no repository); `pin-only` = nothing is copied, every scheme is a "
 				+ "pinned stub. **Cap**: largest dimension imported as an explicit file; above it a scheme is a "
 				+ "pinned stub (`--pin-large`) whose bytes stay upstream and on the mirror fork. "
-				+ "**Licence**: SPDX id of the repository we read, as we read it.\n\n");
+				+ "**Licence**: SPDX id of the repository we read, as we read it. "
+				+ "**Layout** `+ F2 (index.tsv)`: an extra index (`extraIndexes`) listing GF(2) certificates, "
+				+ "pinned with `class=F2` and gated by the exact identity mod 2.\n\n");
 		sb.append("| Key | Repository | Read via | Licence | Cap | Layout | Source label | Ref | Mirror |\n");
 		sb.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
 		for (Entry e : reg.repositories()) {
 			String repoCell = link(e.repo(), "https://github.com/" + e.repo()) + " `" + e.branch() + "`"
 					+ (e.origin() != null ? "<br>origin " + link(e.origin(), "https://github.com/" + e.origin()) : "");
-			String layout = (e.rankRows() ? "rank rows" : "Perminov") + (e.slpGroup() > 0 ? " + SLP" : "");
+			String layout = (e.rankRows() ? "rank rows" : "Perminov") + (e.slpGroup() > 0 ? " + SLP" : "")
+					+ e.extraIndexes().stream().map(x -> " + " + x.field() + " (`" + x.path() + "`)")
+							.collect(Collectors.joining());
 			String cap = e.explicitMaxDim() == null ? "none" : String.valueOf(e.explicitMaxDim());
 			String mirror = link(e.mirror(), "https://github.com/" + e.mirror())
 					+ (e.sameNetworkAs() != null ? " (shared: fork of " + e.sameNetworkAs() + ")" : "");
@@ -79,6 +83,10 @@ public final class GenerateWiredRepositories {
 			sb.append("- **Citation**: ").append(e.citation()).append("\n");
 			sb.append("- **Path pattern**: `").append(e.pathPattern()).append("`")
 					.append(e.index() != null ? " (index `" + e.index() + "`)" : "").append("\n");
+			for (var x : e.extraIndexes()) {
+				sb.append("- **Extra index**: `").append(x.path()).append("` (").append(x.format().json)
+						.append(", every row class `").append(x.field()).append("`)\n");
+			}
 			if (e.perminovMirror() != null) {
 				sb.append("- **Perminov mirror**: `schemes/known/").append(e.perminovMirror()).append("`\n");
 			}

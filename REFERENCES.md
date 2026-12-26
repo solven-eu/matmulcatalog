@@ -251,7 +251,7 @@ add the **Local PDF** line linking the file path.
 | [105](#105-weihaoyang-2026) | weihaoyang-2026 | 2026 | additions (ZT⟨2,5,10⟩:79, ZT⟨3,3,10⟩:69) | Wei-Hao Yang, addition-reduced ternary schedules, Perminov's issue #23, [github.com/weihaoyang/FastMatrixMultiplication](https://github.com/weihaoyang/FastMatrixMultiplication/tree/codex-additions-2510-3310/schemes/known/weihaoyang) (MIT) |
 | [106](#106-kim-2026-world1-records) | kim-2026-world1-records | 2026 | algorithm (**16 Q schemes**, ℚ⟨13,14,14⟩=1537 … ℚ⟨25,26,26⟩=7947) | Yubin Kim, *World #1 Mathematical Records (December 2026)*, [github.com/ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) (MIT) |
 | [107](#107-zelaya-2026-fmm-records) | zelaya-2026-fmm-records | 2026 | algorithm (**38 schemes**, 20 Z + 18 Q, ⟨4,12,28⟩=890 … ⟨8,14,32⟩=2175) | Rio Zelaya, *Explicit Fast Matrix Multiplication Rank Records (2026)*, [github.com/riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) (CC-BY-4.0) |
-| [108](#108-metaflip-2026) | metaflip-2026 | 2026 | algorithm (**13 exact schemes**: 2 ZT, 3 Z, 8 Q, ℤT⟨5,7,23⟩=568 … ℚ⟨11,28,29⟩=5160; 11 pinned, 2 pending) | MetaFlip, *Exact matrix multiplication certificates over the rationals*, [github.com/tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) (no licence: pinned only) |
+| [108](#108-metaflip-2026) | metaflip-2026 | 2026 | algorithm (**13 exact schemes** over ℚ: 2 ZT, 3 Z, 8 Q, ℤT⟨5,7,23⟩=568 … ℚ⟨11,28,29⟩=5160; **38 GF(2) certificates**, F₂⟨5,7,23⟩=568 … F₂⟨23,31,32⟩=11988; all pinned) | MetaFlip, *Matrix multiplication certificates over GF(2) and the rationals*, [github.com/tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) (no licence file: pinned only) |
 
 ---
 
@@ -1976,10 +1976,10 @@ lists none (its `note` names ⟨3,3,4⟩:31).
 ```bibtex
 @misc{metaflip2026,
   author       = {{MetaFlip}},
-  title        = {Exact matrix multiplication certificates over the rationals},
+  title        = {Matrix multiplication certificates over GF(2) and the rationals},
   howpublished = {\url{https://github.com/tungsten-lang/metaflip-gf2}},
   year         = {2026},
-  note         = {No licence. Submitted to this catalog as issue \#71, index at commit 4c7404c}
+  note         = {No licence file. Submitted to this catalog as issues \#70 and \#71, indexes at commit 4c7404c}
 }
 ```
 
@@ -1988,9 +1988,25 @@ lists none (its `note` names ⟨3,3,4⟩:31).
 ℤ⟨5,7,25⟩=617) and 8 rational (ℚ⟨2,22,29⟩=899, ℚ⟨3,19,27⟩=1120, ℚ⟨3,19,29⟩=1204, ℚ⟨3,19,30⟩=1245,
 ℚ⟨3,20,23⟩=999, ℚ⟨3,21,23⟩=1049, ℚ⟨3,28,31⟩=1826, ℚ⟨11,28,29⟩=5160). The README credits modified
 mathematical data from Aviv Orly's collection [99], this catalog and Perminov's repository: the schemes
-improve those, and the README makes no claim of optimality or priority. The repository also holds 38
-GF(2) certificates (`coefficients/`, `index.tsv`, a mask format) that this channel does not read
-(issue #70).
+improve those, and the README makes no claim of optimality or priority.
+
+**38 GF(2) certificates** (issue #70), listed by a second index, `index.tsv` (`shape rank field file
+sha256`, field `GF(2)`), one gzipped hex-mask file per format under `coefficients/` (three masks
+`u v w` per product; A, B, C row-major). They were committed first (e1196aa, 2026-12-13 13:22 UTC; the
+ℚ schemes followed in 4c7404c, 20:58 UTC). Read since 2026-12-25 through the registry's `extraIndexes`
+(`UpstreamExtraIndexes`, decoder `io.Gf2MaskScheme`) and pinned at 4c7404c with `class=F2`: the gate is the
+exact identity mod 2, nothing is claimed in characteristic 0. All 38 pass; each stub is `fields: ["F2"]`,
+`fields_not: ["F3", "Z", "Q", "R", "C"]` (as written, every certificate's residual is nonzero mod 3 and
+over ℤ), no `zt`. Audit over F₂ (this catalog's F₂-valid schemes incl. integer ones, FMM-Lille's live
+index, Orly's index at 5409bc9, the other wired repositories, the cited ℤ bounds of Perminov 2026): 37 are
+below every F₂ rank known for their format from another source, by 1 (⟨3,19,24⟩ against Orly's 992,
+⟨3,20,23⟩ against Orly's 1000) to 150 (⟨11,20,32⟩ = 4010 against 4160 over ℤ), and for 17 formats no F₂
+rank was known from another source at all; the same 37 are also below every characteristic-0 rank this
+catalog holds from another source. Nine of them are,
+term by term, the reduction mod 2 of MetaFlip's own ℤ / ℚ scheme at the same rank (⟨2,22,29⟩, ⟨3,19,24⟩,
+⟨3,20,23⟩, ⟨3,21,23⟩, ⟨3,28,31⟩, ⟨4,11,29⟩, ⟨5,7,23⟩, ⟨5,7,24⟩, ⟨5,7,25⟩); the certificate is the earlier
+publication, so `discovery: true` over F₂. One is not a record: F₂⟨3,21,21⟩ = 972 sits above the 969 this
+catalog holds over ℤ (FMM-Lille's 6 ⟨1,7,7⟩:49 + 9 ⟨2,7,7⟩:75), `discovery: false`.
 
 Channel: `UpstreamSchemeRepos.METAFLIP` → `ImportUpstreamSchemeRepos --pin-large`, read through the
 index only (sparse rank rows, column-major C, `.json.gz`). The repository has no licence (the index says

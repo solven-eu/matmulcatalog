@@ -213,7 +213,7 @@ jobs:
           # upstream-repo-ranks.json: what each UpstreamSchemeRepos repository publishes (lowest rank
           # per format, from its file listing) - the scan's only view above an explicit-import cap.
           git add references/catalogs/perminov-catalog.json references/catalogs/fmm-lille-catalog.json \
-                  references/catalogs/upstream-repo-ranks.json docs/catalog.json "$sub"
+                  references/catalogs/upstream-repo-ranks.json docs/catalog.json docs/catalog "$sub"
           [ -f references/catalogs/upstream-refusals.json ] && git add references/catalogs/upstream-refusals.json
           if git diff --cached --quiet; then
             echo "No reference-catalog or scheme changes."

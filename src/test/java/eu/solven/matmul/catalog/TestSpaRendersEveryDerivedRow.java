@@ -12,7 +12,6 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A derived stub carries no {@code source}: the manifest emits {@code "unknown"} and the SPA shows
@@ -65,9 +64,8 @@ public class TestSpaRendersEveryDerivedRow {
 	@Test
 	public void no_sourceless_row_renders_unknown() throws Exception {
 		Pattern composed = composedLineageRegex();
-		JsonNode root = JsonMapper.builder().build().readTree(Path.of("docs/catalog.json").toFile());
 		List<String> unknown = new ArrayList<>();
-		for (JsonNode s : root.get("schemes")) {
+		for (JsonNode s : CatalogManifest.readSchemes()) {
 			String src = s.path("source").asString("");
 			if (!src.isBlank() && !src.equals("unknown")) continue;
 			String compact = s.path("lineage_compact").asString("");

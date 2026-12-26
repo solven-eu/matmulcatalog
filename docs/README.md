@@ -12,21 +12,40 @@ field, max-dimension, source, and shape.
 | `index.html` | UI: filter controls + results table |
 | `style.css` | basic styling, single column on mobile |
 | `catalog.js` | vanilla-JS loader + filter logic |
-| `catalog.json` | auto-generated manifest, **regenerate after scheme changes** |
+| `catalog.json` | auto-generated manifest INDEX, **regenerate after scheme changes** |
+| `catalog/dNN.json` | auto-generated manifest shards, one per `max_dim` = max(n,m,p) |
 
-## Regenerating `catalog.json`
+## The manifest: an index plus one shard per max_dim
+
+`catalog.json` is small: `total`, the global lists (`corrupted_files`,
+`dangling_base_files`) and one row per shard
+`{max_dim, file, entries, bytes, sha256}`. Each `catalog/dNN.json` (zero-padded,
+`d02` … `d32`) is `{max_dim, schemes: […]}` with exactly the entries whose format's
+largest axis is `NN`. Splitting keeps regeneration diffs (and merge conflicts) local to
+the shards that changed, and lets the page fetch the shards of the opening view first
+(its min/max dim range, the exact shapes of a shape query, a deep-linked scheme's
+shape) and the rest in the background. Java code reads it through
+`eu.solven.matmul.catalog.CatalogManifest` (never a bare `readTree`: the index has no
+`schemes`); Python through `paper/tools/render_tables.py`'s `_catalog_schemes()`.
+
+## Regenerating the manifest
 
 ```bash
-mvn -q test-compile
-CP=$(mvn dependency:build-classpath -q -Dmdep.outputFile=/dev/stdout 2>/dev/null)
-java -cp target/classes:target/test-classes:$CP \
-     io.cormoran.strassen.v3.catalog.GenerateCatalogManifest
+MAVEN_OPTS="-Xmx10g" mvn -q -ntp exec:java \
+    -Dexec.mainClass=eu.solven.matmul.docs.generate.GenerateCatalogManifest
+# only some shards (the others are kept; used_as_base is re-stamped on all of them):
+MAVEN_OPTS="-Xmx10g" mvn -q -ntp exec:java \
+    -Dexec.mainClass=eu.solven.matmul.docs.generate.GenerateCatalogManifest \
+    -Dexec.args="--max-dims=20-25"
 ```
 
-That walks every `*.json` under `src/main/resources/catalog/schemes/section{N}/`,
-reads each via `SchemeIO`, computes the addition count, and writes a
-flat JSON list of `{format, max_dim, field, rank, additions, source,
-verified, complex, file}`.
+A full run walks every scheme under `src/main/resources/catalog/schemes/` and takes
+25–50 min (stub replays, mostly in the small shards). `--max-dims` rebuilds the listed
+shards exactly as a full run would; what it does NOT re-derive in the kept shards
+(fields a replay takes from other shapes' files) is listed in the
+`GenerateCatalogManifest` javadoc. Use it after changing schemes of those dims; run in
+full after changing small shapes that larger stubs are built from, the reference
+catalogs or the generator (the scheduled workflow always runs in full).
 
 ## Enabling on GitHub Pages
 

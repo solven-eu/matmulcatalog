@@ -64,7 +64,7 @@ public final class CompareReferenceCatalogs {
 
 	public static void main(String[] args) throws IOException {
 		JsonMapper mapper = JsonMapper.builder().build();
-		JsonNode root = mapper.readTree(CATALOG);
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged(CATALOG.toPath());
 		JsonNode schemes = root.get("schemes");
 		if (schemes == null || !schemes.isArray()) {
 			throw new IOException("docs/catalog.json has no schemes[] — run GenerateCatalogManifest first");

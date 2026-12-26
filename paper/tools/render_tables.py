@@ -43,8 +43,24 @@ def header(generator_chain, inputs):
 COMPARISON_FIELD = 'Q'
 
 
+def _catalog_schemes():
+    """Every entry of the SPA manifest. docs/catalog.json is an index since 2026-12: its
+    `shards` rows name docs/catalog/dNN.json files (one per max_dim), each holding a slice of
+    `schemes`. A legacy single-file manifest (a `schemes` array in the index) still reads.
+    The index's sha256 (used in table headers) covers every shard: it lists their sha256."""
+    index_path = os.path.join(ROOT, 'docs', 'catalog.json')
+    index = json.load(open(index_path))
+    if 'schemes' in index:
+        return index['schemes']
+    out = []
+    for row in sorted(index.get('shards', []), key=lambda r: r['max_dim']):
+        shard = json.load(open(os.path.join(os.path.dirname(index_path), row['file'])))
+        out.extend(shard['schemes'])
+    return out
+
+
 def _catalog_by_format():
-    cat = json.load(open(os.path.join(ROOT, 'docs', 'catalog.json')))['schemes']
+    cat = _catalog_schemes()
     byfmt = {}
     for e in cat:
         byfmt.setdefault(tuple(e['format']), []).append(e)
@@ -152,7 +168,7 @@ def render_win_anatomy():
                        f'us-vs-fmm-vs-perminov-{COMPARISON_FIELD}.json')
     cat_src = os.path.join(ROOT, 'docs', 'catalog.json')
     comp = json.load(open(src))
-    cat = json.load(open(cat_src))['schemes']
+    cat = _catalog_schemes()
 
     byfmt = {}
     for e in cat:

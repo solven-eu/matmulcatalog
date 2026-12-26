@@ -48,4 +48,30 @@ public class TestSpotCheckScale {
 		assertThat(Verifier.passesRandomMatmulSpotCheck(padded(1e10, true))).isFalse();
 		assertThat(Verifier.passesRandomMatmulSpotCheck(padded(1, true))).isFalse();
 	}
+
+	/**
+	 * {@code passesRandomMatmulSpotCheck(alg, samples, epsilon)}: the third argument is an absolute
+	 * tolerance, not a seed. Three callers passed {@code (alg, 2_000, 42L)} (RestampStubRanks,
+	 * RepinDanglingLineageRefs, GenerateHk2npConstructed), i.e. ε = 42: a check that accepts a wrong
+	 * scheme, and 2 000 samples that made RestampStubRanks' staging of ⟨20..32⟩ stubs take hours under
+	 * load (2026-12-25). Guard: a wrong scheme passes at ε = 42 (the trap), the default overload rejects
+	 * it, and no production source calls the 3-argument overload with a {@code long} literal.
+	 */
+	@Test
+	public void the_epsilon_argument_is_not_a_seed() throws Exception {
+		NonCubicBilinearAlgorithm broken = padded(1, true);
+		assertThat(Verifier.passesRandomMatmulSpotCheck(broken, 2_000, 42L)).as("ε = 42 accepts a wrong scheme")
+				.isTrue();
+		assertThat(Verifier.passesRandomMatmulSpotCheck(broken)).isFalse();
+
+		java.util.regex.Pattern misuse = java.util.regex.Pattern
+				.compile("passesRandomMatmulSpotCheck\\([^;]*,\\s*[0-9_]+,\\s*[0-9_]+L\\)");
+		java.util.List<String> offenders = new java.util.ArrayList<>();
+		try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+			for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+				if (misuse.matcher(java.nio.file.Files.readString(f)).find()) offenders.add(f.toString());
+			}
+		}
+		assertThat(offenders).as("callers passing a seed-like long as ε").isEmpty();
+	}
 }

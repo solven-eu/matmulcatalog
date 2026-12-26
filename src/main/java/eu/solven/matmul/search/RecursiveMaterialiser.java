@@ -1941,6 +1941,21 @@ public final class RecursiveMaterialiser {
 					baseNode,
 					r.allocA().clone(), r.allocB().clone(), r.allocC().clone(),
 					leaves);
+			// The replay builds every sub-block from these leaves (LineageReplayer.applyRecomb): it must
+			// rebuild exactly what was just composed, or the stub would replay something else.
+			if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
+			NonCubicBilinearAlgorithm replayed;
+			try {
+				replayed = replayer.replay(tree);
+			} catch (RuntimeException e) {
+				log.warn("recombination ⟨{},{},{}⟩: its lineage does not replay ({}) — discarded", n, m, p, e.toString());
+				return null;
+			}
+			if (!SchemeIO.contentHash(replayed).equals(SchemeIO.contentHash(composed))) {
+				log.warn("recombination ⟨{},{},{}⟩=r{}: its lineage replays to other matrices (r{}) — discarded",
+						n, m, p, composed.r, replayed.r);
+				return null;
+			}
 			return new Result(composed, tree, false);
 		} catch (Exception e) {
 			log.warn("recombination ⟨{},{},{}⟩ failed: {}", n, m, p, e.getMessage());
@@ -2571,17 +2586,41 @@ public final class RecursiveMaterialiser {
 	}
 
 	/**
+	 * The exact pin ({@link ExactLeafRef}) of {@code alg}, a block read from the catalog-best materialised file at
+	 * ⟨n,m,p⟩, or {@code fallback} when that file is not where it came from (a stub replay: already a durable pin).
+	 */
+	private Lineage.Node exactPin(int n, int m, int p, NonCubicBilinearAlgorithm alg, Lineage.Node fallback) {
+		Optional<FieldAwareLookup.WithSource> ws = diskLookup.findWithSource(n, m, p);
+		if (ws.isEmpty() || !SchemeIO.contentHash(ws.get().alg()).equals(SchemeIO.contentHash(alg))) return fallback;
+		if (replayer == null) replayer = LineageReplayer.withDefaultPool(diskLookup);
+		try {
+			return ExactLeafRef.of(ws.get().path(), alg, replayer);
+		} catch (RuntimeException e) {
+			return fallback;
+		}
+	}
+
+	/**
 	 * Lookup overlay that wraps {@link #diskLookup} but recurses into
 	 * {@link #materialise} on miss. Records lineage nodes in insertion
 	 * order so the outer recombination can attach them as leaves.
+	 *
+	 * <p>One leaf per sub-block shape, which the replay honours ({@code LineageReplayer.applyRecomb}). Keyed by
+	 * the EXACT oriented shape (not the sorted one): each orientation's leaf replays to the very block used, so
+	 * build ≡ replay with no {@code orientAs} re-derivation (ambiguous for equal axes). A block read from a
+	 * catalog file is recorded as its exact pin ({@link ExactLeafRef}), never the file's own lineage
+	 * (provenance, which need not replay to its matrices) nor a bare shape (which follows the catalog-best).</p>
 	 */
 	private final class RecursiveLookup implements Recombination.AlgorithmLookup {
 		final List<Lineage.Node> lineageOrder = new ArrayList<>();
 		final Map<String, Lineage.Node> seen = new HashMap<>();
+		final Map<String, NonCubicBilinearAlgorithm> algs = new HashMap<>();
 
 		@Override
 		public Optional<NonCubicBilinearAlgorithm> find(int n, int m, int p) {
-			String key = canon(n, m, p);
+			String key = n + "x" + m + "x" + p;
+			NonCubicBilinearAlgorithm known = algs.get(key);
+			if (known != null) return Optional.of(known);
 			// LOAD by default (no implicit recursion) — see resolveSubScheme / recursiveDerive.
 			Optional<Result> r = recursiveDerive ? materialise(n, m, p) : diskBest(n, m, p);
 			if (r.isEmpty()) return Optional.empty();
@@ -2598,9 +2637,13 @@ public final class RecursiveMaterialiser {
 						+ "instead of embedding ({})", n, m, p, pinned);
 				leaf = new Lineage.Atom(pinned);
 			}
+			if (r.get().fromDisk && n != 1 && m != 1 && p != 1) {
+				leaf = exactPin(n, m, p, r.get().alg, leaf);
+			}
 			if (seen.putIfAbsent(key, leaf) == null) {
 				lineageOrder.add(leaf);
 			}
+			algs.put(key, r.get().alg);
 			return Optional.of(r.get().alg);
 		}
 	}

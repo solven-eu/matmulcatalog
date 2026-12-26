@@ -67,7 +67,7 @@ public final class RankBasesByOmega {
 		final int MAX_IMB = maxImbalance;
 
 		ObjectMapper mapper = JsonMapper.builder().build();
-		JsonNode catalog = mapper.readTree(CATALOG.toFile());
+		JsonNode catalog = eu.solven.matmul.catalog.CatalogManifest.readMerged(CATALOG);
 		JsonNode schemes = catalog.get("schemes");
 
 		List<Row> rows = new ArrayList<>();
