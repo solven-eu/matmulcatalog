@@ -369,6 +369,10 @@ public class GenerateCatalogManifest {
 						lineageCompact = prettyLineageCompact(raw.get("lineage_compact").asText());
 					}
 					atom = isAtomLineage(raw.get("lineage"));
+					// A derived file whose lineage no longer rebuilds its matrices keeps them and
+					// carries the old lineage as text only (StubExplicitLineages, 2026-12-26): still
+					// composed by us, not a primitive.
+					if (raw.has("lineage_unreproducible")) atom = false;
 					// Flag any pinned base ref ("{shape}@{hash}") that does not resolve
 					// to an on-disk scheme (dangling — see existingPinnedKeys above).
 					java.util.List<String> pinned = new java.util.ArrayList<>();
