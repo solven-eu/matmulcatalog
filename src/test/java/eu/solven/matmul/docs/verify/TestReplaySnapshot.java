@@ -194,11 +194,12 @@ class TestReplaySnapshot {
 		Path bundleDir = root.resolveSibling(root.getFileName() + "-bundle");
 		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(stub, "derived/section4/4x4x4-r49-kron.json",
 				new int[] { 4, 4, 4 }, 49, List.of("Q"), fields);
-		ObjectNode row = ReplaySnapshot.replayOne(sel, lookup, replayer, UpstreamRepositoryRegistry.get(), 16, bundleDir);
+		ReplaySnapshot.Bundle bundle = new ReplaySnapshot.Bundle(bundleDir, java.util.Set.of(sel.rel()));
+		ObjectNode row = ReplaySnapshot.replayOne(sel, lookup, replayer, UpstreamRepositoryRegistry.get(), 16, bundle);
 		assertThat(row.path("status").asString()).isEqualTo("ok");
 		// Stats: the scheme (a lineage stub) and the atom it needs, not a best at its own format here.
-		assertThat(ReplaySnapshot.BUNDLE_STATS).containsKeys("scheme/lineage", "atom-not-best/explicit");
-		assertThat(ReplaySnapshot.BUNDLE_STATS.get("atom-not-best/explicit")[1]).isEqualTo(Files.size(atom));
+		assertThat(bundle.stats()).containsOnlyKeys("scheme/lineage", "atom-not-best/explicit");
+		assertThat(bundle.stats().get("atom-not-best/explicit")[1]).isEqualTo(Files.size(atom));
 		assertThat(row.path("bundled").asString()).isEqualTo("schemes/derived/section4/4x4x4-r49-kron.json");
 		assertThat(row.path("bundle_files").valueStream().map(JsonNode::asString).toList())
 				.containsExactly("schemes/derived/section4/4x4x4-r49-kron.json", "schemes/known/section2/strassen.json");
@@ -206,6 +207,16 @@ class TestReplaySnapshot {
 				.containsExactly("known/section2/strassen.json");
 		assertThat(mapper.readTree(bundleDir.resolve("schemes/derived/section4/4x4x4-r49-kron.json").toFile()).has("lineage"))
 				.isTrue();
+
+		// A second run in the same JVM starts from nothing: it writes its own bundle and counts its own
+		// files (the state was static once: the second run skipped every path the first had written).
+		Path secondDir = root.resolveSibling(root.getFileName() + "-bundle2");
+		ReplaySnapshot.Bundle second = new ReplaySnapshot.Bundle(secondDir, java.util.Set.of(sel.rel()));
+		ReplaySnapshot.replayOne(sel, lookup, replayer, UpstreamRepositoryRegistry.get(), 16, second);
+		assertThat(secondDir.resolve("schemes/derived/section4/4x4x4-r49-kron.json")).exists();
+		assertThat(secondDir.resolve("schemes/known/section2/strassen.json")).exists();
+		assertThat(second.stats().get("scheme/lineage")[0]).isEqualTo(1);
+		assertThat(bundle.stats().get("scheme/lineage")[0]).isEqualTo(1);
 
 		// The bundle alone rebuilds the scheme to its stamped hash.
 		Path bundled = bundleDir.resolve("schemes");
