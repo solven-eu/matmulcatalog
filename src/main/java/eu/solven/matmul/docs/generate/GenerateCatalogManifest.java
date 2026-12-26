@@ -462,6 +462,10 @@ public class GenerateCatalogManifest {
 						lineageCompact = prettyLineageCompact(raw.get("lineage_compact").asText());
 					}
 					atom = isAtomLineage(raw.get("lineage"));
+					// A derived file whose lineage no longer rebuilds its matrices keeps them and
+					// carries the old lineage as text only (StubExplicitLineages, 2026-12-26): still
+					// composed by us, not a primitive.
+					if (raw.has("lineage_unreproducible")) atom = false;
 				}
 				// Safety net for derived schemes whose lineage field was NOT persisted
 				// (e.g. some Solven_Strassen / Solven_Closure / derived_recursive

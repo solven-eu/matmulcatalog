@@ -73,7 +73,9 @@ public class TestRestampStubRanks {
 		JsonNode fixed = SchemeIO.parseJson(out.toFile());
 		assertThat(fixed.get("m").asInt()).isEqualTo(honest.r);
 		assertThat(SchemeIO.isStub(fixed)).isTrue();
-		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("Z", "Q", "R", "C");
+		// Integer coefficients (a projection of Strassen): since #114 the writer also claims what they
+		// prove, F2 and F3, beyond the Z/Q/R/C the lineage gave.
+		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		assertThat(fixed.get("source").asString()).as("provenance keys carried over").isEqualTo("test-provenance");
 		assertThat(fixed.get("year").asInt()).isEqualTo(2026);
 		assertThat(RestampStubRanks.driftOf(out, replayer)).as("honest after the rewrite").isEmpty();

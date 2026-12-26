@@ -131,7 +131,7 @@ public class TestVerifySchemes {
 	 */
 	@Test
 	void rank_check_flags_fields_a_stub_replay_contradicts(@TempDir Path dir) throws Exception {
-		NonCubicBilinearAlgorithm rational = SchemeIO.read(DERIVED_338.toFile()); // 1/8 coefficients
+		NonCubicBilinearAlgorithm rational = eu.solven.matmul.catalog.FieldAwareLookup.readSchemeFile(DERIVED_338.toFile()).orElseThrow(); // 1/8 coefficients (a stub since 2026-12-26: replayed)
 		Lineage.Node lineage = new Lineage.Atom("3x3x8@" + SchemeIO.contentHash(rational).substring(0, 7));
 
 		Path over = dir.resolve("3x3x8-over.json");
