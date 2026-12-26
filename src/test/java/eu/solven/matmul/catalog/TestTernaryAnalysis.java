@@ -45,7 +45,7 @@ public class TestTernaryAnalysis {
 
 	@Test
 	public void derived_223_is_flagged_zt_true() throws Exception {
-		NonCubicBilinearAlgorithm alg = SchemeIO.read(DERIVED_223);
+		NonCubicBilinearAlgorithm alg = FieldAwareLookup.readSchemeFile(DERIVED_223).orElseThrow();
 		assertThat(SchemeIO.isTernary(alg))
 				.as("the ⟨2,2,3⟩=11 derived scheme has all coeffs in {-1,0,1}")
 				.isTrue();
@@ -58,7 +58,7 @@ public class TestTernaryAnalysis {
 	public void non_Z_field_stamps_nothing() throws Exception {
 		// ZT is a sub-class of Z only — for any non-integer field the analysis must
 		// emit NOTHING (not even zt:false), matching MaterialiseZT's omit/clear path.
-		NonCubicBilinearAlgorithm alg = SchemeIO.read(DERIVED_223);
+		NonCubicBilinearAlgorithm alg = FieldAwareLookup.readSchemeFile(DERIVED_223).orElseThrow();
 		assertThat(new SchemeAnalysis.Ternary().analyse(alg, Field.Q))
 				.as("zt is meaningless off Z")
 				.isEmpty();
@@ -70,7 +70,7 @@ public class TestTernaryAnalysis {
 	public void non_ternary_Z_scheme_is_flagged_zt_false() throws Exception {
 		// A scheme with an integer coefficient outside {-1,0,1} (e.g. a 2) over Z
 		// must stamp zt:false — the flag is present but negative, not omitted.
-		NonCubicBilinearAlgorithm base = SchemeIO.read(DERIVED_223);
+		NonCubicBilinearAlgorithm base = FieldAwareLookup.readSchemeFile(DERIVED_223).orElseThrow();
 		double[][] u = base.denseU();
 		double[][] v = base.denseV();
 		double[][] w = base.denseW();
