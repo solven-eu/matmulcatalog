@@ -189,8 +189,7 @@ public final class ReplaySnapshot {
 		Bundle bundleRun = bundle ? new Bundle(out.resolve("bundle"),
 				all.stream().map(Selected::rel).collect(Collectors.toUnmodifiableSet())) : null;
 		if (bundleRun != null) Files.createDirectories(bundleRun.dir());
-		FieldAwareLookup lookup = new FieldAwareLookup("Q", root);
-		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
+		Engines engines = new Engines(root);
 		UpstreamRepositoryRegistry.Registry registry = UpstreamRepositoryRegistry.get();
 
 		// Heaviest first: a 6 h shard must not discover its ⟨32,32,32⟩ in its last minutes; the small
@@ -210,7 +209,8 @@ public final class ReplaySnapshot {
 			ExecutorService pool = Executors.newFixedThreadPool(threads);
 			for (Selected s : order) {
 				pool.submit(() -> {
-					ObjectNode row = replayOne(s, lookup, replayer, registry, exactMaxDim, bundleRun);
+					Engine eng = engines.forFields(s.fields());
+					ObjectNode row = replayOne(s, eng.lookup(), eng.replayer(), registry, exactMaxDim, bundleRun);
 					synchronized (manifest) {
 						try {
 							manifest.write(MAPPER.writeValueAsString(row));
@@ -293,6 +293,46 @@ public final class ReplaySnapshot {
 		if (bundleRun != null) bundleRun.logStats();
 		sorted.stream().limit(100).forEach(f -> log.error("  [FAIL] {}", f));
 		if (!failures.isEmpty()) System.exit(1);
+	}
+
+	/** A lookup and the replayer over it: what resolves a lineage's leaves within one field universe. */
+	record Engine(FieldAwareLookup lookup, LineageReplayer replayer) {}
+
+	/**
+	 * One {@link Engine} per field universe, built on first use. A lookup only admits leaves of its
+	 * field's fallback chain ({@code Q} = Q, Z; {@code F2} = F2 alone), so an F2-only stub replayed
+	 * through a {@code Q} lookup could not resolve its F2-only atoms: ⟨8,8,8⟩=329 over F2
+	 * (AlphaTensor ⟨2,2,2⟩ ⊗ ⟨4,4,4⟩=47) failed "pinned ref no longer resolves" in the first
+	 * run after the F2 pins landed. Same rule as {@code StampStubHashes.lookupFor}.
+	 */
+	static final class Engines {
+		private final Path root;
+		private final Map<String, Engine> byField = new java.util.concurrent.ConcurrentHashMap<>();
+
+		Engines(Path root) {
+			this.root = root;
+		}
+
+		Engine forFields(List<String> tags) {
+			return byField.computeIfAbsent(universe(tags), f -> {
+				FieldAwareLookup lookup = new FieldAwareLookup(f, root);
+				return new Engine(lookup, LineageReplayer.withDefaultPool(lookup));
+			});
+		}
+
+		/**
+		 * The lookup field for a scheme declaring {@code tags}: {@code Q} when it holds over Z or Q (the
+		 * default sweep scope, Z+Q leaves), else the narrowest characteristic-0 field it declares, else
+		 * its finite field. A scheme over F2 AND a characteristic-0 field replays in the latter.
+		 */
+		static String universe(List<String> tags) {
+			if (tags.contains("Z") || tags.contains("Q")) return "Q";
+			if (tags.contains("R")) return "R";
+			if (tags.contains("C")) return "C";
+			if (tags.contains("F2")) return "F2";
+			if (tags.contains("F3")) return "F3";
+			return "Q";
+		}
 	}
 
 	// ── selection ─────────────────────────────────────────────────────────────

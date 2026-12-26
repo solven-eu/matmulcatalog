@@ -228,4 +228,43 @@ class TestReplaySnapshot {
 		assertThat(replayed.path("status").asString()).isEqualTo("ok");
 		assertThat(replayed.path("replayed_hash").asString()).isEqualTo(kronHash);
 	}
+
+	/**
+	 * An F2-only stub over an F2-only atom replays: each scheme is replayed in its own field universe
+	 * ({@link ReplaySnapshot.Engines}). Through the run's single Q lookup, the ⟨8,8,8⟩=329 and
+	 * ⟨16,16,16⟩=2209 F2 stubs (over AlphaTensor's F2 ⟨2,2,2⟩ / ⟨4,4,4⟩=47) failed "pinned ref no longer
+	 * resolves" (2026-12-26): a Q lookup never admits an F2-only leaf.
+	 */
+	@Test
+	void an_f2_only_stub_replays_in_the_f2_universe() throws Exception {
+		List<String> f2 = List.of("F2");
+		NonCubicBilinearAlgorithm strassen = SchemeIO.read(SchemeResolver
+				.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
+		Path atom = Files.createDirectories(root.resolve("known/section2")).resolve("strassen-f2.json");
+		SchemeIO.write(strassen, atom.toFile());
+		SchemeIO.addFields(atom.toFile(), java.util.Map.of("fields", f2), true);
+		String ref = "2x2x2@" + SchemeIO.shortHash(strassen);
+		JsonMapper mapper = JsonMapper.builder().build();
+		ObjectNode stubJson = (ObjectNode) mapper.readTree("{\"n\": [4, 4, 4], \"m\": 49, \"lineage\": {\"op\": \"KronProduct\", "
+				+ "\"outer\": {\"op\": \"Atom\", \"ref\": \"" + ref + "\"}, \"inner\": {\"op\": \"Atom\", \"ref\": \"" + ref + "\"}}}");
+
+		ReplaySnapshot.Engine f2Engine = new ReplaySnapshot.Engines(root).forFields(f2);
+		stubJson.put("hash", SchemeIO.contentHash(f2Engine.replayer().replay(SchemeIO.readLineage(stubJson).orElseThrow())));
+		stubJson.set("fields", mapper.valueToTree(f2));
+		stubJson.put("scheme_type", "stub");
+		Path stub = Files.createDirectories(root.resolve("derived/section4")).resolve("4x4x4-r49-f2.json");
+		Files.writeString(stub, MatrixJsonFormatter.format(stubJson));
+
+		assertThat(ReplaySnapshot.Engines.universe(f2)).isEqualTo("F2");
+		assertThat(ReplaySnapshot.Engines.universe(List.of("F2", "F3", "Z", "Q", "R", "C"))).isEqualTo("Q");
+		ReplaySnapshot.Selected sel = new ReplaySnapshot.Selected(stub, "derived/section4/4x4x4-r49-f2.json",
+				new int[] { 4, 4, 4 }, 49, List.of("F2"), f2);
+		ReplaySnapshot.Engine e = new ReplaySnapshot.Engines(root).forFields(sel.fields());
+		ObjectNode row = ReplaySnapshot.replayOne(sel, e.lookup(), e.replayer(), UpstreamRepositoryRegistry.get(), 16, null);
+		assertThat(row.path("status").asString()).as(row.toString()).isEqualTo("ok");
+		// The bug: a Q lookup cannot see the F2-only atom.
+		FieldAwareLookup q = new FieldAwareLookup("Q", root);
+		ObjectNode viaQ = ReplaySnapshot.replayOne(sel, q, LineageReplayer.withDefaultPool(q), UpstreamRepositoryRegistry.get(), 16, null);
+		assertThat(viaQ.path("status").asString()).isEqualTo("replay-error");
+	}
 }
