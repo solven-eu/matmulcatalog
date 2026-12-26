@@ -99,6 +99,11 @@ $M eu.solven.matmul.docs.SchemeSweep -Dexec.args="--mode=materialize --field=Q \
 #      | sed -E 's/[^0-9,]//g' | sort -u | awk -F, '{print $1"x"$2"x"$3}' > target/rerun-shapes.txt
 $M eu.solven.matmul.docs.SchemeSweep -Dexec.args="--mode=materialize --field=Q --config=rectangular \
      --baseFilter=2,4,4 --strategies=recomb --maxNodes=60000000 --shape-file=target/rerun-shapes.txt --threads=12"
+#    uneven recombinations leave operand cells no block reaches (Strassen's A11+A22 on 6×5 + 5×6): a leaf
+#    product reading only those cells is dead, yet the sweep counts it. Every outer-base REP × orientation ×
+#    allocation, each leaf relabelled / changed of basis so its rank-one factors land there, DCE'd at replay
+#    (Aviv Orly's issue-#32 recipe, ⟨11,11,20⟩:1510; 2026-12-26 rebuilt 20+ of his rows this way):
+$M eu.solven.matmul.docs.migrate.MaterialiseDceRecombinations -Dexec.args="--field=Q --targets=NxMxP:posted,… --bases=2x2x2,2x2x3,2x3x4 --execute"
 $M eu.solven.matmul.docs.migrate.MaterialiseSerendipitousWins -Dexec.args="--shapes=..."   # serendipitous products
 #    an FMM "serendipitous" recipe we cannot price: the base REPRESENTATIVE is the variable —
 #    walk it (persists a reaction base when it builds below the catalog), then materialise:
