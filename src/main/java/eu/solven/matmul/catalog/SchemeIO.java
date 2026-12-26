@@ -36,7 +36,8 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>{@code "m": int} — rank (number of multiplications).</li>
  *   <li>{@code "fields": string[]} — the algebras the scheme is valid over
  *       (e.g. {@code ["F2","F3","Z","Q","R","C"]}); {@code "fields_not": string[]}
- *       lists explicitly-excluded algebras. These supersede the retired
+ *       lists the algebras the coefficients are PROVEN invalid over ({@link FieldRefutation});
+ *       a field in neither list is not established. These supersede the retired
  *       {@code "z2"} boolean — field membership is read from {@code fields[]},
  *       never from a per-field flag.</li>
  *   <li>{@code "u": int[m][n_1·n_2]} — coefficients of A-entries in each multiplication (row-major: position {@code i·n_2 + j}).</li>
@@ -221,18 +222,11 @@ public final class SchemeIO {
 		if (alg == null || tags == null || tags.isEmpty()) {
 			return java.util.List.of();
 		}
-		boolean anyNonInteger = false, anyEvenDen = false, anyDen3 = false;
-		for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					long d = reducedDenominatorOfDouble(v);
-					if (d != 1L) anyNonInteger = true;
-					if (d % 2L == 0L) anyEvenDen = true;
-					if (d % 3L == 0L) anyDen3 = true;
-				}
-			}
-		}
-		return contradictions(tags, anyNonInteger, anyEvenDen, anyDen3);
+		// Exact denominators, never the double view: a double re-rationalised under a 10^6 cap turned
+		// 29/2^21 (He's Q<17,20,20>=3779, ring Z[1/2,1/7,1/29]) into a fraction with a denominator
+		// divisible by 3, and this gate then called a valid F3 claim an over-claim (2026-12-26).
+		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
+		return contradictions(tags, d.nonInteger(), d.den2(), d.den3());
 	}
 
 	/**
@@ -251,18 +245,10 @@ public final class SchemeIO {
 		if (alg == null || tags == null || tags.isEmpty()) {
 			return tags;
 		}
-		boolean anyNonInteger = false, anyEvenDen = false, anyDen3 = false;
-		for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					long d = reducedDenominatorOfDouble(v);
-					if (d != 1L) anyNonInteger = true;
-					if (d % 2L == 0L) anyEvenDen = true;
-					if (d % 3L == 0L) anyDen3 = true;
-				}
-			}
-		}
-		java.util.Set<String> drop = contradictedTagSet(tags, anyNonInteger, anyEvenDen, anyDen3);
+		// Exact denominators (see fieldsContradictedByCoefficients): the double path dropped valid
+		// F2/F3 tags from every materialised scheme with a denominator above 10^6.
+		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
+		java.util.Set<String> drop = contradictedTagSet(tags, d.nonInteger(), d.den2(), d.den3());
 		if (drop.isEmpty()) {
 			return tags;
 		}
@@ -1682,7 +1668,8 @@ public final class SchemeIO {
 	 * treats it as ABSENT — so the materialiser passes the lineage-inferred field
 	 * set here ({@link FieldAwareLookup#fieldNamesFromLineage}) to avoid writing a
 	 * silently-invisible stub. {@code fields == null/empty} omits the property
-	 * (back-compat path).
+	 * (back-compat path). With {@code fields}, {@code fields_not[]} is stamped too, from
+	 * {@code alg}'s coefficients ({@link FieldRefutation}).
 	 */
 	public static void writeStub(NonCubicBilinearAlgorithm alg, File f, Lineage.Node lineage,
 			java.util.List<String> fields) throws IOException {
@@ -1691,7 +1678,11 @@ public final class SchemeIO {
 		}
 		String fieldsLine = (fields == null || fields.isEmpty()) ? ""
 				: "  \"fields\": [" + fields.stream().map(s -> "\"" + s + "\"")
-						.collect(java.util.stream.Collectors.joining(", ")) + "],\n";
+						.collect(java.util.stream.Collectors.joining(", ")) + "],\n"
+						// Born right: the stub's own coefficients are in hand, so the fields they refute
+						// are stamped now (a matrix-less stub cannot be content-stamped later).
+						+ "  \"fields_not\": [" + FieldRefutation.refute(alg, fields, false).fieldsNot(fields).stream()
+								.map(s -> "\"" + s + "\"").collect(java.util.stream.Collectors.joining(", ")) + "],\n";
 		// Stamp the content hash of the (built) scheme even though we don't store
 		// its matrices — so a stub is still content-addressable and other lineages
 		// can reference it precisely by hash.
@@ -1867,9 +1858,16 @@ public final class SchemeIO {
 	/** Type-dispatching {@link ObjectNode} setter for {@link #addFields}. A
 	 *  {@link java.util.Collection} becomes a JSON ARRAY (element-wise typed) —
 	 *  it used to be silently stringified ({@code "[F2, F3]"}), which made a
-	 *  stamped {@code fields} list invisible to the content-driven index. */
+	 *  stamped {@code fields} list invisible to the content-driven index. A
+	 *  {@link Map} becomes a JSON OBJECT: it was stringified too
+	 *  ({@code "upstream_seen": "{no_later_than=2026-12-13, …}"} on every pin stub
+	 *  of 2026-12). */
 	private static void putValue(ObjectNode o, String k, Object v) {
-		if (v instanceof Boolean b) {
+		if (v instanceof Map<?, ?> map) {
+			o.set(k, MAPPER.valueToTree(map));
+		} else if (v instanceof tools.jackson.databind.JsonNode node) {
+			o.set(k, node);
+		} else if (v instanceof Boolean b) {
 			o.put(k, b);
 		} else if (v instanceof Integer i) {
 			o.put(k, i);
