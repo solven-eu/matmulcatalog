@@ -312,6 +312,11 @@ public class GenerateCatalogManifest {
 			if ("unknown".equals(source) && root.has("lineage_compact")) {
 				source = attributeSourceFromLineage(root.get("lineage_compact").asString());
 			}
+			// A derived file whose lineage was retired (StubExplicitLineages --retire-lineage) has neither a
+			// source nor a live lineage to attribute it from: label it as ours, or the SPA shows "(unknown)".
+			if ("unknown".equals(source) && root.has("lineage_unreproducible")) {
+				source = UNREPRODUCIBLE_SOURCE;
+			}
 			boolean isComplex = SchemeIO.isComplex(root);
 			boolean isZ2 = SchemeIO.isZ2(root);
 
@@ -1041,6 +1046,12 @@ public class GenerateCatalogManifest {
 		String cap = Character.toUpperCase(author.charAt(0)) + author.substring(1);
 		return cap + year;
 	}
+
+	/**
+	 * Display source of a derived file whose lineage was retired as unreproducible: built by our closure, but no
+	 * recipe survives to attribute it from. Matches the SPA's {@code ^(Derived|Composed)[_-]} rule (no citation).
+	 */
+	public static final String UNREPRODUCIBLE_SOURCE = "Derived-closure (lineage not reproducible)";
 
 	/** Lineage-attributed formula constructions: a lineage-only stub carries no
 	 *  on-disk source, but its constructive head has a known author. Covers the

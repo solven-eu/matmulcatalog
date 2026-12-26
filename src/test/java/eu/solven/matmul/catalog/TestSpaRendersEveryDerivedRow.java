@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
+import eu.solven.matmul.docs.generate.GenerateCatalogManifest;
+
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -72,6 +74,19 @@ public class TestSpaRendersEveryDerivedRow {
 			if (!composed.matcher(compact).find()) unknown.add(s.path("file").asString() + " :: " + compact);
 		}
 		assertThat(unknown).as("rows the SPA renders as \"(unknown)\"").isEmpty();
+	}
+
+	/**
+	 * A file whose lineage was retired as unreproducible has no source and no live lineage: the manifest labels it
+	 * {@link GenerateCatalogManifest#UNREPRODUCIBLE_SOURCE}, which the SPA must render as a derived row with no
+	 * citation. (The 192 files #113 retired showed "(unknown)" until 2026-12-26.)
+	 */
+	@Test
+	public void the_unreproducible_lineage_label_renders_as_derived() throws Exception {
+		String js = Files.readString(Path.of("docs/catalog.js"));
+		assertThat(js).contains("if (/^(Derived|Composed)[_-]/i.test(rawSource))");
+		assertThat(Pattern.compile("^(Derived|Composed)[_-]", Pattern.CASE_INSENSITIVE)
+				.matcher(GenerateCatalogManifest.UNREPRODUCIBLE_SOURCE).find()).isTrue();
 	}
 
 	private static int[] range(int n) {
