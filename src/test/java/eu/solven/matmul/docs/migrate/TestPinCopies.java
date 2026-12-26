@@ -136,6 +136,38 @@ class TestPinCopies {
 		assertThat(leaf.pinned().path()).isEqualTo(copyFile);
 	}
 
+	/**
+	 * 2026-12-26: converting Perminov's ⟨4,7,8⟩ copy {@code 281318d} left the derived explicit ⟨4,8,7⟩
+	 * {@code derived-39ff712} (the same content re-oriented, its lineage pinning {@code 4x7x8@281318d…}) as
+	 * the only explicit holder of that hash with pins off: its lineage resolved to itself. After converting,
+	 * every ref to a converted hash must resolve to a source holder (the pin stub), never a derived file.
+	 */
+	@Test
+	void refs_to_a_converted_hash_resolve_to_the_pin_not_to_a_derived_twin() throws Exception {
+		NonCubicBilinearAlgorithm alg = NonCubicBilinearAlgorithm.naive(2, 2, 3);
+		String hash = SchemeIO.contentHash(alg);
+		String path = "schemes/results/ZT/2x2x3_m12_ZT.json";
+		Path copyFile = writeCopy(alg, path);
+		JsonNode copy = SchemeIO.parseJson(copyFile.toFile());
+		PinCopies.Copy c = PinCopies.classify(copyFile, copy, UpstreamRepositoryRegistry.get()).orElseThrow();
+		// The derived twin: the same content at ⟨2,3,2⟩, its lineage pinning the copy's hash.
+		Path twin = Files.createDirectories(root.resolve("derived/section3")).resolve("2x3x2-r12-derived.json");
+		SchemeIO.write(alg.orientAs(2, 3, 2).orElseThrow(), twin.toFile(),
+				new eu.solven.matmul.catalog.Lineage.Dce(new eu.solven.matmul.catalog.Lineage.Atom("2x2x3@" + hash)));
+		SchemeIO.updateFields(twin.toFile(), java.util.Map.of("fields", List.of("Z", "Q", "R", "C")), List.of(), true);
+
+		PinCopies.pinFromBytes(c, copy, path, upstreamBytes(alg), COMMIT);
+		assertThat(PinCopies.checkConvertedRefsResolve(root, List.of(copyFile))).isEmpty();
+
+		// Had the conversion left no source holder (here: the stub's lineage is no pin any more), the
+		// ref would land on the derived twin: reported.
+		JsonNode stub = SchemeIO.parseJson(copyFile.toFile());
+		SchemeIO.writeStub(alg, copyFile.toFile(), new eu.solven.matmul.catalog.Lineage.Atom("naive-2x2x3"),
+				SchemeIO.fieldTags(stub));
+		assertThat(PinCopies.checkConvertedRefsResolve(root, List.of(copyFile)))
+				.anySatisfy(p -> assertThat(p).contains("2x3x2-r12-derived.json"));
+	}
+
 	@Test
 	void different_content_is_refused_and_the_copy_stays() throws Exception {
 		NonCubicBilinearAlgorithm alg = strassen();

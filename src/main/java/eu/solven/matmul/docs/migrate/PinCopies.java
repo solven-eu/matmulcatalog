@@ -761,6 +761,81 @@ public final class PinCopies {
 			pool.shutdown();
 		}
 		report(root, work, results, execute, originArg);
+		if (execute) {
+			List<Path> converted = results.stream()
+					.filter(r -> r.status() == Status.CONVERTIBLE || r.status() == Status.STALE_PATH_MATCHED)
+					.map(r -> r.copy().file()).sorted().toList();
+			List<String> problems = checkConvertedRefsResolve(root, converted);
+			problems.forEach(p -> log.error("[REF-CHECK] {}", p));
+			if (!problems.isEmpty()) {
+				log.error("{} ref(s) to converted hashes no longer resolve to a source: repair before committing",
+						problems.size());
+				System.exit(1);
+			}
+			log.info("[REF-CHECK] every ref to the {} converted hashes resolves to a source holder", converted.size());
+		}
+	}
+
+	/**
+	 * After converting copies into pin stubs: every hash ref to a converted scheme ({@code shape@hash}, full
+	 * and 7-char) must still resolve, in the provenance sense ({@link eu.solven.matmul.search.LineageReplayer#leafFile}),
+	 * to a SOURCE holder of that content ({@link FieldAwareLookup#isSource}: the pin stub itself, or another
+	 * lineage-free copy) — checked with pins NOT decoded, the mode of the catalog-wide lineage scan, where the
+	 * pin stub stops being an explicit holder. Before 2026-12-26 nothing checked it, and a derived explicit
+	 * re-orientation of a converted copy (⟨4,8,7⟩ {@code derived-39ff712} over ⟨4,7,8⟩ {@code 281318d}) became
+	 * the only explicit holder of the hash its own lineage pins: a provenance self-loop. Returns the problems
+	 * (empty when every ref resolves to a source).
+	 */
+	public static List<String> checkConvertedRefsResolve(Path root, List<Path> converted) {
+		String previous = System.getProperty("matmul.lookup.pins");
+		System.setProperty("matmul.lookup.pins", "off");
+		FieldAwareLookup.invalidateCache();
+		List<String> problems = new ArrayList<>();
+		Map<String, FieldAwareLookup> lookups = new TreeMap<>();
+		Map<String, eu.solven.matmul.search.LineageReplayer> replayers = new TreeMap<>();
+		try {
+			for (Path f : converted) {
+				JsonNode stub;
+				try {
+					stub = SchemeIO.parseJson(f.toFile());
+				} catch (IOException | RuntimeException e) {
+					problems.add(root.relativize(f) + ": unreadable after conversion: " + e);
+					continue;
+				}
+				String hash = SchemeIO.readHash(stub);
+				JsonNode nn = stub.path("n");
+				if (hash == null || !nn.isArray() || nn.size() != 3) {
+					problems.add(root.relativize(f) + ": no stamped hash / shape");
+					continue;
+				}
+				List<String> fields = SchemeIO.fieldTags(stub);
+				String field = fields.contains("Q") || fields.isEmpty() ? "Q" : fields.get(0);
+				FieldAwareLookup lookup = lookups.computeIfAbsent(field, k -> new FieldAwareLookup(k, root));
+				eu.solven.matmul.search.LineageReplayer replayer = replayers.computeIfAbsent(field,
+						k -> eu.solven.matmul.search.LineageReplayer.withDefaultPool(lookup));
+				String shape = nn.get(0).asInt() + "x" + nn.get(1).asInt() + "x" + nn.get(2).asInt();
+				for (String ref : List.of(shape + "@" + hash, shape + "@" + hash.substring(0, 7))) {
+					Optional<Path> target;
+					try {
+						target = replayer.leafFile(ref);
+					} catch (RuntimeException e) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolution throws " + e);
+						continue;
+					}
+					if (target.isEmpty()) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolves to nothing");
+					} else if (!lookup.isSource(target.get())) {
+						problems.add(ref + " (" + root.relativize(f) + "): resolves to the derived file "
+								+ target.get().getFileName() + " instead of a source (the pin stub)");
+					}
+				}
+			}
+		} finally {
+			if (previous == null) System.clearProperty("matmul.lookup.pins");
+			else System.setProperty("matmul.lookup.pins", previous);
+			FieldAwareLookup.invalidateCache();
+		}
+		return problems;
 	}
 
 	static void report(Path root, Path work, List<Result> results, boolean execute, String origin) throws IOException {

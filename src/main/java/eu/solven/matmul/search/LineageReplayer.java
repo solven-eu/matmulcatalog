@@ -545,9 +545,29 @@ public final class LineageReplayer {
 	 * PROVENANCE edge, which a consumer replaying lineages instead of matrices follows.
 	 */
 	public Optional<Path> leafFile(String ref) {
-		LeafResolution leaf = classifyLeaf(ref);
+		return leafFile(ref, null);
+	}
+
+	/**
+	 * {@link #leafFile(String)} for a ref carried by {@code referrer}'s lineage: never {@code referrer}
+	 * itself (a ref cannot mean the file that contains it), and, for a hash ref, the SOURCE holder of
+	 * the content (lineage-free, or an upstream pin stub even when it is not decoded) over a derived
+	 * file that merely holds the same content. The replay reads the same content either way; the
+	 * provenance must end at the source, else a derived re-orientation of a pinned scheme, the only
+	 * explicit holder of its hash once the copy became a pin stub, points at itself (2026-12-26,
+	 * ⟨4,8,7⟩ {@code derived-39ff712}).
+	 */
+	public Optional<Path> leafFile(String ref, Path referrer) {
+		LeafResolution leaf = classifyLeaf(ref, referrer);
 		return switch (leaf.cls()) {
-			case PINNED -> Optional.ofNullable(leaf.pinned().path());
+			case PINNED -> {
+				Path p = leaf.pinned().path();
+				if (p != null && !lookup.isSource(p)) {
+					Optional<Path> pin = pinStubHolding(leaf.shape(), ref.substring(ref.indexOf('@') + 1), referrer);
+					if (pin.isPresent()) yield pin;
+				}
+				yield Optional.ofNullable(p);
+			}
 			case PINNED_STUB -> Optional.of(leaf.stubFile());
 			case SHAPE_BEST, LEGACY_SHAPE_BEST -> {
 				ShapeTarget t = shapeTarget(leaf.shape()[0], leaf.shape()[1], leaf.shape()[2]);
@@ -563,6 +583,41 @@ public final class LineageReplayer {
 	 * single source of truth for what {@link #resolveLeaf} will do with the ref.
 	 */
 	public LeafResolution classifyLeaf(String ref) {
+		return classifyLeaf(ref, null);
+	}
+
+	/**
+	 * The upstream pin stub at ⟨sh⟩ whose stamped hash is {@code hash} (exact first, then prefix), other
+	 * than {@code exclude}: the source of that content, decoded or not.
+	 */
+	private Optional<Path> pinStubHolding(int[] sh, String hash, Path exclude) {
+		Path ex = exclude == null ? null : exclude.toAbsolutePath().normalize();
+		Path prefix = null;
+		for (Path cand : lookup.findFiles(sh[0], sh[1], sh[2])) {
+			if (ex != null && cand.toAbsolutePath().normalize().equals(ex)) continue;
+			try {
+				JsonNode root = SchemeIO.parseJson(cand.toFile());
+				String stamped = SchemeIO.readHash(root);
+				if (stamped == null || !stamped.startsWith(hash)
+						|| eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isEmpty()) {
+					continue;
+				}
+				if (stamped.equals(hash)) return Optional.of(cand);
+				if (prefix == null) prefix = cand;
+			} catch (Exception e) {
+				// unreadable candidate — keep scanning
+			}
+		}
+		return Optional.ofNullable(prefix);
+	}
+
+	/**
+	 * {@link #classifyLeaf(String)} for a ref carried by {@code referrer}'s lineage: a hash ref never
+	 * resolves to {@code referrer} (see {@link FieldAwareLookup#findByHash(int, int, int, String, Path)}).
+	 * {@code null} = no referrer (a replay of a lineage that is in no file).
+	 */
+	public LeafResolution classifyLeaf(String ref, Path referrer) {
+		Path ex = referrer == null ? null : referrer.toAbsolutePath().normalize();
 		// Hash-ref: "{n}x{m}x{p}@{contentHash}" — the EXACT scheme by content hash
 		// (precise; avoids the shape-ref picking a bud-poor sibling of the same
 		// shape/rank/adds). A hash that no longer resolves is DANGLING → the replay
@@ -574,14 +629,17 @@ public final class LineageReplayer {
 			Matcher hm = SHAPE_REF.matcher(shapePart);
 			if (hm.matches()) {
 				int[] sh = { Integer.parseInt(hm.group(2)), Integer.parseInt(hm.group(3)), Integer.parseInt(hm.group(4)) };
-				Optional<FieldAwareLookup.WithSource> byHash = lookup.findByHash(sh[0], sh[1], sh[2], hash);
+				Optional<FieldAwareLookup.WithSource> byHash = lookup.findByHash(sh[0], sh[1], sh[2], hash, ex);
 				if (byHash.isPresent()) {
 					return new LeafResolution(LeafClass.PINNED, sh, null, byHash.get());
 				}
 				// findByHash only hashes materialised candidates — a ref pinned to a
 				// STUB's hash never matched it (audit 2026-06-10 blind spot). Check the
-				// stubs' stamped "hash" field.
+				// stubs' stamped "hash" field. An upstream pin stub first: it is the source.
+				Optional<Path> pinStub = pinStubHolding(sh, hash, ex);
+				if (pinStub.isPresent()) return new LeafResolution(LeafClass.PINNED_STUB, sh, pinStub.get(), null);
 				for (Path cand : lookup.findFiles(sh[0], sh[1], sh[2])) {
+					if (ex != null && cand.toAbsolutePath().normalize().equals(ex)) continue;
 					try {
 						JsonNode candRoot = SchemeIO.parseJson(cand.toFile());
 						String stamped = SchemeIO.readHash(candRoot);
