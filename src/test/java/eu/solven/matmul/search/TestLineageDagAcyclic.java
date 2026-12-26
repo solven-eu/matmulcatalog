@@ -48,23 +48,15 @@ public class TestLineageDagAcyclic {
 	}
 
 	/**
-	 * Provenance loops through an explicit file (matrices + lineage) known on 2026-12-25, keyed by
-	 * {@link #cycleKey}. They replay today (the matrices end the descent) but their recorded
-	 * derivation is circular. Both are SAME-CONTENT TWINS: the derived file carries the hash of an
-	 * imported one ({@code 3x3x6-r40-smirnov13-d246191}, {@code 8x14x16-r1104-perminov_Q-a062784}),
-	 * and the moving leaf (legacy stem / bare shape) resolves to the derived twin, whose lineage
-	 * points back. {@code FreezeLineageLeaves} does NOT remove them: it rewrites stubs only, and
-	 * freezing the stub's leaf pins the same loop. The repair is in the schemes repository: point the
-	 * explicit file's lineage at the import (or retire the derived twin). This list may only shrink;
-	 * an entry that no longer loops is reported so it gets deleted.
+	 * Provenance loops through an explicit file (matrices + lineage) tolerated, keyed by
+	 * {@link #cycleKey}. EMPTY since 2026-12-26: the two loops of 2026-12-25 (same-content twins of
+	 * Smirnov's ⟨3,3,6⟩=40 {@code d246191} and Perminov's Q ⟨8,14,16⟩=1104 {@code a062784}) no longer
+	 * loop, and the ⟨4,8,7⟩ {@code derived-39ff712} self-loop over the ⟨4,7,8⟩ Perminov pin was repaired
+	 * (the file is a stub; a hash ref resolves to the source holder, never to the file carrying it:
+	 * {@code TestLineageRefNeverResolvesToItself}). A new loop is repaired in the schemes repository,
+	 * never added here.
 	 */
-	static final Map<String, String> KNOWN_EXPLICIT_LOOPS = Map.of(
-			"3x3x6-r40-derived-d246191.json | 3x3x7-r49-derived-00460b6.json",
-			"explicit ⟨3,3,7⟩ = ConcatCols(naive, legacy stem 3x3x6-r40-smirnov13-d246191) → resolves to the derived"
-					+ " twin d246191 (explicit), = Project(3x3x7@00460b6). Twin of Smirnov 2013's ⟨3,3,6⟩=40.",
-			"8x14x16-r1104-derived-a062784.json | 8x14x17-r1216-derived-d91a546.json",
-			"explicit ⟨8,14,16⟩ a062784 = Project(bare 8x14x17) → stub d91a546 = ConcatCols(naive, bare 8x14x16) →"
-					+ " back to a062784. Twin of Perminov's Q ⟨8,14,16⟩=1104.");
+	static final Map<String, String> KNOWN_EXPLICIT_LOOPS = Map.of();
 
 	/** Walks every stub of the catalog: runs in CI's catalog-iterating job, not the fast one. */
 	@Test
