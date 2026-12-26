@@ -62,13 +62,13 @@ import tools.jackson.databind.node.ObjectNode;
  * on the next run.
  *
  * <pre>
- *   --direction=over|all   over (default): only recorded &lt; replayed (false claims);
+ *   --direction=over|all|loose   over (default): only recorded &lt; replayed (false claims);
+ *                          loose: only recorded &gt; replayed (leave over-claims for a diagnosis);
  *                          all: also tighten recorded &gt; replayed
  *   --execute              write (default: dry-run, report only)
  *   --schemes-root=PATH    default src/main/resources/catalog/schemes
  *   --staging=PATH         default target/restamp-staging (wiped at start)
- *   --files=LIST           only the stubs listed in LIST (one path per line), not every stub under the root;
- *                          re-pinning still scans the whole root
+ *   --files=PATH           only the stubs listed in PATH (one path per line), not the whole catalog
  * </pre>
  */
 @Slf4j
@@ -105,20 +105,26 @@ public final class RestampStubRanks {
 		List<String> argv = Arrays.asList(args);
 		boolean execute = argv.contains("--execute");
 		boolean all = argv.stream().anyMatch(a -> a.equals("--direction=all"));
+		boolean loose = argv.stream().anyMatch(a -> a.equals("--direction=loose"));
 		Path root = Path.of(argv.stream().filter(a -> a.startsWith("--schemes-root=")).map(a -> a.substring(15))
 				.findFirst().orElse("src/main/resources/catalog/schemes"));
 		Path staging = Path.of(argv.stream().filter(a -> a.startsWith("--staging=")).map(a -> a.substring(10))
 				.findFirst().orElse("target/restamp-staging"));
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
-		// --files=<list>: only these files (one path per line, stubs kept), e.g. the loose stubs a freeze reported.
-		Optional<Path> fileList = argv.stream().filter(a -> a.startsWith("--files=")).map(a -> Path.of(a.substring(8)))
+		// --files=PATH: only the stubs listed there (one path per line, e.g. a previous dry run's drift list),
+		// instead of replaying every stub of the catalog.
+		Optional<Path> only = argv.stream().filter(a -> a.startsWith("--files=")).map(a -> Path.of(a.substring(8)))
 				.findFirst();
-		List<Path> stubs = fileList.isPresent() ? listedStubs(fileList.get()) : stubs(root);
-		log.info("RestampStubRanks: {} stubs under {} (direction={}, {})", stubs.size(), root, all ? "all" : "over",
+		List<Path> stubs = only.isPresent()
+				? Files.readAllLines(only.get()).stream().map(String::trim).filter(l -> !l.isEmpty()).map(Path::of)
+						.collect(Collectors.toList())
+				: stubs(root);
+		log.info("RestampStubRanks: {} stubs under {} (direction={}, {})", stubs.size(), root,
+				all ? "all" : loose ? "loose" : "over",
 				execute ? "EXECUTE" : "dry-run");
 		List<Drift> drifts = drifts(stubs, replayer);
-		List<Drift> todo = drifts.stream().filter(d -> all || d.overClaim()).collect(Collectors.toList());
+		List<Drift> todo = drifts.stream().filter(d -> all || (loose ? !d.overClaim() : d.overClaim())).collect(Collectors.toList());
 		log.info("{} stub(s) drifted ({} over-claims, {} loose); {} selected", drifts.size(),
 				drifts.stream().filter(Drift::overClaim).count(), drifts.stream().filter(d -> !d.overClaim()).count(),
 				todo.size());
@@ -185,18 +191,6 @@ public final class RestampStubRanks {
 		}
 	}
 
-	/** The stubs among the files listed in {@code list} (one path per line; blank lines and non-stubs skipped). */
-	static List<Path> listedStubs(Path list) throws IOException {
-		List<Path> out = new ArrayList<>();
-		for (String l : Files.readAllLines(list)) {
-			String s = l.strip();
-			if (s.isEmpty()) continue;
-			Path p = Path.of(s);
-			if (Files.isRegularFile(p) && SchemeIO.isStub(SchemeIO.parseJson(p.toFile()))) out.add(p);
-		}
-		return out;
-	}
-
 	static List<Path> stubs(Path root) throws IOException {
 		List<Path> out = new ArrayList<>();
 		try (Stream<Path> s = Files.walk(root)) {
@@ -242,7 +236,7 @@ public final class RestampStubRanks {
 		NonCubicBilinearAlgorithm rep = replayer.replayFromFile(stub.toFile());
 		// The lineage operators are trusted (VerifyAllSchemes certifies them), but a stub
 		// that is about to become a catalog record gets the cheap independent check too.
-		if (!Verifier.passesRandomMatmulSpotCheck(rep, 2_000, 42L)) {
+		if (!Verifier.passesRandomMatmulSpotCheck(rep)) {
 			throw new IllegalStateException(stub + ": the replayed scheme fails the matmul spot-check — not rewriting");
 		}
 		// The old claim, capped at what the atoms prove TODAY: a bare-shape leaf may have moved to
@@ -251,6 +245,9 @@ public final class RestampStubRanks {
 		List<String> fields = lookup == null ? SchemeIO.fieldTags(old)
 				: eu.solven.matmul.docs.verify.VerifyLineageFieldCompat.cappedAtLineageFloor(SchemeIO.fieldTags(old),
 						lineage, lookup);
+		// …and at what the replayed coefficients can carry: the lineage floor does not see a claim the NEW
+		// matrices lost (⟨3,22,24⟩ 1160 → 1158 kept F2 over even denominators, 2026-12-25).
+		fields = SchemeIO.narrowFieldsToCoefficients(rep, fields);
 		String canonical = SchemeIO.canonicalName(rep, noteOf(stub.getFileName().toString()));
 		Path out = stub.resolveSibling(canonical);
 		Path staged = stagingDir.resolve(stub.getFileName().toString() + ".new.json");

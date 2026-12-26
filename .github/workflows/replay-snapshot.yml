@@ -1,0 +1,270 @@
+name: Replay snapshot (quarterly, cold pin cache)
+
+# Rebuilds every catalog-best scheme per (format, field) from a COLD pin cache and checks it is
+# still the scheme the catalog recorded: eu.solven.matmul.docs.verify.ReplaySnapshot.
+#
+# Why: since 2026-12-22 the catalog holds third-party schemes as pins (repo, commit, path, sha256;
+# references/EXTERNAL_SCHEME_REPOSITORIES.md), and most derived stubs stand on them. Every other job
+# reads the pin cache or a few stubs; this one is the only end-to-end proof that the whole catalog
+# still BUILDS from the hosts (origin, then the solven-eu mirror fork) months after it was written.
+#
+# Per scheme (manifest row): it builds; its content hash equals the stamped `hash`; rank and format
+# agree; it computes matmul over its declared fields (exact F2/F3 up to max dimension 16, random
+# spot checks above); which source served each pin (ORIGIN / MIRROR / CACHE), its publisher and
+# licence.
+#
+# Shards (each a fresh runner, so each shard's cache is cold). Work is balanced by estimated dense
+# cells, heaviest first. Measured 2026-12-22 on a 4-thread laptop, cold cache: max-dim <=16
+# (1523 files, 990 pins, 760 MB downloaded) 1.5 min; 17..24 (2198 files) 2 min; 25..32 (4400
+# files, Sidebottom / He / Aviv / derived 17..32) ~45 min extrapolated from a 1/100 shard. A hosted
+# runner (4 vCPU / 16 GB for this public repository) is ~2-3x slower: ~15-40 min per shard, about
+# 3 runner-hours a quarter in all, far under the 6 h per-job cap. Nothing here needs more than a hosted
+# runner: the largest replay (a <32,32,32>, ~15k products) is ~400 MB dense, the heap is sized from
+# the runner's memory, and a shard's cold pin cache stays in the low GBs (disk ~14 GB).
+#
+# Outputs: one artifact per shard (manifest + bundle part), then a release `replay-snapshot-YYYY-MM`
+# with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle: what
+# REBUILDS each scheme, not its expansion (the stub's lineage, every catalog atom its replay reads,
+# every pin it reaches, converted to our own JSON under pins/<sha256>.json), replayable with no network. One solid `bundle-<shard>.tar.xz` per
+# shard (plain JSON inside: xz -9e on plain JSON beat per-file gzip by ~40 %), split in <2 GB parts if larger.
+# LICENCE: the bundle holds only schemes whose every pin
+# resolves to a publisher with a licence in references/catalogs/upstream-repositories.json (and not
+# under review); a scheme resting on an unlicensed source (Canli, Shukla, the vendored LITA
+# archives, Zortex until its late licence is reviewed) is in the manifest by hash only.
+#
+# Failures (a scheme that does not build, a stale hash, a field over-claim): the shard goes red, the
+# publish job opens or comments on the issue labelled `replay-snapshot`, then fails too.
+#
+# Manual: `gh workflow run replay-snapshot.yml` (inputs: sources=mirror proves the forks alone serve
+# every pin; bundle=false skips the release bundle).
+on:
+  schedule:
+    - cron: '0 3 1 1,4,7,10 *' # quarterly: 1 Jan / Apr / Jul / Oct, 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: 'Network sources after the (cold) cache: origin,mirror (default) or mirror (fork-only proof)'
+        default: 'origin,mirror'
+      bundle:
+        description: 'Publish the replayed matrices (redistributable ones) as release assets'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # the release
+  issues: write     # the failure issue
+
+concurrency:
+  group: replay-snapshot
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350          # under the 6 h hosted-runner cap, with room for the upload
+    strategy:
+      fail-fast: false            # one broken shard must not hide the others' results
+      matrix:
+        include:
+          - { name: d01-16,   min: 1,  max: 16, shard: 1/1 }
+          - { name: d17-24-1, min: 17, max: 24, shard: 1/2 }
+          - { name: d17-24-2, min: 17, max: 24, shard: 2/2 }
+          - { name: d25-32-1, min: 25, max: 32, shard: 1/6 }
+          - { name: d25-32-2, min: 25, max: 32, shard: 2/6 }
+          - { name: d25-32-3, min: 25, max: 32, shard: 3/6 }
+          - { name: d25-32-4, min: 25, max: 32, shard: 4/6 }
+          - { name: d25-32-5, min: 25, max: 32, shard: 5/6 }
+          - { name: d25-32-6, min: 25, max: 32, shard: 6/6 }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          submodules: true
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Compile
+        run: mvn -B -ntp -q compile
+
+      - name: Replay shard ${{ matrix.name }} (${{ matrix.shard }}) from a cold pin cache
+        id: replay
+        env:
+          SOURCES: ${{ inputs.sources || 'origin,mirror' }}
+          BUNDLE: ${{ (github.event_name == 'schedule' || inputs.bundle) && '--bundle' || '' }}
+        run: |
+          mkdir -p target/oom-dumps target/cold-pins
+          # Heap: 70 % of the runner's memory (7 GB private / 16 GB public runners); one thread per core.
+          mem_mb=$(awk '/MemTotal/ {print int($2 / 1024 * 0.7)}' /proc/meminfo)
+          threads=$(nproc)
+          echo "heap ${mem_mb}m, ${threads} thread(s), sources ${SOURCES}"
+          export MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/cold-pins -Dmatmul.replay.cache="
+          set +e
+          mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
+            -Dexec.args="--min-dim=${{ matrix.min }} --max-dim=${{ matrix.max }} --shard=${{ matrix.shard }} --threads=${threads} --sources=${SOURCES} ${BUNDLE} --out=target/replay-snapshot"
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "pin cache: $(ls target/cold-pins | wc -l) file(s), $(du -sh target/cold-pins | cut -f1)"
+          if [ -f target/replay-snapshot/summary.json ]; then
+            { echo "### Replay shard ${{ matrix.name }}"; echo '```json'; cat target/replay-snapshot/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # The bundle must rebuild itself: replay it OFFLINE (its own schemes, its own converted pins, an
+          # empty pin cache, no network source, no replay cache).
+          # A missing atom, or a leaf resolving differently inside the bundle, fails the shard here
+          # instead of shipping a bundle that cannot rebuild what it claims.
+          bundle_rc=0
+          if [ -d target/replay-snapshot/bundle ]; then
+            set +e
+            MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/offline-empty-cache -Dmatmul.upstream.converted=$PWD/target/replay-snapshot/bundle/pins -Dmatmul.upstream.sources= -Dmatmul.replay.cache=" \
+              mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
+              -Dexec.args="--schemes-root=target/replay-snapshot/bundle/schemes --min-dim=1 --max-dim=32 --threads=${threads} --out=target/bundle-check"
+            bundle_rc=$?
+            set -e
+            cp target/bundle-check/failures.txt target/replay-snapshot/bundle-check-failures.txt 2>/dev/null || true
+          fi
+          echo "bundle_rc=$bundle_rc" >> "$GITHUB_OUTPUT"
+          # The bundle travels as one solid xz archive per shard (plain JSON inside: one solid stream
+          # compresses far better than per-file gzip). The publish job releases it as is.
+          if [ -d target/replay-snapshot/bundle ]; then
+            tar -C target/replay-snapshot -cf - bundle | xz -9e -T0 > "target/replay-snapshot/bundle-${{ matrix.name }}.tar.xz"
+            rm -rf target/replay-snapshot/bundle
+            ls -la target/replay-snapshot/bundle-*.tar.xz
+          fi
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: replay-${{ matrix.name }}
+          path: target/replay-snapshot/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0    # the bundle is already xz
+
+      - name: Upload heap dump (on OOM)
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: replay-${{ matrix.name }}-oom-dumps
+          path: target/oom-dumps/*.hprof
+          if-no-files-found: ignore
+
+      - name: Fail loudly when a scheme did not replay
+        if: steps.replay.outputs.rc != '0'
+        run: |
+          echo "::error title=replay snapshot::shard ${{ matrix.name }} exit ${{ steps.replay.outputs.rc }}"
+          head -n 200 target/replay-snapshot/failures.txt 2>/dev/null || echo "(no failures.txt: the driver crashed)"
+          exit 1
+
+      - name: Fail loudly when the bundle does not rebuild itself offline
+        if: steps.replay.outputs.bundle_rc != '0' && steps.replay.outputs.bundle_rc != ''
+        run: |
+          echo "::error title=replay snapshot bundle::shard ${{ matrix.name }}: the bundle does not replay from itself (exit ${{ steps.replay.outputs.bundle_rc }})"
+          head -n 200 target/replay-snapshot/bundle-check-failures.txt 2>/dev/null || echo "(no failures file: the driver crashed)"
+          exit 1
+
+  publish:
+    needs: replay
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Checkout (registry, for NOTICE)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download shard results
+        uses: actions/download-artifact@v5
+        with:
+          pattern: replay-d*
+          path: shards
+
+      - name: Merge manifests, check every shard reported
+        id: merge
+        run: |
+          mkdir -p out
+          expected="d01-16 d17-24-1 d17-24-2 d25-32-1 d25-32-2 d25-32-3 d25-32-4 d25-32-5 d25-32-6"
+          : > out/missing-shards.txt
+          for s in $expected; do
+            [ -f "shards/replay-$s/summary.json" ] || echo "$s" >> out/missing-shards.txt
+          done
+          cat shards/replay-*/manifest.jsonl 2>/dev/null | jq -c . | sort > out/manifest.jsonl || true
+          jq -s '{schemes: length,
+                  by_status: (group_by(.status) | map({key: .[0].status, value: length}) | from_entries),
+                  by_kind: (group_by(.kind) | map({key: .[0].kind, value: length}) | from_entries),
+                  pins_by_source: ([.[].pins[]?.via] | group_by(.) | map({key: .[0], value: length}) | from_entries),
+                  redistributable: (map(select(.redistributable)) | length),
+                  withheld: (map(select(.redistributable | not)) | length)}' out/manifest.jsonl > out/summary.json
+          jq -r 'select(.status != "ok") | "\(.status)\t\(.file)\t\(.axes | join(","))\t\(.error // "")"' out/manifest.jsonl \
+            | sort > out/failures.tsv
+          echo "failures=$(wc -l < out/failures.tsv)" >> "$GITHUB_OUTPUT"
+          echo "missing=$(wc -l < out/missing-shards.txt)" >> "$GITHUB_OUTPUT"
+          { echo "### Replay snapshot"; echo '```json'; cat out/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Assemble the release (manifest + bundle parts + SHA256SUMS + NOTICE)
+        run: |
+          cd out
+          # NOTICE: every publisher whose files the bundle holds, with its licence and citation (attribution).
+          {
+            echo "# Replay snapshot $(date -u +%Y-%m) — third-party content"
+            echo
+            echo "Generated by $RUN_URL. The bundle holds replayed matrices of schemes whose every upstream"
+            echo "pin is published under a licence (references/catalogs/upstream-repositories.json). Schemes"
+            echo "resting on a source without a licence are listed in manifest.jsonl by hash only."
+            echo
+            cat ../shards/replay-*/notice.tsv 2>/dev/null | sort -u | awk -F'\t' '{printf "- **%s** (%s): %s\n", $1, $2, $3}'
+          } > NOTICE.md
+          xz -9e -T0 -k manifest.jsonl
+          # One solid xz per shard, released as is; release assets are capped at 2 GiB each.
+          for t in ../shards/replay-*/bundle-*.tar.xz; do
+            [ -f "$t" ] || continue
+            b=$(basename "$t")
+            if [ "$(stat -c %s "$t")" -gt $((1900 * 1024 * 1024)) ]; then
+              split -b 1900m -d -a 2 "$t" "$b.part-"
+            else
+              cp "$t" .
+            fi
+          done
+          sha256sum manifest.jsonl.xz summary.json failures.tsv NOTICE.md bundle-*.tar.xz* 2>/dev/null > SHA256SUMS
+          ls -la
+
+      - name: Publish the release
+        run: |
+          tag="replay-snapshot-$(date -u +%Y-%m)"
+          [ "${{ github.event_name }}" = "workflow_dispatch" ] && tag="${tag}-run${{ github.run_id }}"
+          notes=$(printf '%s\n\n%s\n\n%s\n' \
+            "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache. Rank-oriented: the lowest rank per (format, field); at equal rank a lineage over a pin over explicit matrices (additions are not a criterion). $RUN_URL" \
+            "Summary: \`$(jq -c . out/summary.json)\`" \
+            "The bundle holds what rebuilds each catalog-best scheme (lineages, the atoms they read, and every third-party scheme they reach, converted to our own JSON), not expanded matrices; it needs no network. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.cache=<empty dir> -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
+          gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Replay snapshot $(date -u +%Y-%m) (${{ steps.merge.outputs.failures }} failure(s))" \
+            --notes "$notes" out/manifest.jsonl.xz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
+            $(ls out/bundle-*.tar.xz* 2>/dev/null)
+
+      - name: Open / update the replay-snapshot issue on failure
+        if: always() && (steps.merge.outputs.failures != '0' || steps.merge.outputs.missing != '0')
+        run: |
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
+            "The quarterly replay snapshot found **${{ steps.merge.outputs.failures }}** non-replayable scheme(s) and **${{ steps.merge.outputs.missing }}** shard(s) without a result ($(tr '\n' ' ' < out/missing-shards.txt)). Run: $RUN_URL" \
+            "Statuses: \`not-matmul\` (the replay does not compute matmul over a declared field), \`rank-mismatch\`, \`hash-mismatch\` (it builds a valid scheme, but not the one stamped: a leaf or the stamp moved), \`replay-error\` (it does not build: a pin unavailable from origin AND mirror, a dangling leaf). Reproduce one locally: \`mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot -Dexec.args=\"--min-dim=D --max-dim=D\"\` with \`-Dmatmul.upstream.cache=<empty dir>\` in MAVEN_OPTS." \
+            '```' "$(head -c 55000 out/failures.tsv)")
+          body="${body}"$'\n```'
+          existing=$(gh issue list --repo "${{ github.repository }}" --label replay-snapshot --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${{ github.repository }}" --body "$body"
+          else
+            gh label create replay-snapshot --repo "${{ github.repository }}" --description "Catalog scheme that no longer replays" --color B60205 2>/dev/null || true
+            gh issue create --repo "${{ github.repository }}" --title "Replay snapshot: ${{ steps.merge.outputs.failures }} scheme(s) do not replay to their record" \
+              --label replay-snapshot --body "$body"
+          fi
+          exit 1

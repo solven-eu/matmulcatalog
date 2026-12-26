@@ -114,7 +114,7 @@ public class TestCatalogYearMetadata {
 
 	@Test
 	public void catalog_sources_classify_to_year_unless_allowed() throws IOException {
-		JsonNode root = new JsonMapper().readTree(Path.of("docs/catalog.json").toFile());
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged();
 		List<String> unexpectedMissing = new ArrayList<>();
 		List<String> allowedMissing = new ArrayList<>();
 		java.util.Set<String> seenSources = new java.util.HashSet<>();

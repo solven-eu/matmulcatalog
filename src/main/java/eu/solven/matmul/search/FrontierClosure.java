@@ -135,7 +135,7 @@ public final class FrontierClosure {
 		pool.add(new Base(1, 1, 2, 2, "axis-split⟨1,1,2⟩"));
 
 		JsonMapper M = JsonMapper.builder().build();
-		JsonNode root = M.readTree(CATALOG_JSON);
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged(CATALOG_JSON.toPath());
 		JsonNode schemes = root.get("schemes");
 		// Best rank per canonical (sorted) shape, restricted to leaf NC R/Q/Z.
 		Map<String, long[]> best = new HashMap<>();
@@ -234,7 +234,7 @@ public final class FrontierClosure {
 	/** Load the catalog SOTA from {@code docs/catalog.json}. */
 	private void loadCatalog() throws IOException {
 		JsonMapper M = JsonMapper.builder().build();
-		JsonNode root = M.readTree(CATALOG_JSON);
+		JsonNode root = eu.solven.matmul.catalog.CatalogManifest.readMerged(CATALOG_JSON.toPath());
 		JsonNode schemes = root.get("schemes");
 		Map<String, Long> bestByCanon = new HashMap<>();
 		Map<String, int[]> shapeByCanon = new HashMap<>();

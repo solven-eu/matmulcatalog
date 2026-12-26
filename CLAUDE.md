@@ -91,7 +91,9 @@ at that commit, then our fork `solven-eu/<name>` at that commit, and refuses
 other bytes. The forks are mirrors, not scan sources: keep scanning the origin.
 `scripts/sync-upstream-mirrors.sh` (3-hourly) only tags: every pinned commit gets
 `pin-<sha12>` on the fork (branches are never synced) so it stays reachable; it requests Software Heritage
-archival on a new pin, and fails loudly if a pin is reachable nowhere. A new
+archival on a new pin, and fails loudly if a pin is reachable nowhere. Quarterly,
+`replay-snapshot.yml` (`docs.verify.ReplaySnapshot`) rebuilds every catalog-best scheme from a cold
+cache against its stamped hash (issue `replay-snapshot` on failure). A new
 source = an entry in `references/catalogs/upstream-repositories.json` + a
 `solven-eu` fork of it. Design, force-push/deletion handling, licence policy:
 `references/EXTERNAL_SCHEME_REPOSITORIES.md`.
@@ -114,9 +116,15 @@ frontier and third-party archive lives in `solven-eu/matmulcatalog_schemes`, mou
 git submodule `src/main/resources/catalog/` (`schemes/`, `external/`, `frontiers/`,
 `intermediate_binaries/`). This repository holds no scheme: code, paper, docs, notes only.
 Consequences:
-- A change to schemes is **two commits**: one inside the submodule (pushed to
-  `matmulcatalog_schemes`), then one here that advances the pointer (`git add
-  src/main/resources/catalog`). Never `git add` a path *inside* the submodule from here.
+- A change to schemes is a **pair of pull requests with the same branch name**: one in
+  `matmulcatalog_schemes`, and one here if code changes too. **The code PR never moves the
+  pointer** (every two open PRs used to conflict on it): its CI checks out the same-name schemes
+  branch (`.github/actions/pr-schemes`; else schemes master), and the schemes repository's
+  validation checks out the same-name code branch. Merge the schemes PR first; the
+  `advance-schemes-pointer` workflow is the only writer of master's pointer (on a dispatch from
+  the schemes repository, hourly, or by hand; it never moves backwards). Locally, check out the
+  schemes branch in the submodule to work. Never `git add` the pointer or a path *inside* the
+  submodule from here. (Since 2026-12-26.)
 - Run `git submodule update --init` in a fresh clone or worktree before any build: without it the
   catalog is empty and every lookup-based test fails or, worse, finds nothing.
 - CI pushes to the schemes repository with the `SCHEMES_TOKEN` secret (`GITHUB_TOKEN` cannot

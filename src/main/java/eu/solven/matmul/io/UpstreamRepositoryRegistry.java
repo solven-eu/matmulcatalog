@@ -95,6 +95,28 @@ public final class UpstreamRepositoryRegistry {
 		public Optional<Entry> byRepo(String repo) {
 			return repositories.stream().filter(e -> e.repo().equals(repo)).findFirst();
 		}
+
+		/**
+		 * The entry that PUBLISHES a pin's file, for its licence and citation: a file under Perminov's
+		 * {@code schemes/known/<sub>/} is a mirror of another author's work, so it resolves to the entry
+		 * whose {@code perminovMirror} is {@code <sub>} (Canli's {@code known/arhancanli/} → licence
+		 * {@code none}); any other file to its repository's entry. Empty for an unregistered repository
+		 * or an unmapped {@code known/<sub>} (then nothing about its licence is known).
+		 */
+		public Optional<Entry> publisherOf(UpstreamPin pin) {
+			String known = "schemes/known/";
+			if (pin.path().startsWith(known)) {
+				int slash = pin.path().indexOf('/', known.length());
+				if (slash > 0) {
+					String sub = pin.path().substring(known.length(), slash);
+					Optional<Entry> author = repositories.stream().filter(e -> sub.equals(e.perminovMirror())).findFirst();
+					if (author.isPresent()) return author;
+					boolean nonRepo = nonRepoPerminovSubtrees.stream().anyMatch(s -> s.subtree().equals(sub));
+					return nonRepo ? byRepo(pin.repo()) : Optional.empty();
+				}
+			}
+			return byRepo(pin.repo());
+		}
 	}
 
 	private static volatile Registry cached;
