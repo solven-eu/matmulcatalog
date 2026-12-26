@@ -90,8 +90,15 @@ class TestCatalogPinsWellFormed {
 				problems.add(name + ": pin stub without format/rank");
 			}
 			List<String> fields = SchemeIO.fieldTags(root);
-			boolean integer = !stubPin.get().cls().equals("Q");
-			if (fields.isEmpty() || fields.contains("Z") != integer) {
+			String cls = stubPin.get().cls();
+			boolean consistent;
+			if (cls.equals("F2")) {
+				// A GF(2)-only certificate (#104): valid mod 2, and no characteristic-0 claim.
+				consistent = fields.contains("F2") && fields.stream().noneMatch(List.of("Z", "Q", "R", "C")::contains);
+			} else {
+				consistent = fields.contains("Z") == !cls.equals("Q");
+			}
+			if (fields.isEmpty() || !consistent) {
 				problems.add(name + ": fields " + fields + " contradict the pin class " + stubPin.get().cls());
 			}
 		}

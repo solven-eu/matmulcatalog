@@ -2455,6 +2455,17 @@ public final class RecursiveMaterialiser {
 					+ "lineage inference was ring-blind)", fields, narrowed, fn);
 			fields = narrowed;
 		}
+		// And the other direction: the intersection is also coefficient-blind upwards — one leaf that
+		// claims only Q (or a bare leaf whose catalog-best is Q-only today) costs an integer
+		// composition its Z / F_p. Add what the coefficients prove given the char-0 claim
+		// (SchemeIO.withCoefficientProvenFields; writeStub applies the same rule, the explicit branch
+		// needs it here).
+		java.util.List<String> widened = SchemeIO.withCoefficientProvenFields(r.alg, fields);
+		if (!widened.equals(fields)) {
+			log.info("widened fields {} → {} for {} (coefficients prove the added tag(s) given the char-0 claim)",
+					fields, widened, fn);
+			fields = widened;
+		}
 		try {
 			if (stub) {
 				SchemeIO.writeStub(r.alg, out, r.lineage, fields);

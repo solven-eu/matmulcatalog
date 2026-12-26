@@ -45,7 +45,10 @@ public final class PinNeighbours {
 	private static final Pattern PIN_LINEAGE =
 			Pattern.compile("\"lineage\"\\s*:\\s*\\{\\s*\"op\"\\s*:\\s*\"Atom\"\\s*,\\s*\"ref\"\\s*:\\s*\"Upstream\\(");
 
-	/** Every pinned stub under {@code schemesRoot} (a stub is small: the whole file is read). */
+	/**
+	 * Every characteristic-0 pinned stub under {@code schemesRoot} (a stub is small: the whole file is
+	 * read). GF(2) pins ({@code class=F2}) are left out: their rank says nothing over ℚ.
+	 */
 	public static List<Pin> pins(Path schemesRoot) {
 		List<Pin> out = new ArrayList<>();
 		try (Stream<Path> walk = Files.walk(schemesRoot)) {
@@ -55,6 +58,9 @@ public final class PinNeighbours {
 					if (Files.size(f) > 64 * 1024) return;
 					String s = Files.readString(f, StandardCharsets.UTF_8);
 					if (!PIN_LINEAGE.matcher(s).find()) return;
+					// A GF(2) certificate (class=F2, issue #70) bounds its neighbours over F₂ only: compared
+					// with the ℚ catalog it would report every char-0 neighbour as stale.
+					if (s.contains(",class=F2,")) return;
 					Matcher n = N.matcher(s);
 					Matcher m = M.matcher(s);
 					if (!n.find() || !m.find()) return;

@@ -39,8 +39,8 @@ elif [ -n "${CI:-}" ]; then
 fi
 
 # repo commit, one pair per line, from every pinned atom in the catalog.
-pins=$(grep -rhoE 'Upstream\(repo=[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+,class=[A-Z]+,commit=[0-9a-f]{40}' "$ROOT" \
-  | sed -E 's/^Upstream\(repo=([^,]+),class=[A-Z]+,commit=([0-9a-f]{40})$/\1 \2/' | sort -u)
+pins=$(grep -rhoE 'Upstream\(repo=[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+,class=[A-Z0-9]+,commit=[0-9a-f]{40}' "$ROOT" \
+  | sed -E 's/^Upstream\(repo=([^,]+),class=[A-Z0-9]+,commit=([0-9a-f]{40})$/\1 \2/' | sort -u)
 if [ -z "$pins" ]; then
   echo "no Upstream(...) pins under $ROOT"; exit 0
 fi

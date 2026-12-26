@@ -84,7 +84,7 @@ explicit file: `SchemeIO.read` and the lookup decode it (`io.UpstreamPinStubs`,
 (Until 2026-12-22 only schemes above the cap were pinned, e.g. Sidebottom's and He's
 ⟨17..32⟩ files.) `ImportUpstreamSchemeRepos --pin-large`
 gates it exactly like an explicit import, then writes a stub whose lineage is
-`Upstream(repo=…,class=ZT|Z|Q,commit=<40 hex>,path=…,sha256=<64 hex>)`
+`Upstream(repo=…,class=ZT|Z|Q|F2,commit=<40 hex>,path=…,sha256=<64 hex>)`
 (`eu.solven.matmul.io.UpstreamPin`). Never pin a branch name. Replay reads the
 local cache (`~/.cache/matmulcatalog/upstream`, keyed by sha256), then the origin
 at that commit, then our fork `solven-eu/<name>` at that commit, and refuses
