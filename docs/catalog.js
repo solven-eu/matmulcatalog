@@ -2193,9 +2193,13 @@ document.addEventListener("keydown", (e) => {
 // A bare ref (e.g. "Strassen<2,2,2>=7", "3x3x6_m40_a862", "winograd-1971-7mult")
 // is an Atom. A bare re-orientation ("9x10x13→⟨10,9,13⟩") stays an Atom — the
 // scheme is the same tensor, just re-oriented.
+// Every operator Lineage.prettyCompact renders must be listed here, or the row falls through
+// to its raw source — "(unknown)" for a stub. ∖[…] (Project, short complement form), ⊖[…]
+// (SubstProject) and ^ABC->XYZ (Transpose) were missing: 437 derived stubs showed "(unknown)"
+// (2026-12-26). Guard: TestSpaRendersEveryDerivedRow reads this regex from this file.
 function isComposedLineage(compact) {
   if (!compact) return false;
-  return /[⊗◊⊕↓]|[+]p\b|[+]n\b|[+]m\b|^R\[|^Rta\[|^R\*\[|^TA\[|^AS\(|^Kron\[|^Derived\[|^Composed\[|AxisFlip|AxisPermute|DisjointSum|->NPM|->PMN|->NMP/.test(compact);
+  return /[⊗◊⊕↓]|[∖⊖]\[|\^[ABC]{3}->[ABC]{3}|\^J<|\^π\(|[+]p\b|[+]n\b|[+]m\b|^R\[|^Rta\[|^R\*\[|^TA\[|^AS\(|^Kron\[|^Derived\[|^Composed\[|AxisFlip|AxisPermute|DisjointSum|->NPM|->PMN|->NMP/.test(compact);
 }
 
 // A formula-DERIVED lineage: a single parametric closed-form constructor call
@@ -2223,7 +2227,7 @@ function lineageHead(compact) {
   let c = compact.trim(), prev;
   do {
     prev = c;
-    c = c.replace(/\s*↓\[[^\]]*\]$/, "").replace(/\s*→⟨\d+,\d+,\d+⟩$/, "").trim();
+    c = c.replace(/\s*[↓∖⊖]\[[^\]]*\]$/, "").replace(/\s*→⟨\d+,\d+,\d+⟩$/, "").trim();
   } while (c !== prev);
   return c;
 }

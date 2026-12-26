@@ -42,4 +42,21 @@ public class TestSchemeIOAddFieldsArray {
 		assertThat(root.get("source").asString()).isEqualTo("metaflip");
 		assertThat(SchemeIO.fieldTags(root)).contains("F2", "Z");
 	}
+
+	/**
+	 * Same bug, for maps: every pin stub of 2026-12 carries {@code "upstream_seen": "{no_later_than=…}"},
+	 * a string where {@code StampReproductions} reads {@code upstream_seen.no_later_than}.
+	 */
+	@Test
+	public void map_values_become_json_objects() throws Exception {
+		File f = tmp.resolve("naive-1x1x2.json").toFile();
+		SchemeIO.write(NonCubicBilinearAlgorithm.naive(1, 1, 2), f);
+		Map<String, Object> seen = new java.util.LinkedHashMap<>();
+		seen.put("no_later_than", "2026-12-13");
+		seen.put("commit", "4c7404ca79fab43ea9176ea944e75ccab6023093");
+		SchemeIO.addFields(f, Map.of("upstream_seen", seen), true);
+		JsonNode root = SchemeIO.parseJson(f);
+		assertThat(root.get("upstream_seen").isObject()).as("a map must be a JSON object, not a stringified map").isTrue();
+		assertThat(root.path("upstream_seen").path("no_later_than").asString()).isEqualTo("2026-12-13");
+	}
 }

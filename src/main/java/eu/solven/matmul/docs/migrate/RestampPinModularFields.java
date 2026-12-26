@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.catalog.FieldRefutation;
 import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.io.UpstreamPin;
 import eu.solven.matmul.io.UpstreamPinStubs;
@@ -27,8 +28,8 @@ import tools.jackson.databind.node.ObjectNode;
  * capped a stub's fields by its class ({@code Q → [Q,R,C]}), so a rational scheme whose denominators
  * are coprime to 3 lost its F₃ (two Perminov pins were fixed by hand in schemes#8); the producer now
  * keeps the gate's verdict ({@link UpstreamPin#stubFields}), this driver repairs the stubs written
- * before. The characteristic-0 part of {@code fields[]} is kept as is; {@code fields_not[]}, when
- * present, becomes its complement. Both directions are applied: a stub claiming F₂/F₃ its bytes do
+ * before. The characteristic-0 part of {@code fields[]} is kept as is; {@code fields_not[]} becomes
+ * what the coefficients refute ({@link FieldRefutation}). Both directions are applied: a stub claiming F₂/F₃ its bytes do
  * not reduce to loses it.
  *
  * <p>Reads the pinned bytes from the local cache ({@code ~/.cache/matmulcatalog/upstream}); a cache
@@ -136,11 +137,8 @@ public final class RestampPinModularFields {
 		}
 		if (next.equals(cur)) return null;
 		root.set("fields", strings(root, next));
-		if (root.has("fields_not")) {
-			List<String> not = new ArrayList<>(ORDER.subList(0, 3));
-			not.removeAll(next);
-			root.set("fields_not", strings(root, not));
-		}
+		// What the decoded coefficients refute, never the complement of fields[].
+		root.set("fields_not", strings(root, FieldRefutation.refute(alg, next, false).fieldsNot(next)));
 		SchemeIO.updateFields(file.toFile(), root, existing, Map.of(), List.of(), execute);
 		return "fields " + cur + " → " + next;
 	}
