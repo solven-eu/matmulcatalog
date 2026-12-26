@@ -275,10 +275,15 @@ public final class FreezeLineageLeaves {
 			if (stamped != null && !stamped.isBlank() && !recombs.isEmpty()
 					&& !SchemeIO.contentHash(before).startsWith(stamped)) {
 				try {
-					NonCubicBilinearAlgorithm leafNow = replayer.replay(parsed.root());
+					// Record the serendipitous products the leaf replay builds (those inside recombination leaves
+					// too, which the legacy replay never builds), so their inner blocks are pinned below.
+					IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> recLeaf =
+							new IdentityHashMap<>();
+					NonCubicBilinearAlgorithm leafNow = replayer.replayRecordingInners(parsed.root(), recLeaf);
 					if (SchemeIO.contentHash(leafNow).startsWith(stamped)) {
 						before = leafNow;
 						keepRecordedLeaves = true;
+						rec.putAll(recLeaf);
 					}
 				} catch (RuntimeException e) {
 					// the recorded leaves do not replay: legacy it is
