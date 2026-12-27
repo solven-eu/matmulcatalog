@@ -14,13 +14,17 @@ name: Replay snapshot (quarterly, cold pin cache)
 # licence.
 #
 # Shards (each a fresh runner, so each shard's cache is cold). Work is balanced by estimated dense
-# cells, heaviest first. Measured 2026-12-22 on a 4-thread laptop, cold cache: max-dim <=16
-# (1523 files, 990 pins, 760 MB downloaded) 1.5 min; 17..24 (2198 files) 2 min; 25..32 (4400
-# files, Sidebottom / He / Aviv / derived 17..32) ~45 min extrapolated from a 1/100 shard. A hosted
-# runner (4 vCPU / 16 GB for this public repository) is ~2-3x slower: ~15-40 min per shard, about
-# 3 runner-hours a quarter in all, far under the 6 h per-job cap. Nothing here needs more than a hosted
-# runner: the largest replay (a <32,32,32>, ~15k products) is ~400 MB dense, the heap is sized from
-# the runner's memory, and a shard's cold pin cache stays in the low GBs (disk ~14 GB).
+# cells, heaviest first. Measured 2026-12-26 on a 4-thread laptop, cold cache, --bundle (schemes
+# pointer 60117bd): max-dim <=16 (1472 files, weight 0.31 G cells, 856 MB downloaded) 2 min replay +
+# 0.5 min offline check, bundle 318 MB raw -> 21 MB xz; 17..24 (2276 files, 3.5 G cells, 1.6 GB
+# downloaded) 13.5 min + 2 min, bundle 2.54 GB raw (2.52 GB of it converted pins, 2/3 Aviv Orly's) ->
+# ~105 MB xz in 6 min. 25..32 (4612 files, 28.8 G cells: 8.3x 17..24) extrapolates by weight to
+# ~20 min per shard of 6 on the laptop. A hosted runner (4 vCPU / 16 GB for this public repository)
+# is ~2-3x slower: <=1 h per 25..32 shard, a few runner-hours a quarter in all, far under the 6 h
+# per-job cap. Disk is the tighter limit (~14 GB free): a 25..32 shard holds its cold pin cache, its
+# raw bundle (converted pins: ~3-4 GB a shard by the 17..24 ratio) and the xz, so the cache is
+# deleted once the replay is done. The largest replay (a <32,32,32>, ~15k products) is ~400 MB
+# dense; the heap is sized from the runner's memory.
 #
 # Outputs: one artifact per shard (manifest + bundle part), then a release `replay-snapshot-YYYY-MM`
 # with the merged manifest (hashes only: no coefficients), SHA256SUMS, NOTICE.md and the bundle: what
@@ -111,6 +115,9 @@ jobs:
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           echo "pin cache: $(ls target/cold-pins | wc -l) file(s), $(du -sh target/cold-pins | cut -f1)"
+          # The bundle replays from its own converted pins: the cold cache is dead weight from here on,
+          # and a 25..32 shard needs the disk for its raw bundle and its xz.
+          rm -rf target/cold-pins
           if [ -f target/replay-snapshot/summary.json ]; then
             { echo "### Replay shard ${{ matrix.name }}"; echo '```json'; cat target/replay-snapshot/summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -245,7 +252,7 @@ jobs:
           notes=$(printf '%s\n\n%s\n\n%s\n' \
             "Quarterly replay of every catalog-best scheme per (format, field) from a cold pin cache. Rank-oriented: the lowest rank per (format, field); at equal rank a lineage over a pin over explicit matrices (additions are not a criterion). $RUN_URL" \
             "Summary: \`$(jq -c . out/summary.json)\`" \
-            "The bundle holds what rebuilds each catalog-best scheme (lineages, the atoms they read, and every third-party scheme they reach, converted to our own JSON), not expanded matrices; it needs no network. Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.cache=<empty dir> -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
+            "The bundle holds what rebuilds each redistributable catalog-best scheme (lineages, the atoms they read, and every third-party scheme they reach, converted to our own JSON), not expanded matrices; it needs no network. A scheme resting on a source without a licence is in manifest.jsonl by hash only (NOTICE.md lists the publishers the bundle holds). Extract it (one archive per shard): \`for f in bundle-*.tar.xz; do xz -dc \"\$f\" | tar -x; done\`; a split shard: \`cat bundle-NAME.tar.xz.part-* | xz -d | tar -x\`. Replay it offline: \`ReplaySnapshot --schemes-root=bundle/schemes\` with \`-Dmatmul.upstream.converted=bundle/pins -Dmatmul.upstream.cache=<empty dir> -Dmatmul.upstream.sources=\`. Check: \`sha256sum -c SHA256SUMS\`.")
           gh release create "$tag" --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "Replay snapshot $(date -u +%Y-%m) (${{ steps.merge.outputs.failures }} failure(s))" \
             --notes "$notes" out/manifest.jsonl.xz out/summary.json out/failures.tsv out/NOTICE.md out/SHA256SUMS \
