@@ -159,6 +159,25 @@ public final class LineageReplayer {
 		this.namedBases = namedBases;
 	}
 
+	/** Replayers over another field, sharing {@link #namedBases} (see {@link #siblingFor}). */
+	private final Map<eu.solven.matmul.algebra.Field, LineageReplayer> siblings = new ConcurrentHashMap<>();
+
+	/** This replayer, or the one over the field {@code f}'s stub is replayed in when this one reaches it. */
+	private LineageReplayer siblingFor(File f) {
+		eu.solven.matmul.algebra.Field mine = lookup.field();
+		if (mine != eu.solven.matmul.algebra.Field.F2 && mine != eu.solven.matmul.algebra.Field.F3) return this;
+		eu.solven.matmul.algebra.Field target;
+		try {
+			JsonNode root = SchemeIO.parseJson(f);
+			if (!SchemeIO.isStub(root)) return this;
+			target = lookup.replayFieldFor(SchemeIO.fieldTags(root));
+		} catch (Exception e) {
+			return this; // unreadable: the replay below reports it
+		}
+		if (target == mine) return this;
+		return siblings.computeIfAbsent(target, t -> new LineageReplayer(lookup.forField(t), namedBases));
+	}
+
 	/**
 	 * Convenience: build a replayer with the standard named-base pool
 	 * (Strassen ⟨2,2,2⟩=7, Laderman ⟨3,3,3⟩=23, …) loaded from disk.
@@ -1025,6 +1044,11 @@ public final class LineageReplayer {
 	 * shape via a Leaf node).
 	 */
 	public NonCubicBilinearAlgorithm replayFromFile(File f) {
+		// A prime-field replayer descending into a char-0 stub that carries F_p replays it over Q, the
+		// field its leaves were resolved in (FieldAwareLookup.replayFieldFor). Before the cycle guard:
+		// the sibling replayer registers this file itself.
+		LineageReplayer sibling = siblingFor(f);
+		if (sibling != this) return sibling.replayFromFile(f);
 		// Cycle guard: re-entering a file already on this thread's replay descent
 		// means the lineage references itself transitively — it would recurse forever
 		// (resolveLeaf → resolveShape → replayFromFile → …) and throw an UNCATCHABLE
