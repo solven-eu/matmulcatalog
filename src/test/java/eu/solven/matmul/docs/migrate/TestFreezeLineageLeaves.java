@@ -89,6 +89,25 @@ public class TestFreezeLineageLeaves {
 	}
 
 	/**
+	 * A stub replaying at its recorded rank but to other matrices than its stamped {@code hash} is NOT frozen: the
+	 * before/after guard alone (replay unchanged by the freeze) locked 1,112 such stubs in at the drifted content
+	 * on the #100/#109 passes, making the wrong matrices permanent under a stamp that names others (2026-12-26).
+	 */
+	@Test
+	public void a_stub_whose_replay_is_not_its_stamped_hash_is_not_frozen(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		Path stub = writeStub(dir, lineage, replayer.replay(lineage).r);
+		String stamped = SchemeIO.readHash(SchemeIO.parseJson(stub.toFile()));
+		String other = (stamped.charAt(0) == '0' ? "1" : "0") + stamped.substring(1);
+		Files.writeString(stub, Files.readString(stub).replace(stamped, other));
+		String untouched = Files.readString(stub);
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.HASH_DRIFT);
+		assertThat(r.detail()).contains(other.substring(0, 7));
+		assertThat(Files.readString(stub)).isEqualTo(untouched);
+	}
+
+	/**
 	 * A stub replaying BELOW its recorded rank (loose) is frozen as it replays today: left unfrozen, its
 	 * recombinations would honour stale leaves, which replayed ABOVE the record for 19 stubs (2026-12-25).
 	 */

@@ -124,6 +124,40 @@ public class TestVerifySchemes {
 	}
 
 	/**
+	 * 2026-12-26: 1,118 stubs above dim 16 replayed matrices whose content hash differs from their stamped
+	 * {@code hash}, 1,112 of them at the SAME rank — invisible to a rank-only check, though every
+	 * {@code shape@hash} pin, deep link and field proof assumes hash = what the stub builds. A stub whose leaf
+	 * content changes under it (here: the catalog-best ⟨2,2,2⟩ of a temp catalog swapped from Strassen to
+	 * Winograd, both rank 7) must be reported as hash drift; the same stub over the unchanged leaf passes.
+	 */
+	@Test
+	void rank_check_flags_a_stub_whose_leaf_content_changed_under_it(@TempDir Path dir) throws Exception {
+		Path known = Path.of("src/main/resources/catalog/schemes/known/section2");
+		Path root = dir.resolve("schemes");
+		Path section = Files.createDirectories(root.resolve("known/section2"));
+		Files.copy(known.resolve("2x2x2-r7-strassen-db11bcc.json"), section.resolve("2x2x2-r7-strassen-db11bcc.json"));
+		FieldAwareLookup before = new FieldAwareLookup("Q", root);
+		// A Kron product, not a projection: it keeps every product, so the moved leaf moves its content, not its rank.
+		Lineage.Node lineage = new Lineage.KronProduct(new Lineage.Atom("2x2x2"), new Lineage.Atom("naive-1x1x2"));
+		NonCubicBilinearAlgorithm built = VerifySchemes.replayerFor(before).replay(lineage);
+		Path stub = dir.resolve("2x2x4-stub.json");
+		SchemeIO.writeStub(built, stub.toFile(), lineage, List.of("Z", "Q", "R", "C"));
+		JsonNode stubRoot = SchemeIO.parseJson(stub.toFile());
+		assertThat(VerifySchemes.checkOne(stub, stubRoot, SchemeIO.fieldTags(stubRoot),
+				EnumSet.of(VerifySchemes.Check.RANK), before)).as("the stub over its own leaf rebuilds its hash").isEmpty();
+
+		// The leaf moves: same shape, same rank, other matrices. (A second root: the lookup index is cached per root.)
+		Path rootAfter = dir.resolve("schemes-after");
+		Files.copy(known.resolve("2x2x2-r7-winograd_1971-511df05.json"),
+				Files.createDirectories(rootAfter.resolve("known/section2")).resolve("2x2x2-r7-winograd_1971-511df05.json"));
+		FieldAwareLookup after = new FieldAwareLookup("Q", rootAfter);
+		List<String> failures = VerifySchemes.checkOne(stub, stubRoot, SchemeIO.fieldTags(stubRoot),
+				EnumSet.of(VerifySchemes.Check.RANK), after);
+		assertThat(failures).singleElement().asString().contains("hash drift")
+				.contains(SchemeIO.readHash(stubRoot).substring(0, 7)).doesNotContain("false rank claim");
+	}
+
+	/**
 	 * 2026-12-22: 43 derived stubs claimed F2/F3 (most of them Z too) that their replayed
 	 * coefficients' denominators refuse (#88's cold replay); {@code --check=coefficients} reads raw
 	 * tokens only, and a stub has none. The rank check, which replays every stub anyway, must

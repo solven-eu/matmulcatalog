@@ -144,6 +144,11 @@ public final class LineageReplayer {
 	private final FieldAwareLookup lookup;
 	private final Map<String, NonCubicBilinearAlgorithm> namedBases;
 
+	/** The lookup this replayer resolves leaves through. */
+	public FieldAwareLookup lookup() {
+		return lookup;
+	}
+
 	/**
 	 * Whether this thread is inside a {@link #replayFromFile} descent. A failure seen there may be
 	 * the cycle guard tripping on the OUTER descent, so callers must not hold it against the inner

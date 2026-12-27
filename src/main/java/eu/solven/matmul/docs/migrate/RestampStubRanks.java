@@ -69,6 +69,8 @@ import tools.jackson.databind.node.ObjectNode;
  *   --schemes-root=PATH    default src/main/resources/catalog/schemes
  *   --staging=PATH         default target/restamp-staging (wiped at start)
  *   --files=PATH           only the stubs listed in PATH (one path per line), not the whole catalog
+ *   --hash-drift           also restamp stubs replaying at their recorded rank to OTHER matrices than their
+ *                          stamped hash (run RestoreStubHashes first: this gives up the recorded content)
  * </pre>
  */
 @Slf4j
@@ -88,6 +90,11 @@ public final class RestampStubRanks {
 		public boolean overClaim() {
 			return replayed > recorded;
 		}
+
+		/** Same rank, other matrices than the stamped hash (only reported with {@code --hash-drift}). */
+		public boolean sameRank() {
+			return replayed == recorded;
+		}
 	}
 
 	/** One staged rewrite: the stale stub, its honest version in the staging dir, the canonical target. */
@@ -106,6 +113,7 @@ public final class RestampStubRanks {
 		boolean execute = argv.contains("--execute");
 		boolean all = argv.stream().anyMatch(a -> a.equals("--direction=all"));
 		boolean loose = argv.stream().anyMatch(a -> a.equals("--direction=loose"));
+		boolean hashDrift = argv.contains("--hash-drift");
 		Path root = Path.of(argv.stream().filter(a -> a.startsWith("--schemes-root=")).map(a -> a.substring(15))
 				.findFirst().orElse("src/main/resources/catalog/schemes"));
 		Path staging = Path.of(argv.stream().filter(a -> a.startsWith("--staging=")).map(a -> a.substring(10))
@@ -123,14 +131,16 @@ public final class RestampStubRanks {
 		log.info("RestampStubRanks: {} stubs under {} (direction={}, {})", stubs.size(), root,
 				all ? "all" : loose ? "loose" : "over",
 				execute ? "EXECUTE" : "dry-run");
-		List<Drift> drifts = drifts(stubs, replayer);
-		List<Drift> todo = drifts.stream().filter(d -> all || (loose ? !d.overClaim() : d.overClaim())).collect(Collectors.toList());
-		log.info("{} stub(s) drifted ({} over-claims, {} loose); {} selected", drifts.size(),
-				drifts.stream().filter(Drift::overClaim).count(), drifts.stream().filter(d -> !d.overClaim()).count(),
-				todo.size());
+		List<Drift> drifts = drifts(stubs, replayer, hashDrift);
+		List<Drift> todo = drifts.stream().filter(d -> d.sameRank() ? hashDrift
+				: all || (loose ? !d.overClaim() : d.overClaim())).collect(Collectors.toList());
+		log.info("{} stub(s) drifted ({} over-claims, {} loose, {} same rank other hash); {} selected", drifts.size(),
+				drifts.stream().filter(Drift::overClaim).count(),
+				drifts.stream().filter(d -> !d.overClaim() && !d.sameRank()).count(),
+				drifts.stream().filter(Drift::sameRank).count(), todo.size());
 		for (Drift d : todo) {
 			log.info("  {} recorded m={} replays r={} ({})", root.relativize(d.file()), d.recorded(), d.replayed(),
-					d.overClaim() ? "OVER-CLAIM" : "loose");
+					d.overClaim() ? "OVER-CLAIM" : d.sameRank() ? "hash drift" : "loose");
 		}
 		if (!execute) {
 			if (!todo.isEmpty()) log.info("dry-run: pass --execute to rewrite");
@@ -203,14 +213,27 @@ public final class RestampStubRanks {
 
 	/** Replays every stub (parallel) and returns those whose replayed rank differs from the recorded one. */
 	static List<Drift> drifts(List<Path> stubs, LineageReplayer replayer) {
+		return drifts(stubs, replayer, false);
+	}
+
+	/**
+	 * {@link #drifts(List, LineageReplayer)}, plus, with {@code hashDrift}, the stubs replaying at their recorded rank
+	 * to matrices whose content hash is not their stamped {@code hash}.
+	 */
+	static List<Drift> drifts(List<Path> stubs, LineageReplayer replayer, boolean hashDrift) {
 		List<Drift> out = Collections.synchronizedList(new ArrayList<>());
 		AtomicInteger done = new AtomicInteger();
 		long t0 = System.currentTimeMillis();
 		stubs.parallelStream().forEach(p -> {
 			try {
-				int recorded = SchemeIO.parseJson(p.toFile()).get("m").asInt();
-				int replayed = replayer.replayFromFile(p.toFile()).r;
-				if (replayed != recorded) out.add(new Drift(p, recorded, replayed));
+				JsonNode root = SchemeIO.parseJson(p.toFile());
+				int recorded = root.get("m").asInt();
+				NonCubicBilinearAlgorithm rep = replayer.replayFromFile(p.toFile());
+				String stamped = SchemeIO.readHash(root);
+				if (rep.r != recorded || hashDrift && stamped != null && !stamped.isBlank()
+						&& !SchemeIO.contentHash(rep).startsWith(stamped)) {
+					out.add(new Drift(p, recorded, rep.r));
+				}
 			} catch (RuntimeException | IOException e) {
 				log.warn("  {} does not replay: {}", p.getFileName(), e.toString());
 			}

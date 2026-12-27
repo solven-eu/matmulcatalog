@@ -7,6 +7,41 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-26 — stub hash drift: 1,118 stubs no longer rebuilt their stamped hash (DIGESTED, schemes PR `stub-hash-drift`)
+
+**Claim.** A stub's `hash` names the matrices its lineage built when it was written. A
+cold replay of all 18,072 stubs (`ScanStubHashDrift`) found, above dim 16, 1,112 stubs
+replaying at their recorded `m` to OTHER matrices, 5 replaying lower, 1 failing on a
+dangling pin; ≤16 was clean (the 2 F2-only stubs only failed through the Q lookup).
+No HIGHER replay (false claim) among the originals; 3 appeared transiently while
+restoring parents and were restored back.
+
+**Causes.** The #100/#109 freezes pinned each moving part to what it resolved to on the
+freeze day — the before/after guard checked "the freeze does not change the replay",
+never "the replay is the stamp". Restored per cause: legacy filename stems pinned to
+the catalog-best instead of the file they name (284, `HISTORY_STEMS`); an exact leaf or
+serendipitous inner block frozen on a same-rank sibling (405, `SUBSTITUTION`); an outer
+stub stamped from what an inner pinned stub replayed before that inner one moved (130,
+`DEEP_SUBSTITUTION`); an earlier lineage version (5). 85 of those 824 were collateral:
+stubs stamped from a parent's drifted content, broken by the parent's restore and
+restored onto a twin that keeps that content (47 twins kept, every one pinned). 69 healed
+when their parent was restored. 311 were unreachable and restamped to what they build
+(`RestampStubRanks --hash-drift --direction=all`): 306 same rank, 5 lower; 7 of them are
+Aviv Orly upstream pins whose stamps predate the exact-rational hash tokens (#73); no
+field claim lost (39 widened by the coefficients).
+
+**New record (bound).** Q⟨20,24,29⟩ = 7498 (was 7499): `20x24x29-r7499-derived-d4c4153`
+replays to 7498 (ConcatCols of the pinned ⟨9,20,24⟩=2480 and ⟨20,20,24⟩=5018 stubs) and
+was restamped. Fields `[F3,Q,R,C]`. The other restamped-lower ones are not records
+(⟨23,30,30⟩ 10986 vs 10984, ⟨3,31,31⟩ 2090 vs Orly's 2029).
+
+**Repro.** `ScanStubHashDrift --out=…` (all stubs), `RestoreStubHashes --files=… --execute
+--twins` layer by layer (rescan the stubs that pin a changed one between layers), then
+`RestampStubRanks --hash-drift --direction=all --files=…`. Guard: `VerifySchemes
+--check=rank` (daily) reports hash drift.
+
+---
+
 ## 2026-12-25 — MetaFlip's 38 GF(2) certificates pinned (issue #70; follow-ups OPEN)
 
 - **Claim:** 38 F₂ ranks from `tungsten-lang/metaflip-gf2` `index.tsv` (pinned at 4c7404c, `class=F2`,
