@@ -3,14 +3,14 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 449** (import/derive targets)
-- we tie or beat FMM: 4977
+- **FMM strictly better than us: 447** (import/derive targets)
+- we tie or beat FMM: 4979
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 449 FMM-better gaps by FMM provenance
+### split of the 447 FMM-better gaps by FMM provenance
 - with a published REFERENCE (real import/cite targets): **2**
-- NO reference = FMM-derived composition (re-derivable by us): **447**
+- NO reference = FMM-derived composition (re-derivable by us): **445**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
@@ -320,7 +320,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨20,23,26⟩ | 6574 | 6584 | 10 |
 | ⟨20,24,26⟩ | 6736 | 6746 | 10 |
 | ⟨20,29,29⟩ | 9170 | 9180 | 10 |
-| ⟨21,24,26⟩ | 7062 | 7072 | 10 |
 | ⟨24,25,28⟩ | 8555 | 8565 | 10 |
 | ⟨24,30,32⟩ | 11876 | 11886 | 10 |
 | ⟨25,30,30⟩ | 11580 | 11590 | 10 |
@@ -386,7 +385,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨2,20,21⟩ | 620 | 625 | 5 |
 | ⟨2,27,31⟩ | 1222 | 1227 | 5 |
 | ⟨17,23,26⟩ | 5717 | 5722 | 5 |
-| ⟨21,23,30⟩ | 7872 | 7877 | 5 |
 | ⟨22,23,28⟩ | 7509 | 7514 | 5 |
 | ⟨2,8,22⟩ | 264 | 268 | 4 |
 | ⟨2,11,19⟩ | 309 | 313 | 4 |
@@ -412,6 +410,7 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨20,22,25⟩ | 6033 | 6036 | 3 |
 | ⟨20,26,27⟩ | 7742 | 7745 | 3 |
 | ⟨20,28,29⟩ | 8859 | 8862 | 3 |
+| ⟨21,24,26⟩ | 7062 | 7065 | 3 |
 | ⟨22,24,29⟩ | 8166 | 8169 | 3 |
 | ⟨22,25,26⟩ | 7632 | 7635 | 3 |
 | ⟨22,26,27⟩ | 8267 | 8270 | 3 |
@@ -440,7 +439,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨18,20,26⟩ | 5212 | 5214 | 2 |
 | ⟨19,22,24⟩ | 5590 | 5592 | 2 |
 | ⟨23,25,29⟩ | 8899 | 8901 | 2 |
-| ⟨23,29,30⟩ | 10705 | 10707 | 2 |
 | ⟨2,5,22⟩ | 172 | 173 | 1 |
 | ⟨2,5,23⟩ | 180 | 181 | 1 |
 | ⟨2,5,28⟩ | 219 | 220 | 1 |

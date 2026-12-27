@@ -173,7 +173,6 @@ public final class ReplaySnapshot {
 		AtomicInteger corrupted = new AtomicInteger();
 		List<Selected> all = select(root, minDim, maxDim, corrupted);
 		List<Selected> mine = shardOf(all, shard, shards);
-		BEST_RELS = all.stream().map(Selected::rel).collect(Collectors.toUnmodifiableSet());
 		long totalWeight = mine.stream().mapToLong(Selected::weight).sum();
 		log.info("ReplaySnapshot: {} catalog-best file(s) for max-dim {}..{} ({} corrupted stub(s) not selected); shard {}/{}: {} file(s), weight {} cells; pin cache {} ({} entries); sources {}; {}ms",
 				all.size(), minDim, maxDim, corrupted.get(), shard, shards, mine.size(), totalWeight,
@@ -185,10 +184,12 @@ public final class ReplaySnapshot {
 		}
 
 		Files.createDirectories(out);
-		Path bundleDir = out.resolve("bundle");
-		if (bundle) Files.createDirectories(bundleDir);
-		FieldAwareLookup lookup = new FieldAwareLookup("Q", root);
-		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
+		// Per-run bundle state: what this run wrote, and the catalog-best set of ALL shards (a bundled file
+		// outside it is an atom carried for a lineage). Never static: two runs in one JVM must not share it.
+		Bundle bundleRun = bundle ? new Bundle(out.resolve("bundle"),
+				all.stream().map(Selected::rel).collect(Collectors.toUnmodifiableSet())) : null;
+		if (bundleRun != null) Files.createDirectories(bundleRun.dir());
+		Engines engines = new Engines(root);
 		UpstreamRepositoryRegistry.Registry registry = UpstreamRepositoryRegistry.get();
 
 		// Heaviest first: a 6 h shard must not discover its ⟨32,32,32⟩ in its last minutes; the small
@@ -208,7 +209,8 @@ public final class ReplaySnapshot {
 			ExecutorService pool = Executors.newFixedThreadPool(threads);
 			for (Selected s : order) {
 				pool.submit(() -> {
-					ObjectNode row = replayOne(s, lookup, replayer, registry, exactMaxDim, bundle ? bundleDir : null);
+					Engine eng = engines.forFields(s.fields());
+					ObjectNode row = replayOne(s, eng.lookup(), eng.replayer(), registry, exactMaxDim, bundleRun);
 					synchronized (manifest) {
 						try {
 							manifest.write(MAPPER.writeValueAsString(row));
@@ -270,9 +272,9 @@ public final class ReplaySnapshot {
 		summary.put("withheld_unlicensed", withheld.get());
 		ObjectNode vias = summary.putObject("pins_by_source");
 		viaCounts.forEach((k, v) -> vias.put(k, v.get()));
-		if (bundle) {
+		if (bundleRun != null) {
 			ObjectNode bs = summary.putObject("bundle");
-			BUNDLE_STATS.forEach((k, c) -> {
+			bundleRun.stats().forEach((k, c) -> {
 				ObjectNode o = bs.putObject(k);
 				o.put("files", c[0]);
 				o.put("bytes", c[1]);
@@ -288,9 +290,49 @@ public final class ReplaySnapshot {
 		log.info("=== ReplaySnapshot shard {}: {} replayed, {} ok, {} FAILED, {} bundled, {} withheld (unlicensed), pins by source {}, {}s ===",
 				shardSpec, done.get(), ok.get(), failures.size(), bundled.get(), withheld.get(), viaCounts,
 				(System.nanoTime() - t0) / 1_000_000_000L);
-		if (bundle) logBundleStats();
+		if (bundleRun != null) bundleRun.logStats();
 		sorted.stream().limit(100).forEach(f -> log.error("  [FAIL] {}", f));
 		if (!failures.isEmpty()) System.exit(1);
+	}
+
+	/** A lookup and the replayer over it: what resolves a lineage's leaves within one field universe. */
+	record Engine(FieldAwareLookup lookup, LineageReplayer replayer) {}
+
+	/**
+	 * One {@link Engine} per field universe, built on first use. A lookup only admits leaves of its
+	 * field's fallback chain ({@code Q} = Q, Z; {@code F2} = F2 alone), so an F2-only stub replayed
+	 * through a {@code Q} lookup could not resolve its F2-only atoms: ⟨8,8,8⟩=329 over F2
+	 * (AlphaTensor ⟨2,2,2⟩ ⊗ ⟨4,4,4⟩=47) failed "pinned ref no longer resolves" in the first
+	 * run after the F2 pins landed. Same rule as {@code StampStubHashes.lookupFor}.
+	 */
+	static final class Engines {
+		private final Path root;
+		private final Map<String, Engine> byField = new java.util.concurrent.ConcurrentHashMap<>();
+
+		Engines(Path root) {
+			this.root = root;
+		}
+
+		Engine forFields(List<String> tags) {
+			return byField.computeIfAbsent(universe(tags), f -> {
+				FieldAwareLookup lookup = new FieldAwareLookup(f, root);
+				return new Engine(lookup, LineageReplayer.withDefaultPool(lookup));
+			});
+		}
+
+		/**
+		 * The lookup field for a scheme declaring {@code tags}: {@code Q} when it holds over Z or Q (the
+		 * default sweep scope, Z+Q leaves), else the narrowest characteristic-0 field it declares, else
+		 * its finite field. A scheme over F2 AND a characteristic-0 field replays in the latter.
+		 */
+		static String universe(List<String> tags) {
+			if (tags.contains("Z") || tags.contains("Q")) return "Q";
+			if (tags.contains("R")) return "R";
+			if (tags.contains("C")) return "C";
+			if (tags.contains("F2")) return "F2";
+			if (tags.contains("F3")) return "F3";
+			return "Q";
+		}
 	}
 
 	// ── selection ─────────────────────────────────────────────────────────────
@@ -409,7 +451,7 @@ public final class ReplaySnapshot {
 	// ── one scheme ────────────────────────────────────────────────────────────
 
 	static ObjectNode replayOne(Selected s, FieldAwareLookup lookup, LineageReplayer replayer,
-			UpstreamRepositoryRegistry.Registry registry, int exactMaxDim, Path bundleDir) {
+			UpstreamRepositoryRegistry.Registry registry, int exactMaxDim, Bundle bundle) {
 		long t0 = System.nanoTime();
 		ObjectNode row = MAPPER.createObjectNode();
 		ArrayNode fmt = row.putArray("format");
@@ -483,8 +525,8 @@ public final class ReplaySnapshot {
 			}
 			row.put("status", status);
 			if (error != null) row.put("error", error);
-			if ("ok".equals(status) && bundleDir != null && redistributable) {
-				row.put("bundled", writeBundle(s, prov, lookup, replayer, bundleDir, row));
+			if ("ok".equals(status) && bundle != null && redistributable) {
+				row.put("bundled", bundle.write(s, prov, lookup, replayer, row));
 			}
 		} catch (Throwable e) {
 			row.put("status", "replay-error");
@@ -621,23 +663,54 @@ public final class ReplaySnapshot {
 		}
 	}
 
-	/** Paths already written into the bundle by this run (atoms are shared by many schemes). */
-	private static final Set<Path> BUNDLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
 	/**
-	 * Catalog-relative paths of every catalog-best file (all shards): a bundled file outside it is an
-	 * atom carried only because a lineage needs it, though it is not the best at its own format.
+	 * One run's bundle: where it is written and the state that must not outlive the run (static, it
+	 * leaked between two runs in one JVM: a second run skipped every path the first had written and
+	 * reported the first run's stats as its own).
+	 *
+	 * @param dir      {@code out/bundle}
+	 * @param bestRels catalog-relative paths of every catalog-best file (all shards): a bundled file
+	 *                 outside it is an atom carried only because a lineage needs it, though it is not the
+	 *                 best at its own format
+	 * @param written  paths already written into the bundle by this run (atoms are shared by many schemes)
+	 * @param stats    what the bundle holds, by {@code role/form}: {files, bytes}; each file counted once,
+	 *                 when first written
 	 */
-	static volatile Set<String> BEST_RELS = Set.of();
+	record Bundle(Path dir, Set<String> bestRels, Set<Path> written, Map<String, long[]> stats) {
+		Bundle(Path dir, Set<String> bestRels) {
+			this(dir, Set.copyOf(bestRels), java.util.concurrent.ConcurrentHashMap.newKeySet(),
+					new java.util.concurrent.ConcurrentSkipListMap<>());
+		}
 
-	/** What the bundle holds, by {@code role/form}: {files, bytes}. Each file counted once, when first written. */
-	static final Map<String, long[]> BUNDLE_STATS = new java.util.concurrent.ConcurrentSkipListMap<>();
+		void tally(String key, long bytes) {
+			long[] c = stats.computeIfAbsent(key, k -> new long[2]);
+			synchronized (c) {
+				c[0]++;
+				c[1] += bytes;
+			}
+		}
 
-	static void tally(String key, long bytes) {
-		long[] c = BUNDLE_STATS.computeIfAbsent(key, k -> new long[2]);
-		synchronized (c) {
-			c[0]++;
-			c[1] += bytes;
+		String write(Selected s, Provenance prov, FieldAwareLookup lookup, LineageReplayer replayer, ObjectNode row)
+				throws IOException {
+			return writeBundle(s, prov, lookup, replayer, this, row);
+		}
+
+		/**
+		 * The bundle's contents, one line per {@code role/form} with its file count and JSON size:
+		 * catalog-best schemes (pinned, lineage, explicit, explicit stored as its lineage), atoms carried
+		 * only because a lineage needs them though they are not the best at their own format, and the
+		 * third-party schemes its pins reach, converted to our own JSON.
+		 */
+		void logStats() {
+			long files = 0, bytes = 0;
+			StringBuilder sb = new StringBuilder("=== bundle contents (files, JSON size) ===");
+			for (Map.Entry<String, long[]> e : stats.entrySet()) {
+				sb.append(String.format("%n  %-40s %7d files %10.1f MB", e.getKey(), e.getValue()[0], e.getValue()[1] / 1e6));
+				files += e.getValue()[0];
+				bytes += e.getValue()[1];
+			}
+			sb.append(String.format("%n  %-40s %7d files %10.1f MB", "total", files, bytes / 1e6));
+			log.info("{}", sb);
 		}
 	}
 
@@ -655,8 +728,9 @@ public final class ReplaySnapshot {
 	 * Returns the scheme's own bundle path; {@code bundle_files} lists everything its rebuild needs.
 	 */
 	static String writeBundle(Selected s, Provenance prov, FieldAwareLookup lookup, LineageReplayer replayer,
-			Path bundleDir, ObjectNode row)
+			Bundle bundle, ObjectNode row)
 			throws IOException {
+		Path bundleDir = bundle.dir();
 		Path schemesRoot = schemesRoot(s);
 		ArrayNode files = row.putArray("bundle_files");
 		List<Path> catalogFiles = new ArrayList<>();
@@ -666,15 +740,15 @@ public final class ReplaySnapshot {
 		for (Path f : catalogFiles) {
 			String catalogRel = relativeTo(schemesRoot, f);
 			String rel = "schemes/" + catalogRel;
-			boolean isScheme = own == null || BEST_RELS.contains(catalogRel);
+			boolean isScheme = own == null || bundle.bestRels().contains(catalogRel);
 			if (own == null) own = rel;
 			files.add(rel);
 			Path out = bundleDir.resolve(rel);
-			if (!BUNDLED.add(out)) continue;
+			if (!bundle.written().add(out)) continue;
 			Files.createDirectories(out.getParent());
 			BundledFile b = bundleForm(f, lookup, replayer);
 			Files.write(out, b.bytes());
-			tally((isScheme ? "scheme" : "atom-not-best") + "/" + b.form(), b.bytes().length);
+			bundle.tally((isScheme ? "scheme" : "atom-not-best") + "/" + b.form(), b.bytes().length);
 		}
 		// Pins in OUR format (decoded, exact, sparse from the threshold up), not the upstream bytes: the
 		// archive rebuilds with no network, holding each third-party scheme once, as we read it.
@@ -684,11 +758,11 @@ public final class ReplaySnapshot {
 			String rel = "pins/" + pin.sha256() + ".json";
 			files.add(rel);
 			Path out = bundleDir.resolve(rel);
-			if (!BUNDLED.add(out)) continue;
+			if (!bundle.written().add(out)) continue;
 			Files.createDirectories(out.getParent());
 			byte[] b = pin.converted(); // fetched from the cache, else the network: sha256-checked, then decoded
 			Files.write(out, b);
-			tally("pin/converted", b.length);
+			bundle.tally("pin/converted", b.length);
 		}
 		return own;
 	}
@@ -739,23 +813,6 @@ public final class ReplaySnapshot {
 			log.debug("{}: lineage does not replay, bundled explicit: {}", f, e.toString());
 			return keep;
 		}
-	}
-
-	/**
-	 * The bundle's contents, one line per {@code role/form} with its file count and JSON size: catalog-best
-	 * schemes (pinned, lineage, explicit, explicit stored as its lineage), atoms carried only because a
-	 * lineage needs them though they are not the best at their own format, and the third-party schemes its pins reach, converted to our own JSON.
-	 */
-	static void logBundleStats() {
-		long files = 0, bytes = 0;
-		StringBuilder sb = new StringBuilder("=== bundle contents (files, JSON size) ===");
-		for (Map.Entry<String, long[]> e : BUNDLE_STATS.entrySet()) {
-			sb.append(String.format("%n  %-40s %7d files %10.1f MB", e.getKey(), e.getValue()[0], e.getValue()[1] / 1e6));
-			files += e.getValue()[0];
-			bytes += e.getValue()[1];
-		}
-		sb.append(String.format("%n  %-40s %7d files %10.1f MB", "total", files, bytes / 1e6));
-		log.info("{}", sb);
 	}
 
 	/** The catalog's {@code schemes/} directory a selected file sits in (its {@code rel} is relative to it). */

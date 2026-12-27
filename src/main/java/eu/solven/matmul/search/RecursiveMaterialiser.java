@@ -333,6 +333,12 @@ public final class RecursiveMaterialiser {
 	 * the char-0 spot-check is correct (and an integer scheme that happens to be F_p-valid
 	 * also passes char-0). Returns false if the scheme isn't even representable mod p.
 	 */
+	/** Whether this materialiser works over a prime field (F₂ / F₃) rather than characteristic 0. */
+	private boolean isPrimeField() {
+		eu.solven.matmul.algebra.Field f = diskLookup.field();
+		return f == eu.solven.matmul.algebra.Field.F2 || f == eu.solven.matmul.algebra.Field.F3;
+	}
+
 	private boolean verifies(NonCubicBilinearAlgorithm alg) {
 		eu.solven.matmul.algebra.Field f = diskLookup.field();
 		if (f == eu.solven.matmul.algebra.Field.F2) return Verifier.passesRandomMatmulSpotCheckFp(alg, 2);
@@ -1372,6 +1378,12 @@ public final class RecursiveMaterialiser {
 
 	private NonCubicBilinearAlgorithm pantaCube(int dim) {
 		if (dim < 2 || dim > eu.solven.matmul.catalog.CatalogLimits.MAX_CUBIC_DIM) {
+			return null;
+		}
+		// Q-strict (divides by n+1 and by 2): never a parent over F₂ / F₃. Offering it there built a
+		// ~300 MB cube for nothing, and a projection of it would have been stamped [Q,R,C] — a char-0
+		// stub written by a prime-field sweep (writeToDisk now refuses those too).
+		if (isPrimeField()) {
 			return null;
 		}
 		return pantaCache.computeIfAbsent(dim, d -> {
@@ -2465,6 +2477,17 @@ public final class RecursiveMaterialiser {
 			log.info("widened fields {} → {} for {} (coefficients prove the added tag(s) given the char-0 claim)",
 					fields, widened, fn);
 			fields = widened;
+		}
+		// FIELD GATE: a scheme this materialiser was asked to build over its lookup's field must be
+		// valid over that field. Over F₂ a composition whose leaves are all F₂-valid is F₂-valid (the
+		// rules are ring-generic), so a stamp without F2 means a leaf that is not — e.g. a Q-strict
+		// formula atom — and the file would land as an unrelated, dominated char-0 scheme.
+		// (Characteristic-0 sweeps are not gated here: their stamps are inclusion-widened.)
+		String target = diskLookup.field().tag();
+		if (isPrimeField() && !fields.contains(target)) {
+			log.warn("REFUSING {} (r={}): stamped fields {} do not include the sweep's field {} — lineage={}", fn,
+					r.alg.r, fields, target, Lineage.prettyString(r.lineage));
+			return;
 		}
 		try {
 			if (stub) {

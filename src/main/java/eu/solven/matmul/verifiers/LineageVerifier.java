@@ -125,6 +125,7 @@ public final class LineageVerifier {
 			case Lineage.Transpose t -> verifyNode(t.child());
 			case Lineage.AxisFlip af -> verifyNode(af.child());
 			case Lineage.AxisPermute ap -> verifyNode(ap.child());
+			case Lineage.Isotropy iso -> verifyNode(iso.child());
 			case Lineage.Dce d -> verifyNode(d.child());
 			case Lineage.Project pr -> verifyNode(pr.child());
 			case Lineage.SubstProject sp -> verifyNode(sp.child());

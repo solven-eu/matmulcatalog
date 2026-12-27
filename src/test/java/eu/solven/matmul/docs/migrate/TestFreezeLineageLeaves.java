@@ -70,8 +70,8 @@ public class TestFreezeLineageLeaves {
 				.as(ref).isIn(LineageReplayer.LeafClass.PINNED, LineageReplayer.LeafClass.PINNED_STUB));
 		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
 				.as("bit-exact replay after the freeze").isEqualTo(before);
-		// The freeze never touches fields (writeStub stamps the coefficient-proven F2/F3 too since #114).
-		assertThat(SchemeIO.fieldTags(root)).contains("Z", "Q", "R", "C");
+		// Integer coefficients: the writer proves F2 and F3 too (reduction mod p, #114).
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 
 		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome()).as("idempotent")
 				.isEqualTo(FreezeLineageLeaves.Outcome.ALREADY_FROZEN);

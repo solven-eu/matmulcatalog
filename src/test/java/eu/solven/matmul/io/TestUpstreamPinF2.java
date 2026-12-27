@@ -78,6 +78,36 @@ public class TestUpstreamPinF2 {
 		assertThat(Verifier.residualNonCubicFp(replayed, 2).exact()).isTrue();
 	}
 
+	/**
+	 * The replay snapshot's offline archive ({@code -Dmatmul.upstream.converted}): an F2 pin converted
+	 * to our JSON rebuilds with an empty cache and no network source, to the same content, still exact
+	 * over F₂. (No F2 publisher is licensed today, so no bundle holds one yet; the day one is, its
+	 * offline proof must not be the first test of this path.)
+	 */
+	@Test
+	public void an_f2_pin_rebuilds_from_its_converted_form_offline(@TempDir Path converted, @TempDir Path empty)
+			throws Exception {
+		UpstreamPin pin = seeded();
+		String hash = eu.solven.matmul.catalog.SchemeIO.contentHash(pin.build());
+		Files.write(converted.resolve(pin.sha256() + ".json"), pin.converted());
+		String prevConverted = System.getProperty(UpstreamPin.CONVERTED_PROPERTY);
+		String prevSources = System.getProperty("matmul.upstream.sources");
+		System.setProperty("matmul.upstream.cache", empty.toString());
+		System.setProperty(UpstreamPin.CONVERTED_PROPERTY, converted.toString());
+		System.setProperty("matmul.upstream.sources", "");
+		try {
+			NonCubicBilinearAlgorithm alg = pin.build();
+			assertThat(eu.solven.matmul.catalog.SchemeIO.contentHash(alg)).isEqualTo(hash);
+			assertThat(Verifier.residualNonCubicFp(alg, 2).exact()).isTrue();
+			assertThat(empty).isEmptyDirectory();
+		} finally {
+			if (prevConverted == null) System.clearProperty(UpstreamPin.CONVERTED_PROPERTY);
+			else System.setProperty(UpstreamPin.CONVERTED_PROPERTY, prevConverted);
+			if (prevSources == null) System.clearProperty("matmul.upstream.sources");
+			else System.setProperty("matmul.upstream.sources", prevSources);
+		}
+	}
+
 	@Test
 	public void tampered_bytes_are_refused() throws Exception {
 		UpstreamPin pin = seeded();
