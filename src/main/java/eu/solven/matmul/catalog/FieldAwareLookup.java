@@ -424,7 +424,13 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// shape and stand for that shape's catalog-best instead of the pinned file.
 		java.util.Optional<eu.solven.matmul.io.UpstreamPin> upstream = eu.solven.matmul.io.UpstreamPin.parse(ref);
 		if (upstream.isPresent()) {
-			return upstream.get().fields(); // pinned external file: its class, verified at import
+			// The pin stub's own fields[] when this lookup serves it: the class caps only the char-0
+			// side, the stub keeps a verified F₂ / F₃ (UpstreamPin.stubFields — a ℚ pin with odd
+			// denominators carries F2). Reading the class alone dropped that F2, so an F₂ build that the
+			// lookup had served with such a pin could not be stamped (empty intersection, 2026-12-26:
+			// ⟨2,17,18⟩ over Aviv Orly's ℚ ⟨2,14,17⟩:342).
+			List<String> stamped = pinStubFields(upstream.get(), ref);
+			return stamped != null ? stamped : upstream.get().fields(); // else its class, verified at import
 		}
 		int[] s = shapeOfRef(ref);
 		if (s != null) {
@@ -453,6 +459,33 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			return List.of("F2", "F3", "Z", "Q", "R", "C"); // elementary products — integer
 		}
 		return List.of(); // unrecognised formula → floor
+	}
+
+	private final Map<String, List<String>> pinStubFieldsMemo = new ConcurrentHashMap<>();
+
+	/**
+	 * {@code fields[]} of the stub file whose lineage IS the atom {@code ref} (an upstream pin), among
+	 * the files this lookup serves at the shape its pinned path names; null when there is none.
+	 */
+	private List<String> pinStubFields(eu.solven.matmul.io.UpstreamPin pin, String ref) {
+		List<String> memo = pinStubFieldsMemo.computeIfAbsent(ref, r -> {
+			int[] s = shapeOfRef(pin.path());
+			if (s == null) return List.of();
+			for (Path path : findFiles(s[0], s[1], s[2])) {
+				try {
+					tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
+					tools.jackson.databind.JsonNode lin = root.path("lineage");
+					if ("Atom".equals(lin.path("op").asString("")) && r.equals(lin.path("ref").asString(""))) {
+						List<String> tags = SchemeIO.fieldTags(root);
+						return tags.isEmpty() ? List.of() : List.copyOf(tags);
+					}
+				} catch (Exception e) {
+					// unreadable: not this one
+				}
+			}
+			return List.of();
+		});
+		return memo.isEmpty() ? null : memo;
 	}
 
 	/**
@@ -551,10 +584,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		if (bucket == null) {
 			return List.of();
 		}
-		List<eu.solven.matmul.algebra.Field> chain = field.fallbackChain();
 		FileEntry best = null;
 		for (FileEntry e : bucket) {
-			if (!chain.contains(e.field) || e.commutative) {
+			if (!admits(e) || e.commutative) {
 				continue;
 			}
 			if (best == null || e.rank < best.rank) {
@@ -880,8 +912,39 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 					Math.max(PARSE_CACHE_BYTE_BUDGET / PARSE_CACHE_CAPACITY, c.byteSize())))
 			.build();
 
+	/**
+	 * One indexed scheme file. {@code field} is the NARROWEST field of its {@code fields[]} (char-0
+	 * first), which the characteristic-0 lookups filter on through {@link
+	 * eu.solven.matmul.algebra.Field#fallbackChain()}; {@code f2} / {@code f3} record whether
+	 * {@code fields[]} names F₂ / F₃, which is what a prime-field lookup admits on (see {@link #admits}).
+	 */
 	private record FileEntry(Path path, eu.solven.matmul.algebra.Field field, int rank,
-			boolean commutative) {}
+			boolean commutative, boolean f2, boolean f3) {
+		FileEntry(Path path, java.util.List<String> tags, int rank, boolean commutative) {
+			this(path, fieldFromTags(tags), rank, commutative, tags.contains("F2"), tags.contains("F3"));
+		}
+	}
+
+	/**
+	 * Whether this lookup may serve {@code e}. Characteristic 0: the entry's narrowest field lies in
+	 * the fallback chain (Z ⊂ Q ⊂ R ⊂ C). A prime field F_p: {@code fields[]} names F_p — an integer
+	 * scheme, or a rational one with denominators coprime to p, carries F_p next to its char-0 tags
+	 * (proven from its coefficients, #111/#114), and it computes matmul mod p as surely as an
+	 * F_p-only certificate does.
+	 *
+	 * <p>Before 2026-12-26 a prime-field lookup filtered on the narrowest field too, so it saw only
+	 * the F_p-ONLY schemes (37 shapes: AlphaTensor F₂, flips_mod2, the MetaFlip pins): every integer
+	 * scheme stamped F2 was invisible to {@code --field=F2}, which therefore could not combine a
+	 * MetaFlip pin with Strassen, and reported naïve ranks at shapes the catalog covers over Z. Guard:
+	 * {@code TestF2Closure}.</p>
+	 */
+	private boolean admits(FileEntry e) {
+		return switch (field) {
+			case F2 -> e.f2();
+			case F3 -> e.f3();
+			default -> field.fallbackChain().contains(e.field());
+		};
+	}
 
 	private Map<String, List<FileEntry>> fileIndex() {
 		return INDEX_CACHE.computeIfAbsent(schemesRoot, FieldAwareLookup::buildIndex);
@@ -953,9 +1016,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 					return;
 				}
 				String key = dims[0] + "x" + dims[1] + "x" + dims[2];
-				eu.solven.matmul.algebra.Field fld = fieldFromTags(tags);
 				out.computeIfAbsent(key, k -> java.util.Collections.synchronizedList(new ArrayList<>()))
-						.add(new FileEntry(p, fld, rank, commutative));
+						.add(new FileEntry(p, tags, rank, commutative));
 			} catch (Exception e) {
 				// unreadable / malformed → skip (transparently absent, as before)
 			}
@@ -1129,6 +1191,13 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	private NonCubicBilinearAlgorithm replayDerivedStub(Path path, JsonNode root) {
 		int[] dims = declaredDims(root);
 		if (dims == null || Math.max(dims[0], Math.max(dims[1], dims[2])) > stubReplayCap()) return null;
+		// A prime-field lookup replays a char-0 stub carrying F_p over Q (replayFieldFor): over F₂ its
+		// leaves would dangle or resolve to other content, fail the hash check and mark the file
+		// failed for every lookup in the JVM (FAILED_REPLAYS is static) — a Q search would lose it.
+		Field replayField = replayFieldFor(SchemeIO.fieldTags(root));
+		if (replayField != field) {
+			return forField(replayField).replayDerivedStub(path, root);
+		}
 		if (FAILED_REPLAYS.contains(path)) return null;
 		String stamped = SchemeIO.readHash(root);
 		int recorded = root.path("m").asInt(-1);
@@ -1200,6 +1269,29 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		if (ReplayCache.isKey(stamped)) ReplayCache.put(stamped, alg);
 		rememberReplayed(path, alg);
 		return alg;
+	}
+
+	/**
+	 * The field a stub with {@code fields[]} = {@code tags} is replayed over when THIS lookup reaches
+	 * it: this lookup's own field, except a prime-field lookup (F₂ / F₃) reaching a stub that is not
+	 * F_p-only. Such a stub was built by a characteristic-0 sweep (they run over Q, CLAUDE.md "Sweeps
+	 * default to --field=Q"); its F2 / F3 came from its coefficients, not from F_p leaves, so its
+	 * leaves resolve over Q (a Z-narrowest stub too: Q admits Z) — over F₂ a pinned rational leaf
+	 * without F2 dangles (⟨14,16,24⟩:3138 over Aviv Orly's ⟨2,8,8⟩:96, 2026-12-26) and a bare leaf
+	 * would rebuild other content. Characteristic-0 lookups keep replaying over their own field.
+	 */
+	public Field replayFieldFor(List<String> tags) {
+		if ((field != Field.F2 && field != Field.F3) || tags.isEmpty()) return field;
+		Field own = fieldFromTags(tags);
+		if (own == Field.F2 || own == Field.F3) return field;
+		return own == Field.Z ? Field.Q : own;
+	}
+
+	/** The lookup over {@code f} on this lookup's schemes root (shared, one per root and field). */
+	public FieldAwareLookup forField(Field f) {
+		if (f == field) return this;
+		Path rootKey = schemesRoot;
+		return FILE_LOOKUPS.computeIfAbsent(rootKey + "#" + f, k -> new FieldAwareLookup(f, rootKey));
 	}
 
 	private static void rememberReplayed(Path path, NonCubicBilinearAlgorithm alg) {
@@ -1296,7 +1388,6 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates != null) {
-			List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 			// candidates are sorted by rank ascending — return the first matching field
 			// that is NOT commutative. Commutative ranks (Waksman, Rosowski, Makarov)
 			// are invalid for non-commutative recombination — using them silently
@@ -1304,7 +1395,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// 2026-06-02 incident where mask5 Winograd "discovered"
 			// ⟨17,17,17⟩=2868 by importing Waksman/Rosowski sub-shape ranks).
 			for (FileEntry e : candidates) {
-				if (!allowedFields.contains(e.field)) continue;
+				if (!admits(e)) continue;
 				if (e.commutative) continue;
 				return e.rank;
 			}
@@ -1360,9 +1451,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return Recombination.SotaResolver.UNKNOWN_RANK;
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		for (FileEntry e : candidates) {
-			if (!allowedFields.contains(e.field)) continue;
+			if (!admits(e)) continue;
 			return e.rank; // first match (sorted by rank ascending)
 		}
 		return Recombination.SotaResolver.UNKNOWN_RANK;
@@ -1382,9 +1472,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return Recombination.SotaResolver.UNKNOWN_RANK;
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		for (FileEntry e : candidates) {
-			if (!allowedFields.contains(e.field)) continue;
+			if (!admits(e)) continue;
 			if (!e.commutative) continue;
 			return e.rank;
 		}
@@ -1417,9 +1506,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return Optional.empty();
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		for (FileEntry e : candidates) {
-			if (!allowedFields.contains(e.field)) continue;
+			if (!admits(e)) continue;
 			// Skip commutative entries — they're invalid for NC recombination
 			// even when the field nominally matches. Keeps find() consistent
 			// with findRank's fast-path filter.
@@ -1452,9 +1540,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return Optional.empty();
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		for (FileEntry e : candidates) {
-			if (allowedFields.contains(e.field)) return Optional.of(e.path);
+			if (admits(e)) return Optional.of(e.path);
 		}
 		return Optional.empty();
 	}
@@ -1474,9 +1561,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return Optional.empty();
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		for (FileEntry e : candidates) {
-			if (allowedFields.contains(e.field) && !e.commutative) return Optional.of(e.path);
+			if (admits(e) && !e.commutative) return Optional.of(e.path);
 		}
 		return Optional.empty();
 	}
@@ -1495,10 +1581,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return List.of();
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		List<Path> out = new java.util.ArrayList<>();
 		for (FileEntry e : candidates) {
-			if (allowedFields.contains(e.field)) out.add(e.path);
+			if (admits(e)) out.add(e.path);
 		}
 		return out;
 	}
@@ -1518,10 +1603,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		String key = sorted[0] + "x" + sorted[1] + "x" + sorted[2];
 		List<FileEntry> candidates = fileIndex().get(key);
 		if (candidates == null) return List.of();
-		List<eu.solven.matmul.algebra.Field> allowedFields = field.fallbackChain();
 		List<Path> out = new java.util.ArrayList<>();
 		for (FileEntry e : candidates) {
-			if (allowedFields.contains(e.field) && !e.commutative) out.add(e.path);
+			if (admits(e) && !e.commutative) out.add(e.path);
 		}
 		return out;
 	}
@@ -1733,7 +1817,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// never the filename, which is a pure label.
 		int[] dims;
 		int rank;
-		eu.solven.matmul.algebra.Field fld;
+		java.util.List<String> tags;
 		boolean commutative;
 		try {
 			JsonNode r = SchemeIO.parseJson(file);
@@ -1742,7 +1826,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			dims = new int[] { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
 			rank = r.has("m") ? r.get("m").asInt() : (r.has("rank") ? r.get("rank").asInt() : -1);
 			if (rank < 0) return;
-			fld = fieldFromTags(SchemeIO.fieldTags(r));
+			tags = SchemeIO.fieldTags(r);
 			commutative = r.has("commutative") && r.get("commutative").asBoolean();
 		} catch (Exception e) {
 			return; // unreadable / malformed → transparently absent
@@ -1758,7 +1842,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			List<FileEntry> bucket = index.computeIfAbsent(key, k -> new ArrayList<>());
 			// Replace any existing entry for the same path (file was overwritten).
 			bucket.removeIf(en -> en.path.toAbsolutePath().equals(absFile));
-			bucket.add(new FileEntry(file.toPath(), fld, rank, commutative));
+			bucket.add(new FileEntry(file.toPath(), tags, rank, commutative));
 			bucket.sort(Comparator.comparingInt(FileEntry::rank)
 					.thenComparing(en -> en.path().getFileName().toString()));
 		}

@@ -50,6 +50,21 @@ public final class PinNeighbours {
 	 * read). GF(2) pins ({@code class=F2}) are left out: their rank says nothing over ℚ.
 	 */
 	public static List<Pin> pins(Path schemesRoot) {
+		return pins(schemesRoot, null);
+	}
+
+	private static final Pattern FIELDS = Pattern.compile("\"fields\"\\s*:\\s*\\[([^\\]]*)]");
+
+	/**
+	 * The pinned stubs whose neighbours a sweep over {@code primeField} ({@code "F2"} / {@code "F3"})
+	 * should project: every pin whose {@code fields[]} names it — the GF(2) certificates
+	 * ({@code class=F2}) and the char-0 pins whose coefficients reduce mod p. {@code null} (or a
+	 * characteristic-0 tag) gives {@link #pins(Path)}: the char-0 pins, GF(2) certificates left out.
+	 * An F₂ rank bounds the F₂ rank of its neighbours only, so the F₂ list is compared with the F₂
+	 * catalog, never with the ℚ one.
+	 */
+	public static List<Pin> pins(Path schemesRoot, String primeField) {
+		boolean prime = "F2".equals(primeField) || "F3".equals(primeField);
 		List<Pin> out = new ArrayList<>();
 		try (Stream<Path> walk = Files.walk(schemesRoot)) {
 			walk.filter(f -> f.getFileName().toString().endsWith(".json")).sorted().forEach(f -> {
@@ -60,7 +75,12 @@ public final class PinNeighbours {
 					if (!PIN_LINEAGE.matcher(s).find()) return;
 					// A GF(2) certificate (class=F2, issue #70) bounds its neighbours over F₂ only: compared
 					// with the ℚ catalog it would report every char-0 neighbour as stale.
-					if (s.contains(",class=F2,")) return;
+					if (prime) {
+						Matcher fl = FIELDS.matcher(s);
+						if (!fl.find() || !fl.group(1).contains("\"" + primeField + "\"")) return;
+					} else if (s.contains(",class=F2,")) {
+						return;
+					}
 					Matcher n = N.matcher(s);
 					Matcher m = M.matcher(s);
 					if (!n.find() || !m.find()) return;

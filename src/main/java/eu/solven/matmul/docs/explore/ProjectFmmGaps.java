@@ -58,6 +58,14 @@ public final class ProjectFmmGaps {
 		int limit = 0, maxPasses = 2, pos = 0;
 		List<int[]> explicit = null;
 		java.util.Set<Path> pinFiles = null;
+		// --field=Q (default) | F2 | F3: the field of the lookup, of the pins --pin-neighbours reads
+		// and of every stub written. F2: the GF(2) closure — F₂ pins projected onto their neighbours
+		// and compared with the F₂ catalog (fields ∋ F2), never with the ℚ one.
+		String field = "Q";
+		for (String a : args) {
+			if (a.startsWith("--field=")) field = a.substring("--field=".length()).trim();
+		}
+		eu.solven.matmul.algebra.Field.fromTag(field);
 		for (String a : args) {
 			if (a.startsWith("--pin-files=")) {
 				pinFiles = new java.util.HashSet<>();
@@ -73,7 +81,7 @@ public final class ProjectFmmGaps {
 			else if (a.startsWith("--shapes-file=")) explicit = readShapeFile(a.substring(14).trim());
 			else if (a.equals("--pin-neighbours") || a.startsWith("--pin-neighbours=")) {
 				int k = a.contains("=") ? Integer.parseInt(a.substring(a.indexOf('=') + 1).trim()) : 2;
-				var pins = eu.solven.matmul.io.PinNeighbours.pins(SCHEMES_ROOT);
+				var pins = eu.solven.matmul.io.PinNeighbours.pins(SCHEMES_ROOT, field);
 				if (pinFiles != null) {
 					java.util.Set<Path> only = pinFiles;
 					pins = pins.stream().filter(p -> only.contains(p.file().toAbsolutePath().normalize())).toList();
@@ -126,8 +134,8 @@ public final class ProjectFmmGaps {
 
 		// Q, not R: char-0 NC work runs over the FMM/Perminov digest scope (Z+Q).
 		// See the "Sweeps default to --field=Q" rule under Field discipline.
-		log.info("building FieldAwareLookup(Q)…");
-		FieldAwareLookup lookup = new FieldAwareLookup("Q");
+		log.info("building FieldAwareLookup({})…", field);
+		FieldAwareLookup lookup = new FieldAwareLookup(field);
 		log.info("lookup ready; starting projection.");
 
 		// Projection-only materialiser: empty pool/sota (projectInto uses neither).

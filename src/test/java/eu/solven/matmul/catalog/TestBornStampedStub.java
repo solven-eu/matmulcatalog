@@ -90,14 +90,19 @@ public class TestBornStampedStub {
 	}
 
 	/**
-	 * No char-0 claim, no premise: an F2-only scheme's coefficients say nothing about Q (the residual
-	 * would have to be computed), so the claim is stamped as given.
+	 * No char-0 claim, no premise: the coefficients alone say nothing about Q, so the writer computes
+	 * the exact char-0 residual (which it ran anyway, to stamp fields_not) and widens only when it
+	 * vanishes (SchemeIO.withResidualProvenChar0, 2026-12-26: an F₂ build can land on an integer
+	 * scheme). Strassen claimed [F2] is exact over Q: stamped with everything its integers prove. An
+	 * F₂-only scheme keeps its [F2] claim (TestF2Closure.f2_only_claim_widened_only_when_exact_over_q).
 	 */
 	@Test
-	public void writeStub_without_a_char0_claim_is_not_widened(@TempDir File dir) throws Exception {
-		File f = new File(dir, "f2-only.json");
+	public void writeStub_f2_claim_widened_only_by_the_exact_residual(@TempDir File dir) throws Exception {
+		File f = new File(dir, "f2-claimed-strassen.json");
 		SchemeIO.writeStub(TestFieldRefutation.scaled(1), f, new Lineage.Atom("test-leaf"), List.of("F2"));
-		assertThat(SchemeIO.fieldTags(SchemeIO.parseJson(f))).containsExactly("F2");
+		var root = SchemeIO.parseJson(f);
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
 	}
 
 	/** Widening never drops a claimed field, refuted or not: over-claims are VerifySchemes' to report. */

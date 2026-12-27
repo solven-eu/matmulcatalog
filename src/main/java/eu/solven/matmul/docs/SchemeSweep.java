@@ -613,6 +613,14 @@ public final class SchemeSweep {
 	// MATERIALIZE mode (was MaterialiseRecursiveSweep)
 	// ---------------------------------------------------------------------
 
+	/**
+	 * Slots of the counters {@link #materializeOne} updates: [wins, ties, skipped, noImprovement,
+	 * totalProcessed, startNanos, errors]. One constant for every caller: the closure's overlay phase
+	 * allocated 6, and the 100th materialised shape died on {@code results.get(6)} in the progress line
+	 * (2026-12-26, an F₂ closure with 1,065 overlay wins).
+	 */
+	static final int RESULT_SLOTS = 7;
+
 	private static void runMaterialize(RunSpec spec, NamedConfig config, List<Shape> shapes) {
 		FieldAwareLookup lookup = new FieldAwareLookup(spec.field);
 		List<BlockSplitSearch.NamedBase> pool = buildPoolFor(config.config, spec, lookup);
@@ -665,7 +673,7 @@ public final class SchemeSweep {
 		// startNanos, errors]. "noImprovement" = compose found nothing strictly
 		// better than the committed scheme (the common, expected outcome) — NOT a
 		// failure; genuine exceptions go in "errors".
-		AtomicLongArray results = new AtomicLongArray(7);
+		AtomicLongArray results = new AtomicLongArray(RESULT_SLOTS);
 		results.set(5, System.nanoTime());
 		System.out.printf("%-12s  %-8s  %-8s  %s%n", "shape", "predict", "catalog", "outcome");
 		System.out.println("-".repeat(60));
@@ -1051,7 +1059,7 @@ public final class SchemeSweep {
 		mat.setAllowCommutative(spec.allowCommutative());
 		List<Shape> orderedOverlay = new ArrayList<>(pendingOverlay.keySet());
 		orderedOverlay.sort(BY_MAX_AXIS_ASC);
-		AtomicLongArray results = new AtomicLongArray(6);
+		AtomicLongArray results = new AtomicLongArray(RESULT_SLOTS);
 		results.set(5, System.nanoTime());
 		for (Shape s : orderedOverlay) {
 			if (verbosePerShape) {

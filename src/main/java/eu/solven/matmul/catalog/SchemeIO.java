@@ -282,6 +282,35 @@ public final class SchemeIO {
 	 * reported by {@link FieldRefutation#refute} / {@code VerifySchemes}, never silently resolved
 	 * here); {@link #narrowFieldsToCoefficients} is the dropping side.</p>
 	 */
+	/**
+	 * A prime-field-only claim ({@code [F2]}) whose scheme the exact characteristic-0 residual proves
+	 * valid over Q: the claim plus everything the coefficients prove given that
+	 * ({@link FieldRefutation#provenGivenChar0}). Any other claim is returned unchanged.
+	 *
+	 * <p>An F₂ build may pick an F₂-only leaf where an integer one of the same rank exists (AlphaTensor's
+	 * F₂ ⟨2,2,2⟩:7 sorts before Strassen), and still produce a scheme that is exact over ℤ. The stub
+	 * writer ran that residual anyway, to stamp {@code fields_not}, and found nothing to refute — but
+	 * kept the claim at {@code [F2]}: five of the F₂ closure's first stubs were integer Z records stamped
+	 * F₂-only (2026-12-26). The residual is the one {@link FieldRefutation#refute} would run, so this
+	 * costs nothing more: {@code fields_not} is then computed under the widened (char-0) claim.</p>
+	 */
+	public static java.util.List<String> withResidualProvenChar0(NonCubicBilinearAlgorithm alg,
+			java.util.List<String> fields) {
+		if (alg == null || fields == null || fields.isEmpty() || FieldRefutation.claimsChar0(fields)) {
+			return fields;
+		}
+		FieldRefutation.Denominators d = FieldRefutation.denominators(alg);
+		if (d.numerical() || !eu.solven.matmul.verifiers.Verifier.isExactNonCubic(alg)) {
+			return fields;
+		}
+		java.util.List<String> proven = FieldRefutation.provenGivenChar0(d);
+		java.util.List<String> out = new java.util.ArrayList<>();
+		for (String f : FieldRefutation.UNIVERSE) {
+			if (fields.contains(f) || proven.contains(f)) out.add(f);
+		}
+		return java.util.List.copyOf(out);
+	}
+
 	public static java.util.List<String> withCoefficientProvenFields(NonCubicBilinearAlgorithm alg,
 			java.util.List<String> fields) {
 		if (alg == null || fields == null || fields.isEmpty() || !FieldRefutation.claimsChar0(fields)) {
@@ -1722,6 +1751,7 @@ public final class SchemeIO {
 		// in hand now and never again without a replay (withCoefficientProvenFields: Z / F_p from the
 		// exact denominators, given the char-0 validity the claim asserts).
 		fields = withCoefficientProvenFields(alg, fields);
+		fields = withResidualProvenChar0(alg, fields);
 		String fieldsLine = (fields == null || fields.isEmpty()) ? ""
 				: "  \"fields\": [" + fields.stream().map(s -> "\"" + s + "\"")
 						.collect(java.util.stream.Collectors.joining(", ")) + "],\n"
