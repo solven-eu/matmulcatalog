@@ -517,6 +517,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			case Lineage.OrientAs o -> collectLeafFields(o.child(), out);
 			case Lineage.AxisFlip af -> collectLeafFields(af.child(), out);
 			case Lineage.AxisPermute ap -> collectLeafFields(ap.child(), out);
+			case Lineage.Isotropy iso -> collectLeafFields(iso.child(), out);
 			case Lineage.DisjointSum ds -> { for (Lineage.Node c : ds.children()) collectLeafFields(c, out); }
 			case Lineage.SerendipitousProduct sp -> { collectLeafFields(sp.base(), out); out.add(shapeFields(sp.n2(), sp.m2(), sp.p2())); }
 			case Lineage.Project pr -> collectLeafFields(pr.child(), out);
@@ -668,6 +669,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// they only rearrange (U, V, W) entries, so they preserve the field exactly.
 			case Lineage.AxisFlip af -> inferFieldRecursive(af.child(), unknown, visited);
 			case Lineage.AxisPermute ap -> inferFieldRecursive(ap.child(), unknown, visited);
+			case Lineage.Isotropy iso -> inferFieldRecursive(iso.child(), unknown, visited);
 			// DisjointSum: the composed field is the union (max-field) over all children.
 			case Lineage.DisjointSum ds -> {
 				Optional<eu.solven.matmul.algebra.Field> acc = Optional.of(eu.solven.matmul.algebra.Field.Z);

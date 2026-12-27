@@ -187,6 +187,10 @@ public final class LineageBudInference {
 			case Lineage.AxisPermute ap -> {
 				return infer(ap.child(), atomResolver, leafShape);
 			}
+			// A change of basis maps each factor linearly and invertibly: proportionality kept.
+			case Lineage.Isotropy iso -> {
+				return infer(iso.child(), atomResolver, leafShape);
+			}
 			case Lineage.Dce d -> {
 				return infer(d.child(), atomResolver, leafShape);
 			}

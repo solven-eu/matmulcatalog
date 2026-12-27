@@ -264,6 +264,7 @@ public final class ProvenOuterBases {
 				case Lineage.OrientAs o -> n = o.child();
 				case Lineage.AxisFlip f -> n = f.child();
 				case Lineage.AxisPermute p -> n = p.child();
+				case Lineage.Isotropy iso -> n = iso.child();
 				case Lineage.Dce d -> n = d.child();
 				default -> {
 					return n;

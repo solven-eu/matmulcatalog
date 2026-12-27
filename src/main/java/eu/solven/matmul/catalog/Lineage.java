@@ -74,7 +74,7 @@ public final class Lineage {
 	public sealed interface Node permits Atom, KronProduct, KronChain, ConcatCols,
 			ConcatRows, SumInner, RecombinationN, RecombinationTaN, RecombinationWithPairN,
 			AugmentSquareDiscard, Dce, Transpose, AxisFlip, AxisPermute, DisjointSum,
-			SerendipitousProduct, Project, SubstProject, OrientAs, PeeledViaTa {}
+			SerendipitousProduct, Project, SubstProject, OrientAs, PeeledViaTa, Isotropy {}
 
 	/**
 	 * Peeled matmul {@code ⟨n, n+s, n+s⟩} assembled via rectangular Pan
@@ -252,6 +252,16 @@ public final class Lineage {
 	 */
 	public record AxisPermute(Node child, int[] permA, int[] permB, int[] permC)
 			implements Node {}
+
+	/**
+	 * Isotropy (change of basis) of the matmul tensor: {@code AB = P⁻¹ (P A Q⁻¹)(Q B R⁻¹) R}, so the
+	 * child's product {@code (U, V, W)} becomes {@code (Pᵀ U Q⁻ᵀ, Qᵀ V R⁻ᵀ, P⁻¹ W R)}. {@code p, q, r}
+	 * are invertible integer matrices ({@code n×n, m×m, p×p}; {@code null} = identity); unimodular ones
+	 * keep integer coefficients integer. Rank, shape and the proportionality classes of each factor are
+	 * kept; which cells a product reads is not — the dead-product construction
+	 * ({@code RecombinationDce}) uses it to move a rank-one factor onto a cell no block reaches.
+	 */
+	public record Isotropy(Node child, long[][] p, long[][] q, long[][] r) implements Node {}
 
 	/**
 	 * Serendipitous product (Smith 2002 eq. (69); re-derived Perminov draft
@@ -462,6 +472,14 @@ public final class Lineage {
 				renderPretty(af.child, sb);
 				sb.append(", mask=").append(af.mask).append(")");
 			}
+			case Isotropy iso -> {
+				sb.append("Isotropy(");
+				renderPretty(iso.child, sb);
+				sb.append(", P=").append(java.util.Arrays.deepToString(iso.p));
+				sb.append(", Q=").append(java.util.Arrays.deepToString(iso.q));
+				sb.append(", R=").append(java.util.Arrays.deepToString(iso.r));
+				sb.append(")");
+			}
 			case AxisPermute ap -> {
 				sb.append("AxisPermute[approximate](");
 				renderPretty(ap.child, sb);
@@ -624,6 +642,10 @@ public final class Lineage {
 				renderCompact(af.child, sb);
 				sb.append("^J<").append(af.mask).append(">");
 			}
+			case Isotropy iso -> {
+				renderCompact(iso.child, sb);
+				sb.append("^GL");
+			}
 			case AxisPermute ap -> {
 				renderCompact(ap.child, sb);
 				sb.append("^π(").append(java.util.Arrays.toString(ap.permA));
@@ -709,6 +731,9 @@ public final class Lineage {
 			}
 			case AxisPermute ap -> {
 				return shapeOfNode(ap.child);  // within-axis index perms keep dims
+			}
+			case Isotropy iso -> {
+				return shapeOfNode(iso.child);
 			}
 			case Dce d -> {
 				return shapeOfNode(d.child);
@@ -940,6 +965,15 @@ public final class Lineage {
 				renderJson(af.child, sb, seen, sameIds, nextId);
 				sb.append("}");
 			}
+			case Isotropy iso -> {
+				sb.append("{\"op\":\"Isotropy\"").append(idBinding);
+				if (iso.p != null) sb.append(",\"P\":").append(matrixJson(iso.p));
+				if (iso.q != null) sb.append(",\"Q\":").append(matrixJson(iso.q));
+				if (iso.r != null) sb.append(",\"R\":").append(matrixJson(iso.r));
+				sb.append(",\"child\":");
+				renderJson(iso.child, sb, seen, sameIds, nextId);
+				sb.append("}");
+			}
 			case AxisPermute ap -> {
 				sb.append("{\"op\":\"AxisPermute\"").append(idBinding)
 						.append(",\"permA\":").append(java.util.Arrays.toString(ap.permA))
@@ -1032,6 +1066,7 @@ public final class Lineage {
 			case OrientAs o -> walk(o.child, counts);
 			case AxisFlip af -> walk(af.child, counts);
 			case AxisPermute ap -> walk(ap.child, counts);
+			case Isotropy iso -> walk(iso.child, counts);
 			case DisjointSum ds -> { for (Node c : ds.children) walk(c, counts); }
 			case SerendipitousProduct sp -> {
 				walk(sp.base, counts);
@@ -1149,6 +1184,7 @@ public final class Lineage {
 			case OrientAs o -> List.of(o.child());
 			case AxisFlip af -> List.of(af.child());
 			case AxisPermute ap -> List.of(ap.child());
+			case Isotropy iso -> List.of(iso.child());
 			case DisjointSum ds -> List.copyOf(ds.children());
 			case SerendipitousProduct sp -> sp.innerPins() == null ? List.of(sp.base())
 					: prepend(sp.base(), List.copyOf(sp.innerPins().values()));
@@ -1163,5 +1199,15 @@ public final class Lineage {
 		out.add(head);
 		out.addAll(tail);
 		return out;
+	}
+
+	/** {@code [[1, 0], [0, 1]]}: an integer matrix as a JSON array of rows. */
+	static String matrixJson(long[][] m) {
+		StringBuilder sb = new StringBuilder("[");
+		for (int i = 0; i < m.length; i++) {
+			if (i > 0) sb.append(",");
+			sb.append(java.util.Arrays.toString(m[i]));
+		}
+		return sb.append("]").toString();
 	}
 }

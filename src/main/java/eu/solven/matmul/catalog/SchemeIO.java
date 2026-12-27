@@ -962,6 +962,8 @@ public final class SchemeIO {
 				}
 				yield new Lineage.AxisFlip(child, node.path("mask").asInt(0));
 			}
+			case "Isotropy" -> new Lineage.Isotropy(parseLineageNode(node.get("child"), ctx),
+					parseLongMatrix(node.get("P")), parseLongMatrix(node.get("Q")), parseLongMatrix(node.get("R")));
 			case "AxisPermute" -> new Lineage.AxisPermute(
 					parseLineageNode(node.get("child"), ctx),
 					parseIntArray(node.get("permA")),
@@ -1011,6 +1013,18 @@ public final class SchemeIO {
 		if (!id.isEmpty()) ctx.built().put(id, built);
 		if (ctx.index() != null) ctx.index().put(node, built);
 		return built;
+	}
+
+	/** An integer matrix (JSON array of rows), or {@code null} when absent (identity). */
+	private static long[][] parseLongMatrix(JsonNode m) {
+		if (m == null || m.isNull() || !m.isArray()) return null;
+		long[][] out = new long[m.size()][];
+		for (int i = 0; i < m.size(); i++) {
+			JsonNode row = m.get(i);
+			out[i] = new long[row.size()];
+			for (int j = 0; j < row.size(); j++) out[i][j] = row.get(j).asLong();
+		}
+		return out;
 	}
 
 	private static int[] parseIntArray(JsonNode n) {
