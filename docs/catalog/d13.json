@@ -1502,7 +1502,7 @@
         "F2",
         "Z"
       ],
-      "explicitable": false,
+      "explicitable": true,
       "fmm_lille": {
         "best_rank": 570,
         "details_url": "https://fmm.univ-lille.fr/6x11x13.html",
@@ -1807,7 +1807,7 @@
         "F2",
         "Z"
       ],
-      "explicitable": false,
+      "explicitable": true,
       "fmm_lille": {
         "best_rank": 717,
         "details_url": "https://fmm.univ-lille.fr/7x12x13.html",
@@ -2410,6 +2410,41 @@
       "hash7": "a2f1208",
       "fields_not": [
         "F2",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 245,
+        "details_url": "https://fmm.univ-lille.fr/2x13x13.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 245,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 13, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 256,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "2x2x3 ∖[||0] +p 2x2x3 ∖[||0] +p 2x2x3 ∖[||0] +p 2x2x3 ∖[||0] +p 2x2x3 ∖[||0] +p naive-2x2x1 +p 2x2x3 ∖[||0]→⟨2,13,2⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/2x11x13-r210.json,sha256=3496545689186ce539af20d6d8096f82612a610444e86f529249eb20e3d370a9)→⟨2,13,11⟩",
+      "file": "derived/section13/2x13x13-r256-derived-1b2fbfd.json",
+      "hash7": "1b2fbfd",
+      "fields_not": [
+        "F3",
         "Z"
       ],
       "explicitable": true,
@@ -3354,7 +3389,8 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 41,
-      "pareto_rank_buds": true
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_concat": 1, "total": 1}
     },
     {
       "format": [4, 8, 13],
@@ -3691,6 +3727,36 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 52
+    },
+    {
+      "format": [5, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 324,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "R[2x2x2→⟨2,2,2⟩; 2,3 | 4,3 | 6,7]",
+      "file": "derived/section13/5x7x13-r324-derived_dce-09ef78a.json",
+      "hash7": "09ef78a",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 325, "details_url": "https://fmm.univ-lille.fr/5x7x13.html"},
+      "external_best_rank": 325,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
     },
     {
       "format": [5, 9, 13],
@@ -10453,7 +10519,7 @@
       "external_cited": true,
       "bud_score": 92,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 5, "by_sum": 6, "by_recombination": 7, "by_kronecker": 1, "by_serendipitous": 2, "total": 21}
+      "used_as_base": {"by_concat": 5, "by_sum": 6, "by_recombination": 8, "by_kronecker": 1, "by_serendipitous": 2, "total": 22}
     },
     {
       "format": [4, 9, 13],
@@ -12311,7 +12377,7 @@
       "external_cited": true,
       "bud_score": 72,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 10, "by_concat": 1, "total": 11}
+      "used_as_base": {"by_recombination": 11, "by_concat": 1, "total": 12}
     },
     {
       "format": [6, 11, 13],
@@ -14413,7 +14479,7 @@
       "external_cited": true,
       "bud_score": 50,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 9, "total": 9}
+      "used_as_base": {"by_recombination": 10, "total": 10}
     },
     {
       "format": [8, 10, 13],
@@ -14540,7 +14606,7 @@
       "external_cited": true,
       "bud_score": 70,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 4, "total": 4}
+      "used_as_base": {"by_recombination": 5, "total": 5}
     },
     {
       "format": [8, 11, 13],
@@ -14666,7 +14732,7 @@
       "external_cited": true,
       "bud_score": 4,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 4, "by_recombination": 33, "by_kronecker": 1, "total": 38}
+      "used_as_base": {"by_concat": 4, "by_recombination": 35, "by_kronecker": 1, "total": 40}
     },
     {
       "format": [8, 12, 13],
@@ -15765,7 +15831,7 @@
       "external_cited": true,
       "bud_score": 64,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 1, "by_recombination": 37, "total": 38}
+      "used_as_base": {"by_concat": 1, "by_recombination": 38, "total": 39}
     },
     {
       "format": [9, 12, 13],
