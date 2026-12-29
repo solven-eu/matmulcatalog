@@ -2199,8 +2199,8 @@
       "hash7": "ab75d7f",
       "explicitable": true,
       "fmm_lille": {"best_rank": 559, "details_url": "https://fmm.univ-lille.fr/8x8x13.html"},
-      "external_best_rank": 559,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 556,
+      "external_best_source": "perminov",
       "external_cited": false,
       "bud_score": 147
     },
@@ -2231,8 +2231,8 @@
       "hash7": "de825cc",
       "explicitable": true,
       "fmm_lille": {"best_rank": 559, "details_url": "https://fmm.univ-lille.fr/8x8x13.html"},
-      "external_best_rank": 559,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 556,
+      "external_best_source": "perminov",
       "external_cited": false,
       "bud_score": 152,
       "pareto_rank_buds": true
@@ -3094,8 +3094,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 233,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 232,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 142,
       "pareto_rank_buds": true
@@ -4158,8 +4158,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 439,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 436,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 59,
       "pareto_rank_buds": true
@@ -4198,8 +4198,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 495,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 494,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 100,
       "pareto_rank_buds": true
@@ -9135,6 +9135,38 @@
       "format": [3, 8, 13],
       "max_dim": 13,
       "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 232,
+      "additions": 8116,
+      "source": "Perminov 2023",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/results/Q/3x8x13_m232_Q.json",
+      "year": 2023,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "file": "known/section13/3x8x13-r232-perminov_Q-63a38ef.json",
+      "hash7": "63a38ef",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 233,
+        "details_url": "https://fmm.univ-lille.fr/3x8x13.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 232,
+      "external_best_source": "perminov",
+      "external_cited": true,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [3, 8, 13],
+      "max_dim": 13,
+      "fields": [
         "F3",
         "Q",
         "R",
@@ -9168,8 +9200,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 233,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 232,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 17,
       "pareto_rank_buds": true,
@@ -9206,8 +9238,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 233,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 232,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true
@@ -9247,8 +9279,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 233,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 232,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 236,
       "pareto_rank_buds": true
@@ -10931,6 +10963,36 @@
         "R",
         "C"
       ],
+      "zt": true,
+      "rank": 497,
+      "additions": 8029,
+      "source": "Perminov 2023",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/master/schemes/results/ZT/5x11x13_m497_ZT.json",
+      "year": 2023,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "file": "known/section13/5x11x13-r497-perminov_ZT-7134fbf.json",
+      "hash7": "7134fbf",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 497, "details_url": "https://fmm.univ-lille.fr/5x11x13.html"},
+      "external_best_rank": 497,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 11, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
       "zt": false,
       "rank": 501,
       "additions": 7882,
@@ -10948,8 +11010,7 @@
       "external_best_rank": 497,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [5, 11, 13],
@@ -14018,8 +14079,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 439,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 436,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 51,
       "pareto_rank_buds": true,
@@ -14060,8 +14121,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 439,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 436,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 97,
       "pareto_rank_buds": true
@@ -14101,8 +14162,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 439,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 436,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 87
     },
@@ -14143,8 +14204,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 495,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 494,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 82,
       "pareto_rank_buds": true,
@@ -14185,8 +14246,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 495,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 494,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 120,
       "pareto_rank_buds": true
@@ -14226,8 +14287,8 @@
           "Orly:2026aa"
         ]
       },
-      "external_best_rank": 495,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 494,
+      "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 95
     },
@@ -15051,8 +15112,8 @@
       "hash7": "1997206",
       "explicitable": true,
       "fmm_lille": {"best_rank": 559, "details_url": "https://fmm.univ-lille.fr/8x8x13.html"},
-      "external_best_rank": 559,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 556,
+      "external_best_source": "perminov",
       "external_cited": false,
       "bud_score": 148
     },
@@ -15085,8 +15146,8 @@
       "hash7": "4660ee3",
       "explicitable": true,
       "fmm_lille": {"best_rank": 559, "details_url": "https://fmm.univ-lille.fr/8x8x13.html"},
-      "external_best_rank": 559,
-      "external_best_source": "fmm-lille",
+      "external_best_rank": 556,
+      "external_best_source": "perminov",
       "external_cited": false,
       "bud_score": 63
     },
