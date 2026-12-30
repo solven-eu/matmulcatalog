@@ -87,7 +87,7 @@ public final class VerifySchemes {
 	private static final java.util.Map<FieldAwareLookup, LineageReplayer> REPLAYERS =
 			java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
-	static LineageReplayer replayerFor(FieldAwareLookup lookup) {
+	public static LineageReplayer replayerFor(FieldAwareLookup lookup) {
 		return REPLAYERS.computeIfAbsent(lookup, LineageReplayer::withDefaultPool);
 	}
 
@@ -98,7 +98,7 @@ public final class VerifySchemes {
 	 * The lookup a stub replays under: {@code dflt} (the Q lookup, which admits Z and Q atoms) unless the stub
 	 * claims only F2 / F3, whose atoms (AlphaTensor-F2, …) the Q lookup does not index.
 	 */
-	static FieldAwareLookup lookupFor(JsonNode root, FieldAwareLookup dflt) {
+	public static FieldAwareLookup lookupFor(JsonNode root, FieldAwareLookup dflt) {
 		List<String> f = SchemeIO.fieldTags(root);
 		if (f.isEmpty() || f.stream().anyMatch(t -> Set.of("Z", "Q", "R", "C").contains(t))) return dflt;
 		String mod = f.contains("F2") ? "F2" : f.contains("F3") ? "F3" : null;

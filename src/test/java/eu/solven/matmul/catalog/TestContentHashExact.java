@@ -86,11 +86,14 @@ public class TestContentHashExact {
 		}
 		java.util.Collections.sort(stubs);
 		java.util.Collections.shuffle(stubs, new java.util.Random(73));
-		eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.search.LineageReplayer
-				.withDefaultPool(new FieldAwareLookup("Q"));
+		// Each stub replays in its own universe: an F2-only stub's atoms are not in the Q lookup (the
+		// F2 closure, schemes#29, added ~1,200 of them; a Q-only replayer failed on the first one sampled).
+		FieldAwareLookup q = new FieldAwareLookup("Q");
 		List<String> moved = new ArrayList<>();
 		int checked = 0, beyondDouble = 0;
 		for (Path p : stubs.subList(0, Math.min(300, stubs.size()))) {
+			eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.docs.VerifySchemes
+					.replayerFor(eu.solven.matmul.docs.VerifySchemes.lookupFor(SchemeIO.parseJson(p.toFile()), q));
 			NonCubicBilinearAlgorithm a = replayer.replayFromFile(p.toFile());
 			// An exact replay of exact leaves may hold rationals no double identifies (MetaFlip's Q pins carry
 			// 40-digit denominators: 2x21x29-r895-derived-0e9c000, a Project of one, 2026-12-30). Nothing passed
