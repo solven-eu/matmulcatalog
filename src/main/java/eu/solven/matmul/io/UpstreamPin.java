@@ -60,8 +60,8 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>A repository without a licence for its coefficients is pinned whatever the size (its
  * {@code explicitMaxDim} is 0). The pinned file is decoded by its own layout: Perminov's dense
- * JSON, the rank-row JSON, FMM-Lille's Maple tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}) or the
- * GF(2) hex-mask text ({@code {n}x{m}x{p}.txt[.gz]}, {@link Gf2MaskScheme}), gzip / bzip2 being undone
+ * JSON, the rank-row JSON, Lyle's dense-row JSON ({@link DenseRowSchemeJson}), FMM-Lille's Maple
+ * tensor ({@code .mpl[.bz2|.gz]}, {@link #isMaple}) or the GF(2) hex-mask text ({@code {n}x{m}x{p}.txt[.gz]}, {@link Gf2MaskScheme}), gzip / bzip2 being undone
  * first.</p>
  */
 @Slf4j
@@ -317,7 +317,7 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 
 	/**
 	 * Replay: the converted archive when one is configured and holds this pin, else fetch, verify,
-	 * decode (rank-row, Perminov dense or Maple tensor layout, as the file says).
+	 * decode (rank-row, dense-row, Perminov dense or Maple tensor layout, as the file says).
 	 */
 	public NonCubicBilinearAlgorithm build() throws IOException {
 		Optional<Path> converted = convertedFile();
@@ -423,6 +423,8 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		}
 		JsonNode root = MAPPER.readTree(json);
 		if (RankRowSchemeJson.matches(root)) return RankRowSchemeJson.read(root);
+		// Wayde Lyle's dense rows (format / dimension, U V W, a declared trace / direct convention).
+		if (DenseRowSchemeJson.matches(root)) return DenseRowSchemeJson.read(root);
 		Path tmp = Files.createTempFile("upstream-pin-", ".json");
 		try {
 			Files.write(tmp, json);

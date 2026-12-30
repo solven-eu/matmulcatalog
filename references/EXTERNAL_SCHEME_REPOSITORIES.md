@@ -42,7 +42,9 @@ want?".
   coefficients in {−1,0,1}, Z = integers, Q = rationals) lets a ZT scheme count as new
   when we only hold a Q scheme at the same rank.
 - **One of the layouts we already read:**
-  - Perminov's dense layout (`n`, `m`, `u`, `v`, `w`);
+  - Perminov's dense layout (`n`, `m`, `u`, `v`, `w`), or its variant with `format` / `dimension`,
+    `rank`, `U V W` and a declared `convention` (`trace`: W over Cᵀ; `direct`: W row-major), read by
+    `io.DenseRowSchemeJson` (Lyle's repositories, 2026-12);
   - our sparse layout (`u_sparse` / `v_sparse` / `w_sparse`, README "Scheme JSON");
   - the rank-row layout (`io.RankRowSchemeJson`: one row per product). The orientation of
     `w` (row- or column-major) is **detected from the identity**, so either works;

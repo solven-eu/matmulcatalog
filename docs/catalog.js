@@ -77,6 +77,7 @@ function referencesMdAnchor(sourceKey) {
   if (sourceKey === "Zelaya 2026")                                 return "107-zelaya-2026-fmm-records";
   if (sourceKey === "MetaFlip 2026")                               return "108-metaflip-2026";
   if (sourceKey === "Paprzycki 2026")                              return "109-paprzycki-2026";
+  if (sourceKey === "Lyle 2026")                                   return "110-lyle-2026";
   if (sourceKey.startsWith("Schwartz") && sourceKey.includes("2025")) return "19-schwartz-zwecher25";
   if (sourceKey.startsWith("Drevet") && sourceKey.includes("2010")) return "20-drevet-schost-poster";
   if (sourceKey.startsWith("Sedoglavic 2017"))                     return "21-sedoglavic17";

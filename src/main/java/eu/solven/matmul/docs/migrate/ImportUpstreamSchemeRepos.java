@@ -673,7 +673,7 @@ public final class ImportUpstreamSchemeRepos {
 				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
 						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
 				meta.put("notes", "Held upstream, not here: " + (repo.explicitMaxDim(idx) == 0
-						? "pin-only repository (no licence we read as covering its coefficients, so none is copied)"
+						? pinOnlyReason(repo, idx)
 						: "above the repository's explicit-import cap of " + repo.explicitMaxDim(idx))
 						+ ". The lineage atom pins commit " + commit + " and the sha256 of the"
 						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
@@ -816,6 +816,21 @@ public final class ImportUpstreamSchemeRepos {
 		log.info("[progress] {} pinned GF(2) {} r={} fields={} fields_not={} ({}ms)", repo.key(), out.getName(), alg.r,
 				fields, g.fieldsNot(), (System.nanoTime() - t0) / 1_000_000L);
 		return true;
+	}
+
+	/**
+	 * Why a stub is pinned rather than copied, as its {@code notes} say. Every registry entry is pin-only
+	 * since 2026-12-22, whatever its licence: a licensed repository must not read as unlicensed (Lyle's
+	 * MIT repositories, 2026-12-30, were the first stubs to say so wrongly).
+	 */
+	static String pinOnlyReason(UpstreamSchemeRepo repo, SchemeRepositoryIndex idx) {
+		String licence = eu.solven.matmul.io.UpstreamRepositoryRegistry.get().byKey(repo.key())
+				.map(eu.solven.matmul.io.UpstreamRepositoryRegistry.Entry::licence).orElse("none");
+		if ((idx != null && !idx.licensed()) || "none".equals(licence)) {
+			return "pin-only repository (no licence we read as covering its coefficients, so none is copied)";
+		}
+		return "pin-only: no external coefficient is copied (policy since 2026-12-22, whatever the licence; this"
+				+ " repository is " + licence + ")";
 	}
 
 	/** Does any source hold the candidate's {@code (shape, rank, class)}? (Asked after the per-source rule.) */

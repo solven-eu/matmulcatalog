@@ -30,6 +30,8 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `riorio3` | [riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) `main` | index | CC-BY-4.0 | 0 | rank rows | Zelaya 2026 | [\[107\]](../REFERENCES.md#107-zelaya-2026-fmm-records) | [solven-eu/fmm-records-2026](https://github.com/solven-eu/fmm-records-2026) |
 | `metaflip` | [tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) `main` | index | none | 0 | rank rows + F2 (`index.tsv`) | MetaFlip 2026 | [\[108\]](../REFERENCES.md#108-metaflip-2026) | [solven-eu/metaflip-gf2](https://github.com/solven-eu/metaflip-gf2) |
 | `compxed` | [compxed/fmm-4x4x6](https://github.com/compxed/fmm-4x4x6) `main` | index | none | 0 | rank rows | Paprzycki 2026 | [\[109\]](../REFERENCES.md#109-paprzycki-2026) | [solven-eu/fmm-4x4x6](https://github.com/solven-eu/fmm-4x4x6) |
+| `lyle-records` | [waydelyle/fmm-49-tensor-records-and-obstructions](https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions) `main` | direct | MIT | 0 | Perminov | Lyle 2026 | [\[110\]](../REFERENCES.md#110-lyle-2026) | [solven-eu/fmm-49-tensor-records-and-obstructions](https://github.com/solven-eu/fmm-49-tensor-records-and-obstructions) |
+| `lyle-ternary` | [waydelyle/fmm-ternary-records](https://github.com/waydelyle/fmm-ternary-records) `main` | direct | MIT | 0 | Perminov | Lyle 2026 | [\[110\]](../REFERENCES.md#110-lyle-2026) | [solven-eu/fmm-ternary-records](https://github.com/solven-eu/fmm-ternary-records) |
 
 ## Entries
 
@@ -205,6 +207,22 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 - **Perminov mirror**: `schemes/known/compxed`
 - **Licence note**: No LICENSE file; the matmulcatalog index declares licence none and SOURCES.md says no repository-wide licence is granted. Perminov's 4x4x10:115 seed (construction/seeds/, used by the two derived schemes) keeps its MIT notice. Pinned, never copied.
 - **Notes**: Issue #120. Read through its matmulcatalog-index/1 file only (dense rows, column-major C, exact rationals as strings): Q<4,4,6>=72 (48 triangle products + 12 two-product correction blocks, exact over Z[1/2]) and its column concatenations with Perminov's Z<4,4,10>=115, Q<4,4,16>=187 and Q<4,4,26>=302, pinned at 52c6391. The repository grew after the issue: at d543d96 (2026-12-30) its index lists 849 formats (e.g. Q<4,4,16>=182, Q<4,4,26>=297), left to the budgeted 3-hourly sync. Perminov mirrors part of it under known/compxed (SKIP_FRESH_IMPORT).
+
+### `lyle-records` — Lyle 2026
+
+- **Authors**: Wayde Lyle ([GitHub](https://github.com/waydelyle))
+- **Citation**: Wayde Lyle, Forty-Nine Exact Matrix Multiplication Tensor World Records, Two Pure-Ternary Records, and Cyclic Trace-Invariant and Mod-4 Obstruction Theorems, v1.0.1, 2026, doi:10.5281/zenodo.25771784, github.com/waydelyle/fmm-49-tensor-records-and-obstructions — licensed MIT
+- **Path pattern**: `^certificates/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)_(?:(ZT|Z|Q)|Z12)\.json(?:\.gz)?$`
+- **Perminov mirror**: `schemes/known/waydelyle`
+- **Notes**: 51 certificates as dense-row JSON (io.DenseRowSchemeJson: format, rank, U/V/W, declared convention): 49 under certificates/global_49/ (48 in the trace convention, W over C transposed; 3 in the direct convention, W row-major: 5x7x14, 14x28x32, 21x21x32) and 2 ZT under certificates/ternary_2/. Filename ring tags ZT, Z, Z12 (= Z[1/2], read as class Q) and Q; SHA256SUMS published. Single commit 13dc82f (2026-12-29 22:38 UTC) = release v1.0.1, Zenodo doi:10.5281/zenodo.25771784. Perminov mirrors 11 of them under known/waydelyle since 2026-12-30 (b7f1a231).
+
+### `lyle-ternary` — Lyle 2026
+
+- **Authors**: Wayde Lyle ([GitHub](https://github.com/waydelyle))
+- **Citation**: Wayde Lyle, Exact Ternary Fast Matrix Multiplication World Records, 2026, github.com/waydelyle/fmm-ternary-records — licensed MIT
+- **Path pattern**: `^witnesses/(\d+)x(\d+)x(\d+)_m(\d+)_(?:(ZT|Z|Q)|Z12)\.json(?:\.gz)?$`
+- **Perminov mirror**: `schemes/known/waydelyle`
+- **Notes**: Four ternary witnesses as dense-row JSON (io.DenseRowSchemeJson: dimension, rank, u/v/w, no convention key; W over C transposed as the README states): 7x7x14:462, 7x7x13:437, 3x7x15:234, 6x6x13:319, commit 6c40c11 (2026-12-29 15:06 UTC); SHA256SUMS published. No overlap with lyle-records. Perminov mirrors all four under known/waydelyle since 2026-12-29 (9ba3be61).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 

@@ -840,6 +840,84 @@
         }
       ],
       "notes": "Issue #120. Read through its matmulcatalog-index/1 file only (dense rows, column-major C, exact rationals as strings): Q<4,4,6>=72 (48 triangle products + 12 two-product correction blocks, exact over Z[1/2]) and its column concatenations with Perminov's Z<4,4,10>=115, Q<4,4,16>=187 and Q<4,4,26>=302, pinned at 52c6391. The repository grew after the issue: at d543d96 (2026-12-30) its index lists 849 formats (e.g. Q<4,4,16>=182, Q<4,4,26>=297), left to the budgeted 3-hourly sync. Perminov mirrors part of it under known/compxed (SKIP_FRESH_IMPORT)."
+    },
+    {
+      "key": "lyle-records",
+      "constant": "LYLE_RECORDS",
+      "repo": "waydelyle/fmm-49-tensor-records-and-obstructions",
+      "branch": "main",
+      "pathPattern": "^certificates/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(?:(ZT|Z|Q)|Z12)\\.json(?:\\.gz)?$",
+      "note": "lyle_2026",
+      "source": "Lyle 2026",
+      "year": 2026,
+      "citation": "Wayde Lyle, Forty-Nine Exact Matrix Multiplication Tensor World Records, Two Pure-Ternary Records, and Cyclic Trace-Invariant and Mod-4 Obstruction Theorems, v1.0.1, 2026, doi:10.5281/zenodo.25771784, github.com/waydelyle/fmm-49-tensor-records-and-obstructions — licensed MIT",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "waydelyle",
+      "mirror": "solven-eu/fmm-49-tensor-records-and-obstructions",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 110,
+        "anchor": "110-lyle-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Wayde Lyle",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/waydelyle"
+            }
+          ]
+        }
+      ],
+      "notes": "51 certificates as dense-row JSON (io.DenseRowSchemeJson: format, rank, U/V/W, declared convention): 49 under certificates/global_49/ (48 in the trace convention, W over C transposed; 3 in the direct convention, W row-major: 5x7x14, 14x28x32, 21x21x32) and 2 ZT under certificates/ternary_2/. Filename ring tags ZT, Z, Z12 (= Z[1/2], read as class Q) and Q; SHA256SUMS published. Single commit 13dc82f (2026-12-29 22:38 UTC) = release v1.0.1, Zenodo doi:10.5281/zenodo.25771784. Perminov mirrors 11 of them under known/waydelyle since 2026-12-30 (b7f1a231)."
+    },
+    {
+      "key": "lyle-ternary",
+      "constant": "LYLE_TERNARY",
+      "repo": "waydelyle/fmm-ternary-records",
+      "branch": "main",
+      "pathPattern": "^witnesses/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(?:(ZT|Z|Q)|Z12)\\.json(?:\\.gz)?$",
+      "note": "lyle_2026_ternary",
+      "source": "Lyle 2026",
+      "year": 2026,
+      "citation": "Wayde Lyle, Exact Ternary Fast Matrix Multiplication World Records, 2026, github.com/waydelyle/fmm-ternary-records — licensed MIT",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "waydelyle",
+      "mirror": "solven-eu/fmm-ternary-records",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 110,
+        "anchor": "110-lyle-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Wayde Lyle",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/waydelyle"
+            }
+          ]
+        }
+      ],
+      "notes": "Four ternary witnesses as dense-row JSON (io.DenseRowSchemeJson: dimension, rank, u/v/w, no convention key; W over C transposed as the README states): 7x7x14:462, 7x7x13:437, 3x7x15:234, 6x6x13:319, commit 6c40c11 (2026-12-29 15:06 UTC); SHA256SUMS published. No overlap with lyle-records. Perminov mirrors all four under known/waydelyle since 2026-12-29 (9ba3be61)."
     }
   ],
   "nonRepoPerminovSubtrees": [
