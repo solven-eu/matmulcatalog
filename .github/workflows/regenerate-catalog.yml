@@ -28,6 +28,11 @@ on:
       - 'pom.xml'
       - '.github/workflows/regenerate-catalog.yml'
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Recompute every pin-derived manifest value (ignore the metrics cache, then rewrite it)'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 4 * * *'  # daily 04:00 UTC, 1h after the 03:00 digest sync
   # Run right AFTER the digest sync (which commits references/*-catalog.json with
@@ -75,10 +80,50 @@ jobs:
       - name: Compile
         run: mvn -B -ntp -q compile
 
+      # Manifest speed (2026-12-30): 97% of a regeneration was decoding the ~6,000 pin stubs that carry no
+      # stamped additions (8.9 GB of upstream JSON, downloaded one at a time: 55 min). Two caches remove it:
+      #   * the pinned upstream files the test workflow caches (content-addressed, never stale, ~1 GB):
+      #     restore-only here, so a decode reads the disk instead of GitHub;
+      #   * the manifest metrics cache (ManifestIntrinsics.Cache): the matrix-derived values of each pin
+      #     stub, keyed by the sha256 of the stub file's bytes and by a fingerprint of the decoding code,
+      #     so an unchanged stub is not decoded at all and a changed one always is. A few MB; one immutable
+      #     entry per run, the newest restored.
+      # Sundays (and a dispatch with full=true) ignore the metrics cache's content and rewrite it: a
+      # periodic full run, in case a change escaped the code fingerprint.
+      - name: Restore pinned upstream schemes
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/upstream
+          key: upstream-pins-${{ github.sha }}
+          restore-keys: upstream-pins-
+
+      - name: Restore the manifest metrics cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/matmulcatalog/manifest-metrics.json.gz
+          key: manifest-metrics-${{ github.run_id }}
+          restore-keys: manifest-metrics-
+
       - name: Run GenerateCatalogManifest
-        run: >
-          mvn -B -ntp -q exec:java
-          -Dexec.mainClass=eu.solven.matmul.docs.generate.GenerateCatalogManifest
+        env:
+          MAVEN_OPTS: -Xmx8g -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/
+          FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) && 'true' || 'false' }}
+        run: |
+          mkdir -p target/oom-dumps
+          ARGS="--metrics-cache=$HOME/.cache/matmulcatalog/manifest-metrics.json.gz"
+          if [ "$FULL" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u)" = "7" ]; }; then
+            echo "::notice::Full manifest run: every pin stub is decoded again (metrics cache rewritten)."
+            ARGS="$ARGS --refresh-metrics-cache"
+          fi
+          mvn -B -ntp -q exec:java \
+            -Dexec.mainClass=eu.solven.matmul.docs.generate.GenerateCatalogManifest \
+            -Dexec.args="$ARGS"
+
+      - name: Save the manifest metrics cache
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/matmulcatalog/manifest-metrics.json.gz
+          key: manifest-metrics-${{ github.run_id }}
 
       - name: Run GenerateCitedBounds
         run: >

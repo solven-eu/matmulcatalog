@@ -122,7 +122,11 @@ $M eu.solven.matmul.docs.migrate.RestampStubFields -Dexec.args="--shape=<list> -
 $M eu.solven.matmul.docs.migrate.StampReproductions -Dexec.args="--execute"
 
 # 5. regenerate the committed artifacts (CI order)
-$M eu.solven.matmul.docs.generate.GenerateCatalogManifest
+#    --metrics-cache: pin stubs whose bytes are unchanged are not decoded again (2026-12-30: decoding the
+#    ~6,000 pins without stamped additions was 97% of the run — 8 min locally, 55 min on a cold CI runner;
+#    ~20 s warm). Byte-identical to a run without it (TestGenerateCatalogManifestIncremental). The workflow
+#    keeps the cache in actions/cache and drops its content on Sundays (--refresh-metrics-cache).
+$M eu.solven.matmul.docs.generate.GenerateCatalogManifest -Dexec.args="--metrics-cache=$HOME/.cache/matmulcatalog/manifest-metrics.json.gz"
 $M eu.solven.matmul.docs.generate.GenerateCitedBounds
 $M eu.solven.matmul.docs.generate.GenerateDerivedBounds
 $M eu.solven.matmul.docs.verify.FmmCrossCheck

@@ -251,6 +251,11 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 		return DOWNLOADS.get();
 	}
 
+	/** Bytes this JVM fetched over the network (cache misses). */
+	public static long downloadedBytes() {
+		return DOWNLOADED_BYTES.get();
+	}
+
 	/** The raw file bytes (still compressed for a {@code .gz} / {@code .bz2}), sha256-verified. */
 	public byte[] bytes() throws IOException {
 		return fetch().bytes();
