@@ -76,7 +76,9 @@ class TestPinCopies {
 		o.put("source_scheme_url", "https://github.com/" + PinCopies.PERMINOV + "/blob/master/" + recordedPath);
 		o.put("commutative", false);
 		o.put("verified", true);
-		o.putArray("fields").add("F2").add("F3").add("Z").add("Q").add("R").add("C");
+		// fields / fields_not: what SchemeIO.write proved from alg (ProvenFields). The fixture used to
+		// hard-code all six, an over-claim for the Maple Strassen (it holds 1/2): the pin stub, born
+		// through the same funnel, then refused to drop the refuted F2/Z.
 		o.put("zt", true);
 		o.put("additions", 18);
 		o.put("buds", "7×⟨1,1,1⟩");
@@ -216,6 +218,29 @@ class TestPinCopies {
 		assertThat(UpstreamPinStubs.pinOf(stub).orElseThrow().path()).isEqualTo(path);
 		assertThat(SchemeIO.readHash(stub)).isEqualTo(hash);
 		assertThat(SchemeIO.contentHash(SchemeIO.read(copyFile.toFile()))).isEqualTo(hash);
+	}
+
+	/**
+	 * A copy claiming a field its own coefficients refute is not converted: the pin stub is born through
+	 * ProvenFields and would drop it, so PinCopies refuses ("fields lost") and leaves the copy alone. A field
+	 * the copy under-claimed may be gained (proven from the same bytes); one it claimed may never vanish
+	 * silently.
+	 */
+	@Test
+	void a_copy_over_claiming_a_refuted_field_is_refused() throws Exception {
+		String maple = eu.solven.matmul.io.TestUpstreamPinMaple.strassen(eu.solven.matmul.io.TestUpstreamPinMaple.M2_W);
+		NonCubicBilinearAlgorithm alg = eu.solven.matmul.io.MapleTensorParser.parse(maple); // holds 1/2: not Z, not F2
+		String path = "schemes/known/tensor/2x2x2_tensor.mpl";
+		Path copyFile = writeCopy(alg, path);
+		SchemeIO.updateFields(copyFile.toFile(), java.util.Map.of("fields", List.of("F2", "F3", "Z", "Q", "R", "C")),
+				List.of("fields", "fields_not"), true);
+		String before = Files.readString(copyFile);
+		JsonNode copy = SchemeIO.parseJson(copyFile.toFile());
+		PinCopies.Copy c = PinCopies.classify(copyFile, copy, UpstreamRepositoryRegistry.get()).orElseThrow();
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> PinCopies.pinFromBytes(c, copy, path,
+				maple.getBytes(java.nio.charset.StandardCharsets.UTF_8), COMMIT))
+				.isInstanceOf(java.io.IOException.class).hasMessageContaining("fields lost");
+		assertThat(Files.readString(copyFile)).as("the copy is left as it was").isEqualTo(before);
 	}
 
 	/**

@@ -169,7 +169,11 @@ public class TestVerifySchemes {
 		Lineage.Node lineage = new Lineage.Atom("3x3x8@" + SchemeIO.contentHash(rational).substring(0, 7));
 
 		Path over = dir.resolve("3x3x8-over.json");
-		SchemeIO.writeStub(rational, over.toFile(), lineage, List.of("F2", "F3", "Z", "Q", "R", "C"));
+		SchemeIO.writeStub(rational, over.toFile(), lineage, List.of("F3", "Q", "R", "C"));
+		// Writers stamp what the coefficients prove (ProvenFields, 2026-12-27) and drop a refuted claim, so
+		// the over-claim this check must catch is put on the file afterwards, as a legacy file carries it.
+		SchemeIO.updateFields(over.toFile(), java.util.Map.of("fields", List.of("F2", "F3", "Z", "Q", "R", "C")),
+				List.of("fields", "fields_not"), true);
 		JsonNode overRoot = SchemeIO.parseJson(over.toFile());
 		List<String> failures = VerifySchemes.checkOne(over, overRoot, SchemeIO.fieldTags(overRoot),
 				EnumSet.of(VerifySchemes.Check.RANK), lookup);
@@ -288,7 +292,10 @@ public class TestVerifySchemes {
 			eu.solven.matmul.io.UpstreamPin pin = new eu.solven.matmul.io.UpstreamPin("someone/repo", "Q",
 					"0123456789abcdef0123456789abcdef01234567", "2x2x2_m7.json", sha);
 			Path stub = dir.resolve("2x2x2-r7-pinned-0000000.json");
-			SchemeIO.writeStub(half, stub.toFile(), new Lineage.Atom(pin.ref()), List.of("F2", "F3", "Z", "Q", "R", "C"));
+			SchemeIO.writeStub(half, stub.toFile(), new Lineage.Atom(pin.ref()), List.of("F3", "Q", "R", "C"));
+			// The writer would drop the refuted Z (ProvenFields): the over-claim is put on afterwards.
+			SchemeIO.updateFields(stub.toFile(), java.util.Map.of("fields", List.of("F2", "F3", "Z", "Q", "R", "C")),
+					List.of("fields", "fields_not"), true);
 			JsonNode root = SchemeIO.parseJson(stub.toFile());
 			List<String> failures = VerifySchemes.checkOne(stub, root, SchemeIO.fieldTags(root),
 					EnumSet.of(VerifySchemes.Check.COEFFICIENTS), lookup);

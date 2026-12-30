@@ -71,7 +71,10 @@ public class TestLineageFloorCap {
 		NonCubicBilinearAlgorithm alg = naive112(false);
 		File f = dir.resolve(SchemeIO.canonicalName(alg, "test")).toFile();
 		SchemeIO.write(alg, f);
-		SchemeIO.updateFields(f, Map.of("fields", List.of("Q", "R", "C"), "source", "test"), List.of(), true);
+		// SchemeIO.write stamps all six from the integer coefficients (ProvenFields): the under-claim this
+		// fixture needs replaces them, as a pre-funnel file carries it.
+		SchemeIO.updateFields(f, Map.of("fields", List.of("Q", "R", "C"), "source", "test"),
+				List.of("fields", "fields_not"), true);
 		return new FieldAwareLookup("Q", root);
 	}
 
@@ -114,7 +117,9 @@ public class TestLineageFloorCap {
 		NonCubicBilinearAlgorithm alg = naive112(true);
 		Lineage.Node lineage = new Lineage.Atom("1x1x2@" + SchemeIO.contentHash(alg).substring(0, 7));
 		File stub = out.resolve("1x1x2-half-stub.json").toFile();
-		SchemeIO.writeStub(alg, stub, lineage, List.of("Z", "Q", "R", "C")); // fabricated Z
+		SchemeIO.writeStub(alg, stub, lineage, List.of("Q", "R", "C"));
+		// fabricated Z, put on after the write: the writer drops a refuted claim (ProvenFields)
+		SchemeIO.updateFields(stub, Map.of("fields", List.of("Z", "Q", "R", "C")), List.of("fields", "fields_not"), true);
 		var node = SchemeIO.parseJson(stub);
 		assertThat(VerifyLineageFieldCompat.check(stub.toPath(), node, lookup)).isPresent();
 	}
