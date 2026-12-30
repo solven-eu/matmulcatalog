@@ -242,7 +242,9 @@ class TestReplaySnapshot {
 				.byHint("src/main/resources/catalog/schemes/known/section2/strassen-2x2x2_m7_a18.json"));
 		Path atom = Files.createDirectories(root.resolve("known/section2")).resolve("strassen-f2.json");
 		SchemeIO.write(strassen, atom.toFile());
-		SchemeIO.addFields(atom.toFile(), java.util.Map.of("fields", f2), true);
+		// SchemeIO.write stamps the six fields Strassen's integers prove (ProvenFields); this fixture needs an
+		// atom ONLY the F2 universe sees, so its claim is cut to [F2] afterwards (an under-claimed F2 leaf).
+		SchemeIO.updateFields(atom.toFile(), java.util.Map.of("fields", f2), List.of("fields", "fields_not"), true);
 		String ref = "2x2x2@" + SchemeIO.shortHash(strassen);
 		JsonMapper mapper = JsonMapper.builder().build();
 		ObjectNode stubJson = (ObjectNode) mapper.readTree("{\"n\": [4, 4, 4], \"m\": 49, \"lineage\": {\"op\": \"KronProduct\", "

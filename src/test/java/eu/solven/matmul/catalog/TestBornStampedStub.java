@@ -126,15 +126,17 @@ public class TestBornStampedStub {
 	@Test
 	public void field_set_is_leaf_intersection_no_Z_overclaim() {
 		FieldAwareLookup lk = new FieldAwareLookup(Field.Q);
-		// rational leaf: no Z, no F2.
+		// rational leaf: no Z, no F2. (Since the 2026-12-30 sync the catalog-best ⟨3,8,8⟩ is Perminov's
+		// rational 144, which is not F3-valid (fields_not F3); the F3 half of the intersection below
+		// therefore pins the 145 leaf by content, as the integer cases already do.)
 		assertThat(lk.bestFieldsAtShape(3, 8, 8))
-				.contains("F3", "Q", "R", "C").doesNotContain("Z", "F2");
+				.contains("Q", "R", "C").doesNotContain("Z", "F2");
 		// integer HK leaf: full chain.
 		assertThat(lk.bestFieldsAtShape(2, 4, 4))
 				.containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		// composition with a rational leaf → intersection drops Z/F2.
 		assertThat(lk.fieldNamesFromLineage(
-				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("3x8x8"))))
+				new Lineage.ConcatCols(new Lineage.Atom("2x4x4"), new Lineage.Atom("3x8x8@9edf5b3"))))
 				.containsExactly("F3", "Q", "R", "C");
 		// all-integer composition → full chain. The integer leaf is pinned by content: the best
 		// ⟨2,8,8⟩ is a rational scheme since Aviv Orly's 96 (2026-12-16), so a bare "2x8x8" stopped

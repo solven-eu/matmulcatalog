@@ -649,7 +649,13 @@ public final class PinCopies {
 			if (!replayed.equals(hit.hash()) || !hit.hash().equals(SchemeIO.readHash(back))) {
 				throw new IOException("pin stub replays to " + replayed + ", copy is " + hit.hash());
 			}
-			if (!SchemeIO.fieldTags(back).equals(fields)) throw new IOException("fields changed: " + SchemeIO.fieldTags(back));
+			// The stub is born through ProvenFields: it may gain a field the copy under-claimed (proven from the
+			// same bytes), never lose one. A loss means the copy claimed a field its coefficients refute: refuse
+			// and report, the copy stays as it is for a human to look at.
+			if (!SchemeIO.fieldTags(back).containsAll(fields)) {
+				throw new IOException("fields lost: copy claims " + fields + ", its coefficients prove "
+						+ SchemeIO.fieldTags(back));
+			}
 			Files.move(tmp, c.file(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			FieldAwareLookup.onSchemeWritten(c.file().toFile());
 		} finally {
