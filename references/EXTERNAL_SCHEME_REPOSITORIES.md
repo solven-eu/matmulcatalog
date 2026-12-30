@@ -181,6 +181,11 @@ give us room:
 | **No licence at all** (Zortex) | **No:** default copyright, even when the author asked us to import | **Yes:** `explicitMaxDim = 0` |
 | No licence file; the README names the terms of the sources it modified and says third-party contributions keep theirs (MetaFlip: CC BY 4.0 for Orly's and this catalog's data, MIT for Perminov's) | **No:** nothing licenses the files as a whole | **Yes:** `explicitMaxDim = 0` |
 
+**Our preference, as told to contributors:** an explicit licence file covering the scheme
+files, typically CC BY 4.0 (made for data, requires attribution, allows derivatives and
+redistribution, and matches our own data licence). The reasons and the reduced service
+an unlicensed repository gets are in [PUBLISHING_SCHEMES.md](../PUBLISHING_SCHEMES.md) § Licence.
+
 **Why a stub works without a licence.** A stub copies no coefficient: it carries metadata
 (format, rank, field, which we derive ourselves by verification) and a reference (repository,
 commit, path, hash). Verifying a published file and citing it is what any reader does.
