@@ -660,7 +660,8 @@ public final class ImportUpstreamSchemeRepos {
 				Map<String, Object> meta = new LinkedHashMap<>();
 				meta.put("fields", fields);
 				meta.put("commutative", false);
-				if (g.integer()) meta.put("zt", g.ternary()); // a stub has no coefficients to judge
+				// zt, additions, buds, bud_classes, projection_margin, mergeable_products: stamped by writeStub
+				// from the matrices in hand (ProvenMetrics) — the manifest never decodes a pin to learn them.
 				meta.put("source", o.source());
 				meta.put("year", o.year());
 				meta.put("source_paper_url", o.sourceUrl());

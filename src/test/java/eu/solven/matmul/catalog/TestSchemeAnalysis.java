@@ -49,7 +49,9 @@ public class TestSchemeAnalysis {
 		Map<String, Object> r = buds.analyse(a, Field.Q);
 		// Rank-minimal Strassen mixes all entries → zero buds (paper §serendipitous).
 		assertThat(r.get("has_buds")).isEqualTo(false);
-		assertThat(r).doesNotContainKey("buds");
+		// Since 2026-12-30 the profile is stamped bud-free too (a known "no bud", not an absent one).
+		assertThat(r.get("buds")).isEqualTo("7×⟨1,1,1⟩");
+		assertThat(r).containsKey("bud_classes");
 	}
 
 	@Test

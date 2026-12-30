@@ -500,7 +500,18 @@ public final class SchemeIO {
 	 */
 	public static boolean isTernary(NonCubicBilinearAlgorithm alg) {
 		if (alg == null) return false;
-		return isTernary(alg.denseU()) && isTernary(alg.denseV()) && isTernary(alg.denseW());
+		// Sparse: only the non-zeros can fail (a zero is ternary). The dense views cost 3·rows·r doubles
+		// (~0.5 GB on a ⟨32,32,32⟩ pin) for the same answer.
+		return isTernary(alg.u()) && isTernary(alg.v()) && isTernary(alg.w());
+	}
+
+	private static boolean isTernary(eu.solven.matmul.FactorMatrix f) {
+		boolean[] ok = { true };
+		f.forEachNonZero((row, col, c) -> {
+			double rounded = Math.rint(c);
+			if (Math.abs(c - rounded) > 1e-9 || rounded < -1.0 || rounded > 1.0) ok[0] = false;
+		});
+		return ok[0];
 	}
 
 	private static boolean isTernary(double[][] mat) {
@@ -1793,10 +1804,22 @@ public final class SchemeIO {
 				+ "  \"scheme_type\": \"stub\"\n"
 				+ "}";
 		String json = injectLineage(base, lineage);
+		// Born measured (ProvenMetrics): additions, zt, buds, bud_classes, projection margin, mergeable
+		// products, from the matrices in hand — a stub's matrices are never in hand again without a replay
+		// (or, for a pin, a download): until 2026-12-30 the manifest decoded ~6,000 pins per run for these.
+		// Placed right after fields / fields_not (else after hash); every other key keeps its place.
+		ObjectNode root = (ObjectNode) MAPPER.readTree(json);
+		Map<String, Object> metrics = ProvenMetrics.of(alg, fields);
+		String anchor = root.has("fields_not") ? "fields_not" : "hash";
+		ObjectNode out = root.objectNode();
+		root.properties().forEach(e -> {
+			out.set(e.getKey(), e.getValue());
+			if (e.getKey().equals(anchor)) metrics.forEach((k, v) -> out.set(k, MAPPER.valueToTree(v)));
+		});
 		// Canonical formatting via the single shared formatter (never raw) so a
 		// stub is written in the same style every other writer produces.
 		try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(f)))) {
-			pw.print(MatrixJsonFormatter.format(json));
+			pw.print(MatrixJsonFormatter.format(out));
 		}
 		FieldAwareLookup.onSchemeWritten(f);
 		return fields;

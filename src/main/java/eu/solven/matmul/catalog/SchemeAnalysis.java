@@ -52,7 +52,8 @@ public interface SchemeAnalysis {
 	 * analyses run on it.
 	 */
 	static List<SchemeAnalysis> defaults() {
-		return List.of(new Verify(), new Additions(), new Buds(), new ProjectionMargin(), new Ternary());
+		return List.of(new Verify(), new Additions(), new Buds(), new ProjectionMargin(), new Ternary(),
+				new MergeableProducts());
 	}
 
 	/**
@@ -107,11 +108,36 @@ public interface SchemeAnalysis {
 
 		@Override
 		public Map<String, Object> analyse(NonCubicBilinearAlgorithm alg, Field field) {
+			// Same keys and values as the write-time funnel (ProvenMetrics): `buds` even without a bud
+			// ("23×⟨1,1,1⟩" is a known profile), and the independent class sizes lineage inference reads.
 			SerendipitousBudProduct.BudSummary b = SerendipitousBudProduct.summarise(alg);
-			if (!b.hasBuds()) {
-				return Map.of("has_buds", false);
+			Map<String, Object> out = new java.util.LinkedHashMap<>();
+			out.put("has_buds", b.hasBuds());
+			out.put("buds", b.summary());
+			out.put("bud_classes", ProvenMetrics.budClasses(alg));
+			return out;
+		}
+	}
+
+	/**
+	 * Products a single shared-factor merge layer saves → {@code mergeable_products}
+	 * ({@link SharedProductCensus}: dead products + the best axis's slice-rank saving; exact, a bound
+	 * on what merging can save). Over F₂ for an F₂-only scheme, else over ℚ.
+	 */
+	final class MergeableProducts implements SchemeAnalysis {
+		@Override
+		public String name() {
+			return "mergeable_products";
+		}
+
+		@Override
+		public Map<String, Object> analyse(NonCubicBilinearAlgorithm alg, Field field) {
+			if (field == Field.F3) return Map.of(); // characteristic 3 is not censused: absent
+			try {
+				return Map.of("mergeable_products", SharedProductCensus.of(alg, field == Field.F2 ? 2 : 0).mergeable());
+			} catch (RuntimeException e) {
+				return Map.of(); // not computed: absent
 			}
-			return Map.of("has_buds", true, "buds", b.summary());
 		}
 	}
 
