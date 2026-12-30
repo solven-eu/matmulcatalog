@@ -195,9 +195,11 @@ public final class MaterialiseMergeRecombinations {
 			String issue) throws Exception {
 		List<String> fields = lookup.fieldNamesFromLineage(lineage);
 		if (fields.isEmpty()) throw new IllegalStateException("empty field inference for " + Arrays.toString(d));
-		fields = SchemeIO.narrowFieldsToCoefficients(alg, fields);
-		if (!SchemeIO.withCoefficientProvenFields(alg, fields).contains(MaterialiseDceRecombinations.CAT.tag)) {
-			System.out.printf("   SKIP %s: the build does not hold over %s (fields %s)%n", Arrays.toString(d),
+		// One funnel (ProvenFields, via writeStub): only checked here so a build that does not hold over
+		// the target field is not written at all.
+		if (!eu.solven.matmul.catalog.ProvenFields.prove(alg, fields).fields()
+				.contains(MaterialiseDceRecombinations.CAT.tag)) {
+			System.out.printf("   SKIP %s: the build does not hold over %s (claim %s)%n", Arrays.toString(d),
 					MaterialiseDceRecombinations.CAT.tag, fields);
 			return;
 		}
