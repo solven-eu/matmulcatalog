@@ -7,6 +7,24 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-30 — free records from mergeable products: ⟨20,23,30⟩ 7626 → 7608 and four more (OPEN — to register via `MergeShared`)
+
+**Claim.** Five held schemes lose products to a single exact shared-factor merge layer and land below
+every rank we know (catalog, FMM, Perminov, upstream digests): ⟨20,23,30⟩ 7626 → **7608** (Zortex pin;
+valid over every field, still ternary), ⟨14,30,32⟩ 7298 → 7296 (Orly pin, Q), ⟨13,19,22⟩ 3201 → 3200
+(Orly pin, Q), ⟨21,23,25⟩ 6494 → 6493 (our derived stub, Q), ⟨5,7,13⟩ 324 → 322 (our DCE stub, Q).
+Each checked: `SharedFactorMerge.compressWithStats` (branch `product-merges`) then
+`Verifier.isExactNonCubic` = true.
+
+**Repro.** `StampProvenMetrics --census=…` (census) — full table, the unverified F₂ candidate and the
+side finding (⟨2,12,15⟩ / ⟨2,11,16⟩: Perminov's Q 259 / 254 not held) in
+`research/SHARED_PRODUCTS_CENSUS.md`; data `research/shared-products-census-2026-12-30.tsv`.
+
+**Status.** Not registered: the recording op (`Lineage.MergeShared`) is on the unmerged
+`product-merges` branch; its agent registers them (pins stay pins — lineage over the `Upstream(…)` atom).
+
+---
+
 ## 2026-12-26 — stub hash drift: 1,118 stubs no longer rebuilt their stamped hash (DIGESTED, schemes PR `stub-hash-drift`)
 
 **Claim.** A stub's `hash` names the matrices its lineage built when it was written. A

@@ -569,10 +569,7 @@ public final class SerendipitousBudProduct {
 	 * wClassSizes}}.</p>
 	 */
 	public static int[][] independentClassSizes(NonCubicBilinearAlgorithm a) {
-		double[][] srcU = a.denseU();
-		double[][] srcV = a.denseV();
-		double[][] srcW = a.denseW();
-		return new int[][] { classSizes(srcU, a.r), classSizes(srcV, a.r), classSizes(srcW, a.r) };
+		return new int[][] { classSizes(a.u(), a.r), classSizes(a.v(), a.r), classSizes(a.w(), a.r) };
 	}
 
 	/**
@@ -583,26 +580,41 @@ public final class SerendipitousBudProduct {
 	 * base terms by their base-factor class. IDs are assigned in first-seen order.
 	 */
 	public static int[][] independentClassIds(NonCubicBilinearAlgorithm a) {
-		double[][] srcU = a.denseU();
-		double[][] srcV = a.denseV();
-		double[][] srcW = a.denseW();
-		return new int[][] { classIds(srcU, a.r), classIds(srcV, a.r), classIds(srcW, a.r) };
+		return new int[][] { classIds(a.u(), a.r), classIds(a.v(), a.r), classIds(a.w(), a.r) };
 	}
 
-	private static int[] classIds(double[][] factor, int r) {
+	private static int[] classIds(eu.solven.matmul.FactorMatrix factor, int r) {
 		java.util.LinkedHashMap<String, Integer> idOf = new java.util.LinkedHashMap<>();
 		int[] ids = new int[r];
 		for (int l = 0; l < r; l++) {
-			String key = java.util.Arrays.toString(canonicalDirection(column(factor, l)));
+			String key = directionKey(factor, l);
 			ids[l] = idOf.computeIfAbsent(key, k -> idOf.size());
 		}
 		return ids;
 	}
 
-	private static int[] classSizes(double[][] factor, int r) {
+	/**
+	 * The proportionality-class key of column {@code col}: the column divided by its first non-zero,
+	 * each ratio rounded to 1e-6, over the rows whose rounded ratio is non-zero. Read off the sparse
+	 * column (the dense {@link #canonicalDirection} of a ⟨32,32,32⟩ pin allocated rows·r doubles per
+	 * factor); two columns share a key here iff their dense {@code canonicalDirection} arrays are equal.
+	 */
+	static String directionKey(eu.solven.matmul.FactorMatrix factor, int col) {
+		double[] first = { 0 };
+		StringBuilder sb = new StringBuilder();
+		factor.forEachInColumn(col, (row, v) -> {
+			if (v == 0) return;
+			if (first[0] == 0) first[0] = v;
+			long q = Math.round(v / first[0] * 1_000_000.0);
+			if (q != 0) sb.append(row).append(':').append(q).append(',');
+		});
+		return sb.toString();
+	}
+
+	private static int[] classSizes(eu.solven.matmul.FactorMatrix factor, int r) {
 		java.util.LinkedHashMap<String, Integer> byDir = new java.util.LinkedHashMap<>();
 		for (int l = 0; l < r; l++) {
-			byDir.merge(java.util.Arrays.toString(canonicalDirection(column(factor, l))), 1, Integer::sum);
+			byDir.merge(directionKey(factor, l), 1, Integer::sum);
 		}
 		int[] sizes = byDir.values().stream().mapToInt(Integer::intValue).toArray();
 		java.util.Arrays.sort(sizes);
@@ -616,7 +628,7 @@ public final class SerendipitousBudProduct {
 	public static BudDecomposition findUBuds(NonCubicBilinearAlgorithm a) {
 		boolean[] used = new boolean[a.r];
 		List<Bud> buds = new ArrayList<>();
-		groupBy(a.r, classIds(a.denseU(), a.r), BudType.U, used, buds);
+		groupBy(a.r, classIds(a.u(), a.r), BudType.U, used, buds);
 		List<Integer> trivial = new ArrayList<>();
 		for (int l = 0; l < a.r; l++) if (!used[l]) trivial.add(l);
 		return new BudDecomposition(buds, trivial.stream().mapToInt(Integer::intValue).toArray());

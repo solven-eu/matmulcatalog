@@ -299,7 +299,10 @@ public class GenerateCatalogManifest {
 			File af = schemeByShape.get(key);
 			if (af != null) {
 				try {
-					prof = eu.solven.matmul.catalog.LineageBudInference.fromExpanded(SchemeIO.read(af));
+					// The stamped class sizes first (ProvenMetrics): a pin leaf is never decoded for them.
+					JsonNode leafRoot = SchemeIO.parseJson(af);
+					prof = eu.solven.matmul.catalog.ProvenMetrics.profileOf(leafRoot);
+					if (prof == null) prof = eu.solven.matmul.catalog.LineageBudInference.fromExpanded(SchemeIO.read(leafRoot));
 				} catch (Exception ignored) {
 					prof = null;
 				}
@@ -307,6 +310,9 @@ public class GenerateCatalogManifest {
 			leafProfileCache.put(key, prof);
 			return prof;
 		};
+		// Atoms as lineages name them today (shape@hash7, Upstream(…), naive-…), profiles read from the
+		// stamped bud_classes or inferred from the atom's own lineage — never a pin decode.
+		ManifestBudResolver budResolver = new ManifestBudResolver(Arrays.asList(files), atomResolver, leafShapeResolver);
 
 		// Partial run: a kept shard whose entries' cross-file flags (explicitable — a DAG over other
 		// shapes' files — or dangling_base — pin resolution against every file) no longer match the disk
@@ -585,7 +591,10 @@ public class GenerateCatalogManifest {
 			// matching the "read metadata from CONTENT, never a side pass" rule. It
 			// reuses the already-expanded realAlg, so it adds no read cost; stubs
 			// (realAlg == null) stay omitted exactly as before.
-			Boolean zt = intrinsic.zt();
+			// One resolution of the matrix-derived values, stamped-first (ManifestIntrinsics.row): the same row
+			// whether a file was stamped at write time (ProvenMetrics) or decoded here / by the pin phase.
+			ManifestIntrinsics.Row row = ManifestIntrinsics.row(root, intrinsic);
+			Boolean zt = row.zt();
 			if (zt != null) {
 				entry.put("zt", zt);
 			}
@@ -640,14 +649,16 @@ public class GenerateCatalogManifest {
 			// including maxDim>16 stubs once validated (same lifecycle as
 			// `verified`). For small schemes not yet stamped we fall back to an
 			// inline O(r·dim) compute so nothing regresses before the backfill runs.
-			if (root.has("buds") || root.has("has_buds")) {
-				boolean hasBuds = root.has("buds") || root.path("has_buds").asBoolean(false);
-				entry.put("has_buds", hasBuds);
-				if (root.has("buds")) entry.put("buds", root.get("buds").asText());
-			} else if (intrinsic.computedBuds() != null) {
-				entry.put("has_buds", true);
-				entry.put("buds", intrinsic.computedBuds());
+			// `buds` is a known profile even without a bud ("23×⟨1,1,1⟩", ProvenMetrics): whether there is a bud
+			// is read from `has_buds` when stamped, never from the mere presence of `buds`.
+			boolean budsKnown = row.hasBuds() != null;
+			if (budsKnown) {
+				entry.put("has_buds", row.hasBuds());
+				if (row.buds() != null) entry.put("buds", row.buds());
 			}
+			// Products one shared-factor merge layer would save (SharedProductCensus, exact; a bound on
+			// merging). Forwarded when stamped, computed when the matrices are in hand; absent = not computed.
+			if (row.mergeable() != null) entry.put("mergeable_products", row.mergeable());
 			// Projection margin μ (paper §projmargin): forwarded from the stamped
 			// JSON (Phase-2 SchemeAnalysis.ProjectionMargin — computed in the SAME
 			// single expansion as buds), with an inline fallback for small schemes
@@ -694,11 +705,7 @@ public class GenerateCatalogManifest {
 			} catch (Exception ignored) {
 				// best-effort highlight: never block manifest generation
 			}
-			if (root.has("projection_margin")) {
-				entry.put("projection_margin", root.get("projection_margin").asInt());
-			} else if (intrinsic.computedMargin() != null) {
-				entry.put("projection_margin", intrinsic.computedMargin());
-			}
+			if (row.projectionMargin() != null) entry.put("projection_margin", row.projectionMargin());
 			// Corrupted flag (#68): a lineage stub whose recipe can't be replayed.
 			// Surfaced so the SPA can show it as "rank claimed, not reproducible" and
 			// so FieldAwareLookup can treat it as absent for search gating.
@@ -716,19 +723,17 @@ public class GenerateCatalogManifest {
 			// lineage (no expansion — only atom leaves are read), tagged `exact`
 			// for cancellation-free ops or `structural-estimate` otherwise. See
 			// LineageBudInference / the buds-from-lineage contract.
-			if (entry.has("has_buds") && entry.get("has_buds").asBoolean(false)) {
+			if (budsKnown) {
 				entry.put("buds_certainty", "exact");
 			} else if (!intrinsic.decoded()) {
 				try {
 					java.util.Optional<eu.solven.matmul.catalog.Lineage.Node> ln =
 							SchemeIO.readLineage(root);
 					if (ln.isPresent()) {
-						eu.solven.matmul.catalog.LineageBudInference.Profile prof =
-								eu.solven.matmul.catalog.LineageBudInference.infer(
-										ln.get(), atomResolver, leafShapeResolver);
-						if (prof.known() && prof.hasBuds()) {
-							entry.put("has_buds", true);
-							entry.put("buds", prof.summary());
+						eu.solven.matmul.catalog.LineageBudInference.Profile prof = budResolver.infer(ln.get());
+						if (prof.known()) {
+							entry.put("has_buds", prof.hasBuds());
+							if (prof.hasBuds()) entry.put("buds", prof.summary());
 							entry.put("buds_certainty",
 									prof.certainty() == eu.solven.matmul.catalog.LineageBudInference.Certainty.EXACT
 											? "exact" : "structural-estimate");

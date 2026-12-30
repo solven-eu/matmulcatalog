@@ -48,7 +48,7 @@ public final class ManifestIntrinsics {
 	 * Manual part of {@link #codeFingerprint()}: bump when the computation of any value below changes in a way the
 	 * bytecode fingerprint cannot see (e.g. a change in a class not listed in {@link #FINGERPRINTED}).
 	 */
-	static final int VERSION = 1;
+	static final int VERSION = 2; // 2: bud-free `buds`, mergeable_products, the stamped-pin decode rule (2026-12-30)
 
 	/**
 	 * Matrix-derived values of one scheme file.
@@ -59,18 +59,68 @@ public final class ManifestIntrinsics {
 	 * @param zt the stamped ZT flag, else {@link SchemeIO#isTernary} for a decoded Z scheme; null when neither
 	 * @param multiplications human-readable products (small decoded schemes only), else null
 	 * @param elements human-readable output elements (small decoded schemes only), else null
-	 * @param computedBuds the bud summary computed on the matrices of a small unstamped scheme with buds, else null
+	 * @param computedBuds the bud summary computed on the matrices of a small unstamped scheme (also when it has no
+	 *        bud, e.g. {@code "23×⟨1,1,1⟩"}), else null
 	 * @param computedMargin the projection margin computed on the matrices of a small unstamped scheme, else null
+	 * @param computedHasBuds whether {@code computedBuds} has a bud (null with it)
+	 * @param computedMergeable {@code mergeable_products} computed on the matrices of a decoded scheme that carries
+	 *        none ({@link eu.solven.matmul.catalog.SharedProductCensus}), else null
 	 */
 	public record Intrinsic(boolean decoded, Integer additions, String contentHash, Boolean zt,
-			List<String> multiplications, List<String> elements, String computedBuds, Integer computedMargin) {
+			List<String> multiplications, List<String> elements, String computedBuds, Integer computedMargin,
+			Boolean computedHasBuds, Integer computedMergeable) {
+		/** The pre-2026-12-30 shape (no bud flag, no merge count). */
+		public Intrinsic(boolean decoded, Integer additions, String contentHash, Boolean zt,
+				List<String> multiplications, List<String> elements, String computedBuds, Integer computedMargin) {
+			this(decoded, additions, contentHash, zt, multiplications, elements, computedBuds, computedMargin,
+					computedBuds == null ? null : Boolean.TRUE, null);
+		}
+	}
+
+	/**
+	 * The matrix-derived values a row EMITS: the stamped value first ({@code ProvenMetrics} at write time, or the
+	 * Phase-2 enrich), else the one computed in {@code in}. One function, so a row reads the same whether its file
+	 * was stamped or decoded ({@code TestManifestIntrinsics}). A null component is not emitted.
+	 */
+	public record Row(Integer additions, Boolean zt, Boolean hasBuds, String buds, Integer mergeable,
+			Integer projectionMargin) {}
+
+	public static Row row(JsonNode root, Intrinsic in) {
+		Boolean hasBuds = null;
+		String buds = null;
+		if (root.has("buds") || root.has("has_buds")) {
+			// `buds` is stamped on bud-free schemes too since 2026-12-30: `has_buds` decides when present.
+			hasBuds = root.has("has_buds") ? root.path("has_buds").asBoolean(false) : root.has("buds");
+			if (root.has("buds")) buds = root.get("buds").asString();
+		} else if (in.computedBuds() != null) {
+			hasBuds = in.computedHasBuds();
+			buds = in.computedBuds();
+		}
+		Integer mergeable = root.path("mergeable_products").isInt() ? Integer.valueOf(root.get("mergeable_products").asInt())
+				: in.computedMergeable();
+		Integer margin = root.has("projection_margin") ? Integer.valueOf(root.get("projection_margin").asInt())
+				: in.computedMargin(); // boxed on both sides: a null fallback must not unbox
+		return new Row(in.additions(), in.zt(), hasBuds, buds, mergeable, margin);
 	}
 
 	private ManifestIntrinsics() {}
 
-	/** Whether {@link #compute} expands the matrices of this file (the generator's historical rule). */
+	/**
+	 * Whether {@link #compute} expands the matrices of this file: for a missing {@code additions}, or, at
+	 * {@code maxDim ≤ HUMAN_MAX_DIM}, for the human-readable forms and the small-scheme fallbacks. An upstream pin
+	 * stub (a download away) is expanded only when a value it lacks is needed: with {@code additions}, {@code buds},
+	 * {@code projection_margin} (and {@code zt} when it names {@code Z}) stamped — {@code ProvenMetrics} at write
+	 * time, {@code StampProvenMetrics} for older files — and above the human-form rank, it never is, so the cache
+	 * is only the fallback for unstamped pins. Explicit files are local: unchanged.
+	 */
 	static boolean needsDecode(JsonNode root, int maxDim) {
-		return stampedAdditions(root) == null || maxDim <= HUMAN_MAX_DIM;
+		if (stampedAdditions(root) == null) return true;
+		if (maxDim > HUMAN_MAX_DIM) return false;
+		if (!SchemeIO.isStub(root) || eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isEmpty()) return true;
+		boolean stamped = root.has("buds") && root.has("projection_margin")
+				&& (root.has("zt") || !SchemeIO.fieldTags(root).contains("Z"));
+		int rank = root.path("m").asInt(Integer.MAX_VALUE);
+		return !stamped || rank <= HUMAN_MAX_RANK;
 	}
 
 	static Integer stampedAdditions(JsonNode root) {
@@ -88,7 +138,7 @@ public final class ManifestIntrinsics {
 		// Expand the explicit scheme ONLY when a downstream projection needs the matrices: the human-friendly
 		// render (small schemes, #188) or a still-missing additions count.
 		NonCubicBilinearAlgorithm realAlg = null;
-		if (additions == null || maxDim <= HUMAN_MAX_DIM) {
+		if (needsDecode(root, maxDim)) {
 			try {
 				if (isComplex) {
 					ComplexNonCubicBilinearAlgorithm alg = SchemeIO.readComplex(root);
@@ -134,9 +184,24 @@ public final class ManifestIntrinsics {
 		}
 
 		String computedBuds = null;
+		Boolean computedHasBuds = null;
 		if (!(root.has("buds") || root.has("has_buds")) && realAlg != null && maxDim <= HUMAN_MAX_DIM) {
 			var bs = eu.solven.matmul.catalog.SerendipitousBudProduct.summarise(realAlg);
-			if (bs.hasBuds()) computedBuds = bs.summary();
+			computedBuds = bs.summary();
+			computedHasBuds = bs.hasBuds();
+		}
+
+		// Products one shared-factor merge layer would save, for a decoded scheme that carries no stamp.
+		Integer computedMergeable = null;
+		if (!root.path("mergeable_products").isInt() && realAlg != null) {
+			int ch = eu.solven.matmul.catalog.ProvenMetrics.censusChar(SchemeIO.fieldTags(root));
+			if (ch != 3) {
+				try {
+					computedMergeable = eu.solven.matmul.catalog.SharedProductCensus.of(realAlg, ch).mergeable();
+				} catch (RuntimeException ignored) {
+					// not computed: absent
+				}
+			}
 		}
 
 		Integer computedMargin = null;
@@ -144,7 +209,8 @@ public final class ManifestIntrinsics {
 			computedMargin = eu.solven.matmul.catalog.ProjectionSearch.projectionMargin(realAlg);
 		}
 
-		return new Intrinsic(realAlg != null, additions, contentHash, zt, mults, elems, computedBuds, computedMargin);
+		return new Intrinsic(realAlg != null, additions, contentHash, zt, mults, elems, computedBuds, computedMargin,
+				computedHasBuds, computedMergeable);
 	}
 
 	// ── persistent cache ────────────────────────────────────────────────────────
@@ -160,7 +226,8 @@ public final class ManifestIntrinsics {
 			eu.solven.matmul.catalog.ProjectionSearch.class, eu.solven.matmul.catalog.Lineage.class,
 			eu.solven.matmul.io.UpstreamPin.class, eu.solven.matmul.io.UpstreamPinStubs.class,
 			eu.solven.matmul.io.RankRowSchemeJson.class, eu.solven.matmul.io.MapleTensorParser.class,
-			eu.solven.matmul.io.Gf2MaskScheme.class);
+			eu.solven.matmul.io.Gf2MaskScheme.class, eu.solven.matmul.catalog.SharedProductCensus.class,
+			eu.solven.matmul.catalog.ProvenMetrics.class);
 
 	/** sha256 over {@link #VERSION} and the bytecode of {@link #FINGERPRINTED}. */
 	public static String codeFingerprint() {
@@ -278,6 +345,8 @@ public final class ManifestIntrinsics {
 			}
 			if (i.computedBuds() != null) o.put("buds", i.computedBuds());
 			if (i.computedMargin() != null) o.put("projection_margin", i.computedMargin());
+			if (i.computedHasBuds() != null) o.put("has_buds", i.computedHasBuds());
+			if (i.computedMergeable() != null) o.put("mergeable_products", i.computedMergeable());
 			return o;
 		}
 
@@ -288,7 +357,9 @@ public final class ManifestIntrinsics {
 					o.has("zt") ? o.get("zt").asBoolean() : null,
 					strings(o.get("multiplications")), strings(o.get("elements")),
 					o.has("buds") ? o.get("buds").asString() : null,
-					o.has("projection_margin") ? o.get("projection_margin").asInt() : null);
+					o.has("projection_margin") ? o.get("projection_margin").asInt() : null,
+					o.has("has_buds") ? o.get("has_buds").asBoolean() : null,
+					o.has("mergeable_products") ? o.get("mergeable_products").asInt() : null);
 		}
 
 		private static List<String> strings(JsonNode a) {

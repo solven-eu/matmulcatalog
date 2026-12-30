@@ -80,7 +80,7 @@ public final class LineageBudInference {
 	public record Profile(int rank, int[] uClasses, int[] vClasses, int[] wClasses,
 			Certainty certainty) {
 
-		static final Profile UNKNOWN = new Profile(-1, new int[0], new int[0], new int[0],
+		public static final Profile UNKNOWN = new Profile(-1, new int[0], new int[0], new int[0],
 				Certainty.UNKNOWN);
 
 		public boolean known() {
@@ -145,30 +145,63 @@ public final class LineageBudInference {
 	public static Profile infer(Lineage.Node node,
 			Function<String, NonCubicBilinearAlgorithm> atomResolver,
 			Function<int[], Profile> leafShape) {
+		return inferFromProfiles(node, ref -> {
+			NonCubicBilinearAlgorithm alg = atomResolver.apply(ref);
+			return alg == null ? Profile.UNKNOWN : fromExpanded(alg);
+		}, atomResolver, leafShape);
+	}
+
+	/**
+	 * As {@link #infer(Lineage.Node, Function, Function)}, an atom's profile given directly by
+	 * {@code atomProfile} (null/UNKNOWN = unknown): read from the atom's stamped {@code bud_classes}
+	 * ({@link ProvenMetrics#profileOf}), or inferred from the atom's own lineage, so a leaf that is a pin or
+	 * a large stub is never decoded. {@code atomResolver} is still asked for a recombination's base
+	 * matrices (small).
+	 */
+	public static Profile inferFromProfiles(Lineage.Node node, Function<String, Profile> atomProfile,
+			Function<String, NonCubicBilinearAlgorithm> atomResolver, Function<int[], Profile> leafShape) {
+		Function<String, Profile> safeAtom = ref -> {
+			Profile p = atomProfile.apply(ref);
+			return p == null ? Profile.UNKNOWN : p;
+		};
+		return inferWith(node, safeAtom, atomResolver, leafShape);
+	}
+
+	/** Profile of naive {@code ⟨n,m,p⟩}: U has n·m classes of size p, V m·p of size n, W n·p of size m. Exact. */
+	public static Profile naive(int n, int m, int p) {
+		int[] u = new int[n * m], v = new int[m * p], w = new int[n * p];
+		Arrays.fill(u, p);
+		Arrays.fill(v, n);
+		Arrays.fill(w, m);
+		return new Profile(n * m * p, u, v, w, Certainty.EXACT);
+	}
+
+	private static Profile inferWith(Lineage.Node node, Function<String, Profile> atomProfile,
+			Function<String, NonCubicBilinearAlgorithm> atomResolver, Function<int[], Profile> leafShape) {
+		Function<Lineage.Node, Profile> rec = c -> inferWith(c, atomProfile, atomResolver, leafShape);
 		switch (node) {
 			case Lineage.Atom a -> {
-				NonCubicBilinearAlgorithm alg = atomResolver.apply(a.ref());
-				return alg == null ? Profile.UNKNOWN : fromExpanded(alg);
+				return atomProfile.apply(a.ref());
 			}
 			case Lineage.KronProduct kp -> {
-				return kron(infer(kp.outer(), atomResolver, leafShape),
-						infer(kp.inner(), atomResolver, leafShape));
+				return kron(rec.apply(kp.outer()),
+						rec.apply(kp.inner()));
 			}
 			case Lineage.KronChain kc -> {
 				Profile acc = null;
 				for (Lineage.Node f : kc.factors()) {
-					Profile p = infer(f, atomResolver, leafShape);
+					Profile p = rec.apply(f);
 					acc = (acc == null) ? p : kron(acc, p);
 				}
 				return acc == null ? Profile.UNKNOWN : acc;
 			}
 			case Lineage.Transpose t -> {
-				return transpose(infer(t.child(), atomResolver, leafShape), t.perm());
+				return transpose(rec.apply(t.child()), t.perm());
 			}
 			// OrientAs is an S₃ axis relabel of the child — passthrough (it preserves
 			// the proportionality classes of nonzero terms, like AxisPermute below).
 			case Lineage.OrientAs o -> {
-				return infer(o.child(), atomResolver, leafShape);
+				return rec.apply(o.child());
 			}
 			// PeeledViaTa: a TA cross-fusion assembly — bud structure not inferred
 			// (conservative; UNKNOWN leaves the recombination bud profile UNKNOWN).
@@ -182,31 +215,31 @@ public final class LineageBudInference {
 			// Row reorder / flip / dead-zero-term removal all preserve the
 			// proportionality classes of the surviving nonzero terms → passthrough.
 			case Lineage.AxisFlip af -> {
-				return infer(af.child(), atomResolver, leafShape);
+				return rec.apply(af.child());
 			}
 			case Lineage.AxisPermute ap -> {
-				return infer(ap.child(), atomResolver, leafShape);
+				return rec.apply(ap.child());
 			}
 			// A change of basis maps each factor linearly and invertibly: proportionality kept.
 			case Lineage.Isotropy iso -> {
-				return infer(iso.child(), atomResolver, leafShape);
+				return rec.apply(iso.child());
 			}
 			case Lineage.Dce d -> {
-				return infer(d.child(), atomResolver, leafShape);
+				return rec.apply(d.child());
 			}
 			// Direct-sum-like: union of class multisets — exact on the tiled axis,
 			// a lower bound elsewhere (cross-operand merges unpredictable) → estimate.
 			case Lineage.ConcatCols c -> {
-				return concat(infer(c.left(), atomResolver, leafShape),
-						infer(c.right(), atomResolver, leafShape));
+				return concat(rec.apply(c.left()),
+						rec.apply(c.right()));
 			}
 			case Lineage.ConcatRows c -> {
-				return concat(infer(c.top(), atomResolver, leafShape),
-						infer(c.bottom(), atomResolver, leafShape));
+				return concat(rec.apply(c.top()),
+						rec.apply(c.bottom()));
 			}
 			case Lineage.SumInner s -> {
-				return concat(infer(s.left(), atomResolver, leafShape),
-						infer(s.right(), atomResolver, leafShape));
+				return concat(rec.apply(s.left()),
+						rec.apply(s.right()));
 			}
 			// Recombination: re-derive per-base-term sub-shapes from the base +
 			// allocation, then lift each base-factor class by its leaf's classes
