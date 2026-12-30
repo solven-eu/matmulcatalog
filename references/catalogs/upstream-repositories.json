@@ -801,6 +801,45 @@
         }
       ],
       "notes": "Issues #71 and #70. Two indexes: matmulcatalog-index.json (the 13 exact schemes over Q under schemes/: 2 ZT, 3 Z, 8 Q) and index.tsv (the 38 GF(2) certificates under coefficients/, hex-mask text read by io.Gf2MaskScheme, pinned with class=F2 and gated by the exact identity mod 2)."
+    },
+    {
+      "key": "compxed",
+      "constant": "COMPXED",
+      "repo": "compxed/fmm-4x4x6",
+      "branch": "main",
+      "pathPattern": "(?!)",
+      "note": "paprzycki_2026",
+      "source": "Paprzycki 2026",
+      "year": 2026,
+      "citation": "Bartosz Paprzycki, A 72-product algorithm for 4 x 4 by 4 x 6 matrix multiplication, 2026, github.com/compxed/fmm-4x4x6 — no licence (pinned only)",
+      "explicitMaxDim": 0,
+      "rankRows": true,
+      "slpGroup": 0,
+      "index": "matmulcatalog-index.json",
+      "extraIndexes": [],
+      "readVia": "index",
+      "origin": null,
+      "perminovMirror": "compxed",
+      "mirror": "solven-eu/fmm-4x4x6",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 109,
+        "anchor": "109-paprzycki-2026"
+      },
+      "licence": "none",
+      "licenceNote": "No LICENSE file; the matmulcatalog index declares licence none and SOURCES.md says no repository-wide licence is granted. Perminov's 4x4x10:115 seed (construction/seeds/, used by the two derived schemes) keeps its MIT notice. Pinned, never copied.",
+      "authors": [
+        {
+          "name": "Bartosz Paprzycki",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/compxed"
+            }
+          ]
+        }
+      ],
+      "notes": "Issue #120. Read through its matmulcatalog-index/1 file only (dense rows, column-major C, exact rationals as strings): Q<4,4,6>=72 (48 triangle products + 12 two-product correction blocks, exact over Z[1/2]) and its column concatenations with Perminov's Z<4,4,10>=115, Q<4,4,16>=187 and Q<4,4,26>=302, pinned at 52c6391. The repository grew after the issue: at d543d96 (2026-12-30) its index lists 849 formats (e.g. Q<4,4,16>=182, Q<4,4,26>=297), left to the budgeted 3-hourly sync. Perminov mirrors part of it under known/compxed (SKIP_FRESH_IMPORT)."
     }
   ],
   "nonRepoPerminovSubtrees": [

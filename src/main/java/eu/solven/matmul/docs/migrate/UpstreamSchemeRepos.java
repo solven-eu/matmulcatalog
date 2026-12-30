@@ -200,6 +200,8 @@ public final class UpstreamSchemeRepos {
 	public static final UpstreamSchemeRepo RIORIO3 = byKey("riorio3");
 	/** MetaFlip's exact schemes over Q, read through their index; no licence, so pinned only — REFERENCES [108], #71. */
 	public static final UpstreamSchemeRepo METAFLIP = byKey("metaflip");
+	/** Bartosz Paprzycki's Q⟨4,4,6⟩=72 and two concatenations, read through the index; no licence, so pinned only — REFERENCES [109], #120. */
+	public static final UpstreamSchemeRepo COMPXED = byKey("compxed");
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()

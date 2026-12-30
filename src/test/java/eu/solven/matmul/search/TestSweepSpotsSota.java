@@ -509,6 +509,33 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Issue #120 (Paprzycki 2026, REFERENCES [109]): ℚ⟨4,4,6⟩=72, exact over ℤ[1/2], held as a
+	 * pinned stub ({@code known/section6/4x4x6-r72-paprzycki_2026-*}, lineage {@code Upstream(…)}).
+	 * Its column concatenations with Perminov's ⟨4,4,10⟩:115 give ⟨4,4,16⟩:187 and ⟨4,4,26⟩:302,
+	 * which the closure re-derives (same content hash). Losing the pin, or the lookup no longer
+	 * serving a pinned stub or one of its orientations, silently brings all three back to
+	 * 73 / 188 / 303. Field discipline: the scheme is valid over F₃ too (denominators 2 and 4),
+	 * so the F₃ lookup must see it. Assert ≤.
+	 */
+	@Test
+	public void retains_issue120_paprzycki_records() {
+		// + two records the closure propagated from the 72 by Kronecker (2026-12-27):
+		// ⟨3,3,6⟩:40 ⊗ ⟨4,4,6⟩:72 = ⟨12,18,24⟩:2880 (FMM 2916), ⟨4,4,4⟩:48 ⊗ ⟨4,4,6⟩:72 = ⟨16,16,24⟩:3456 (FMM 3458).
+		int[][] rows = { { 4, 4, 6, 72 }, { 6, 4, 4, 72 }, { 4, 6, 4, 72 }, { 4, 4, 16, 187 }, { 16, 4, 4, 187 },
+				{ 4, 4, 26, 302 }, { 12, 18, 24, 2880 }, { 16, 16, 24, 3456 } };
+		FieldAwareLookup f3 = new FieldAwareLookup("F3");
+		for (int[] r : rows) {
+			assertThat(lookup.findRank(r[0], r[1], r[2]))
+					.as("Q⟨%d,%d,%d⟩ must retain the Paprzycki-2026 bound %d", r[0], r[1], r[2], r[3])
+					.isLessThanOrEqualTo(r[3]);
+			assertThat(f3.findRank(r[0], r[1], r[2]))
+					.as("F3⟨%d,%d,%d⟩ must retain the Paprzycki-2026 bound %d (ℤ[1/2] reduces mod 3)", r[0], r[1],
+							r[2], r[3])
+					.isLessThanOrEqualTo(r[3]);
+		}
+	}
+
+	/**
 	 * 2026-10-13 worst-case investigation: a flip-walked ⟨4,5,7⟩:104 representative
 	 * (bud-bases/, {@code flipwalk_serendip}) carries two ⟨2,1,2⟩ grids and prices
 	 * five serendipitous products below the catalog (and below FMM's index). The
