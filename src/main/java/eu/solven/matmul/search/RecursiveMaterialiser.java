@@ -2239,14 +2239,29 @@ public final class RecursiveMaterialiser {
 		java.util.Set<Path> cleanVisited = new java.util.HashSet<>();
 		int[] budget = { 50_000 };
 		for (String ref : rootRefs) {
-			String c = dfsCorruption(ref, selfHash7, onPath, cleanVisited, budget);
+			String c = dfsCorruption(ref, selfHash7, onPath, cleanVisited, budget, diskLookup);
 			if (c != null) return c;
 		}
 		return null;
 	}
 
+	/**
+	 * The lookup the leaves of stub {@code f} resolve in: the one over the field {@code f} replays in
+	 * when {@link #diskLookup} reaches it ({@link FieldAwareLookup#replayFieldFor}). A char-0 stub carrying
+	 * F2 from its coefficients may stand on a ℚ-only leaf; looked up over F₂ that leaf "dangled", and an F₂
+	 * build over such a stub was refused (F2⟨14,23,30⟩ and F2⟨16,22,31⟩, formats F₂ had no scheme for,
+	 * 2026-12-30). The new stub's OWN leaves stay checked over {@link #diskLookup}.
+	 */
+	private FieldAwareLookup childLookup(Path f) {
+		try {
+			return diskLookup.forField(diskLookup.replayFieldFor(SchemeIO.fieldTags(SchemeIO.parseJson(f.toFile()))));
+		} catch (Exception e) {
+			return diskLookup;
+		}
+	}
+
 	private String dfsCorruption(String ref, String selfHash7, java.util.Set<Path> onPath,
-			java.util.Set<Path> cleanVisited, int[] budget) {
+			java.util.Set<Path> cleanVisited, int[] budget, FieldAwareLookup within) {
 		if (budget[0]-- <= 0) return null; // bounded; treat over-budget as clean
 		// An "@ref?:L0" Atom is the parse-time FALLBACK for an unresolvable internal lineage-id
 		// (a self-referential / dedup-broken node — the ⟨17,19,20⟩ degenerate-memo cycle). It can
@@ -2262,7 +2277,7 @@ public final class RecursiveMaterialiser {
 		if (selfHash7 != null && hash7.equals(selfHash7)) {
 			return "CYCLE: closure references the stub's own hash @" + hash7;
 		}
-		Path f = findFileByHash(shape, hash7);
+		Path f = findFileByHash(within, shape, hash7);
 		if (f == null) {
 			return "DANGLING: ref " + ref + " resolves to no on-disk file";
 		}
@@ -2271,8 +2286,9 @@ public final class RecursiveMaterialiser {
 		}
 		if (cleanVisited.contains(f)) return null; // sub-closure already proven clean
 		onPath.add(f);
+		FieldAwareLookup children = childLookup(f);
 		for (String childRef : jsonRefs(f)) {
-			String c = dfsCorruption(childRef, selfHash7, onPath, cleanVisited, budget);
+			String c = dfsCorruption(childRef, selfHash7, onPath, cleanVisited, budget, children);
 			if (c != null) return c;
 		}
 		onPath.remove(f);
@@ -2348,7 +2364,7 @@ public final class RecursiveMaterialiser {
 	 *  scheme — same content, same hash), prefer the CANONICAL non-derived one: it is the
 	 *  real leaf, so a degenerate {@code derived} identity-stub that references its own hash
 	 *  ({@code ⟨2,2,2⟩=Recombination(base=2x2x2@<self>)}) does NOT masquerade as a self-loop. */
-	private Path findFileByHash(String shape, String hash7) {
+	private static Path findFileByHash(FieldAwareLookup diskLookup, String shape, String hash7) {
 		String[] s = shape.split("x");
 		int sn = Integer.parseInt(s[0]), sm = Integer.parseInt(s[1]), sp = Integer.parseInt(s[2]);
 		Path derivedMatch = null;

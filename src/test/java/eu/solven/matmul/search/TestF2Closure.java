@@ -162,6 +162,21 @@ public class TestF2Closure {
 	}
 
 	/**
+	 * A LITA archive cube is a formula atom ({@code TA_lita_npz(n=…,r=…)}), read as [Q,R,C]; but the
+	 * stub whose lineage IS that atom carries the fields verified on its coefficients. KGP's
+	 * ⟨11,11,11⟩:872 is integer: the F₂ lookup served it, the inference read [Q,R,C], and F₂ builds on
+	 * it (⟨22,22,22⟩ by a Strassen pair, ⟨11,11,27⟩ by concat) died at write with an empty field
+	 * intersection (2026-12-30). A cube whose stub is ℚ-only must stay ℚ-only.
+	 */
+	@Test
+	public void lita_cube_counts_with_its_stub_fields() {
+		assertThat(f2.fieldNamesFromLineage(new eu.solven.matmul.catalog.Lineage.Atom("TA_lita_npz(n=11,r=872)")))
+				.as("the integer LITA ⟨11,11,11⟩:872, as stamped on its stub").contains("F2", "Z");
+		assertThat(q.fieldNamesFromLineage(new eu.solven.matmul.catalog.Lineage.Atom("TA_lita_npz(n=14,r=1586)")))
+				.as("a ℚ-only LITA cube stays ℚ-only").doesNotContain("F2", "F3", "Z").contains("Q");
+	}
+
+	/**
 	 * A char-0 stub carrying F2 from its coefficients can stand on a leaf that does not carry F2: the
 	 * F2 is a property of the composition (here an integer serendipitous product over Aviv Orly's
 	 * rational ⟨2,8,8⟩:96, which is F₃ but not F₂). Replayed over F₂, that pinned leaf dangled and
