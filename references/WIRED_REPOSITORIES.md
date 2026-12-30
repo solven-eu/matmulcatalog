@@ -29,6 +29,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `ybkim` | [ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) `main` | index | MIT | 0 | rank rows | Kim 2026 | [\[106\]](../REFERENCES.md#106-kim-2026-world1-records) | [solven-eu/world1-math-records-2026](https://github.com/solven-eu/world1-math-records-2026) |
 | `riorio3` | [riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) `main` | index | CC-BY-4.0 | 0 | rank rows | Zelaya 2026 | [\[107\]](../REFERENCES.md#107-zelaya-2026-fmm-records) | [solven-eu/fmm-records-2026](https://github.com/solven-eu/fmm-records-2026) |
 | `metaflip` | [tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) `main` | index | none | 0 | rank rows + F2 (`index.tsv`) | MetaFlip 2026 | [\[108\]](../REFERENCES.md#108-metaflip-2026) | [solven-eu/metaflip-gf2](https://github.com/solven-eu/metaflip-gf2) |
+| `compxed` | [compxed/fmm-4x4x6](https://github.com/compxed/fmm-4x4x6) `main` | index | none | 0 | rank rows | Paprzycki 2026 | [\[109\]](../REFERENCES.md#109-paprzycki-2026) | [solven-eu/fmm-4x4x6](https://github.com/solven-eu/fmm-4x4x6) |
 
 ## Entries
 
@@ -195,6 +196,15 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 - **Extra index**: `index.tsv` (shape-rank-field-tsv, every row class `F2`)
 - **Licence note**: No LICENSE file of its own; the matmulcatalog index declares licence none. The README says the certificates include modified data from Aviv Orly's matmul-explicit-schemes and this catalog (both CC BY 4.0), Perminov's FastMatrixMultiplication (MIT, notice reproduced), Witteveen's fmm-schemes, AlphaTensor and AlphaEvolve, and that third-party contributions retain their respective terms: no licence covers the files as a whole. Pinned, never copied.
 - **Notes**: Issues #71 and #70. Two indexes: matmulcatalog-index.json (the 13 exact schemes over Q under schemes/: 2 ZT, 3 Z, 8 Q) and index.tsv (the 38 GF(2) certificates under coefficients/, hex-mask text read by io.Gf2MaskScheme, pinned with class=F2 and gated by the exact identity mod 2).
+
+### `compxed` — Paprzycki 2026
+
+- **Authors**: Bartosz Paprzycki ([GitHub](https://github.com/compxed))
+- **Citation**: Bartosz Paprzycki, A 72-product algorithm for 4 x 4 by 4 x 6 matrix multiplication, 2026, github.com/compxed/fmm-4x4x6 — no licence (pinned only)
+- **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
+- **Perminov mirror**: `schemes/known/compxed`
+- **Licence note**: No LICENSE file; the matmulcatalog index declares licence none and SOURCES.md says no repository-wide licence is granted. Perminov's 4x4x10:115 seed (construction/seeds/, used by the two derived schemes) keeps its MIT notice. Pinned, never copied.
+- **Notes**: Issue #120. Read through its matmulcatalog-index/1 file only (dense rows, column-major C, exact rationals as strings): Q<4,4,6>=72 (48 triangle products + 12 two-product correction blocks, exact over Z[1/2]) and its column concatenations with Perminov's Z<4,4,10>=115, Q<4,4,16>=187 and Q<4,4,26>=302, pinned at 52c6391. The repository grew after the issue: at d543d96 (2026-12-30) its index lists 849 formats (e.g. Q<4,4,16>=182, Q<4,4,26>=297), left to the budgeted 3-hourly sync. Perminov mirrors part of it under known/compxed (SKIP_FRESH_IMPORT).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 

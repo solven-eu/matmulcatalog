@@ -179,6 +179,10 @@ public final class PerminovKnownAttribution {
 		case "weihaoyang":
 			// Wei-Hao Yang's schedules (issue #23); UpstreamSchemeRepos.WEIHAOYANG, REFERENCES [105].
 			return Optional.of(new Attribution("weihaoyang 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "compxed":
+			// Bartosz Paprzycki (no licence), mirrored by Perminov from 2026-12-29 (dcb01b29). Pulled
+			// from the origin, pinned only: UpstreamSchemeRepos.COMPXED (index); REFERENCES [109], #120.
+			return Optional.of(new Attribution("Paprzycki 2026", Disposition.SKIP_FRESH_IMPORT));
 		default:
 			// An unseen known/<sub>: still NOT Perminov's. Fall back to the aggregator
 			// label so it is at least not miscredited to Perminov.
@@ -200,7 +204,7 @@ public final class PerminovKnownAttribution {
 			"a_60_addition", "jakobmoosbauer_flips", "jakobmoosbauer_symmetric_flips", "fmm_add_reduction",
 			"classic", "tensor", "matmulcatalog", "MerlijnW70_fmm_schemes", "lita", "cloudroom-math", "mizopl",
 			"gsidebottom", "arhancanli", "stapleton", "avivorly", "aviv-stack", "fmm-oblique-records", "minimumnz",
-			"mizar-107", "viftode4", "weihaoyang");
+			"mizar-107", "viftode4", "weihaoyang", "compxed");
 
 	public static boolean isMappedSubtree(String sub) {
 		return MAPPED_SUBTREES.contains(sub);

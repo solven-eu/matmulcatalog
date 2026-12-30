@@ -252,6 +252,7 @@ add the **Local PDF** line linking the file path.
 | [106](#106-kim-2026-world1-records) | kim-2026-world1-records | 2026 | algorithm (**16 Q schemes**, ℚ⟨13,14,14⟩=1537 … ℚ⟨25,26,26⟩=7947) | Yubin Kim, *World #1 Mathematical Records (December 2026)*, [github.com/ybkim95/world1-math-records-2026](https://github.com/ybkim95/world1-math-records-2026) (MIT) |
 | [107](#107-zelaya-2026-fmm-records) | zelaya-2026-fmm-records | 2026 | algorithm (**38 schemes**, 20 Z + 18 Q, ⟨4,12,28⟩=890 … ⟨8,14,32⟩=2175) | Rio Zelaya, *Explicit Fast Matrix Multiplication Rank Records (2026)*, [github.com/riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) (CC-BY-4.0) |
 | [108](#108-metaflip-2026) | metaflip-2026 | 2026 | algorithm (**13 exact schemes** over ℚ: 2 ZT, 3 Z, 8 Q, ℤT⟨5,7,23⟩=568 … ℚ⟨11,28,29⟩=5160; **38 GF(2) certificates**, F₂⟨5,7,23⟩=568 … F₂⟨23,31,32⟩=11988; all pinned) | MetaFlip, *Matrix multiplication certificates over GF(2) and the rationals*, [github.com/tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) (no licence file: pinned only) |
+| [109](#109-paprzycki-2026) | paprzycki-2026 | 2026 | algorithm (**ℚ⟨4,4,6⟩=72**, exact over ℤ[1/2]; ℚ⟨4,4,16⟩=187, ℚ⟨4,4,26⟩=302 by concatenation; all pinned) | Bartosz Paprzycki, *A 72-product algorithm for 4 × 4 by 4 × 6 matrix multiplication*, [github.com/compxed/fmm-4x4x6](https://github.com/compxed/fmm-4x4x6) (no licence: pinned only) |
 
 ---
 
@@ -2018,6 +2019,51 @@ repositories; Perminov lists no side above 16), by 1 (⟨3,19,24⟩, ⟨3,20,23�
 ℚ⟨3,28,31⟩=1826 (fractions with 9-digit denominators and 12-digit numerators) fail our exact gate only
 because `RankRowSchemeJson` reads coefficients as doubles; the refusal ledger names them "pending
 exact-rationals", to be retried once the reader keeps exact rationals.
+
+## [109] <a name="109-paprzycki-2026"></a>paprzycki-2026
+
+```bibtex
+@misc{paprzycki2026,
+  author       = {Bartosz Paprzycki},
+  title        = {A 72-product algorithm for 4 x 4 by 4 x 6 matrix multiplication},
+  howpublished = {\url{https://github.com/compxed/fmm-4x4x6}},
+  year         = {2026},
+  note         = {No licence. Submitted to this catalog as issue \#120, index at commit 52c6391}
+}
+```
+
+Three explicit non-commutative bilinear schemes, listed by the repository's `matmulcatalog-index/1` file
+(dense rows, column-major C, rationals as strings):
+
+- **ℚ⟨4,4,6⟩=72**, a new base construction: 48 "triangle" products read off three sign matrices
+  (12×8, 8×12, 12×12) and 12 two-product correction blocks, the specialisation at t = 1 of a
+  one-parameter family over ℤ[1/2, t, t⁻¹] (`CONSTRUCTION.md`; the 32 + 16 split of Dumas–Pernet–
+  Sedoglavic's ⟨4,4,4⟩:48 [arXiv:2506.13242] motivated it). The repository's tangent computation (not re-run here)
+  reports a one-dimensional tangent space modulo the trivial symmetries at t = 1.
+- **ℚ⟨4,4,16⟩=187** and **ℚ⟨4,4,26⟩=302**: column concatenations of the 72 with one and two copies of
+  Perminov's ℤT⟨4,4,10⟩=115 (MIT).
+
+Coefficients are in ℤ[1/2] (denominators 2 and 4): valid over ℚ, ℝ, ℂ and F₃ (every odd characteristic),
+not over ℤ or F₂ as written (`fields_not: ["F2", "Z"]`). No product of entries is commuted. Each is strictly
+below every rank published for its format at import, in every orientation and every field (FMM-Lille's
+live pages: 73 = Smirnov 2023, 188, 303; Perminov's status.json: 73 and 188 over ℚ/ℤ/ℤT; this catalog: 73,
+188, 303, integer schemes valid in every characteristic), so `discovery: true` over ℚ, ℝ, ℂ and F₃, credited
+to Paprzycki 2026 (first public text files in 49e53b8, 2026-12-27). The two larger records follow from the
+⟨4,4,6⟩ one: this catalog's concatenation closure re-derives exactly the same matrices (same content hash)
+as `4x4x16-r187-derived-d43e9cb` and `4x4x26-r302-derived-262c65e`. All three are upper bounds; the README
+asserts neither optimality nor priority.
+
+Channel: `UpstreamSchemeRepos.COMPXED` → `ImportUpstreamSchemeRepos --pin-large`, read through the index
+only. The repository has no licence (the index says `none`; `SOURCES.md` says no repository-wide licence is
+granted), so every scheme is a pinned stub (commit 52c6391, sha256 per file) and no coefficient is copied;
+mirrored on `solven-eu`'s fork `solven-eu/fmm-4x4x6`.
+
+**The repository grew after the issue.** By commit d543d96 (2026-12-30) its index lists 849 formats
+("Exact matrix multiplication schemes for 849 formats", still licence `none`), among them ℚ⟨4,4,16⟩=182 and
+ℚ⟨4,4,26⟩=297 (182 + 115), which supersede the 187 and 302 above as bounds (those stay records at their
+publication date). Perminov mirrors part of it under `schemes/known/compxed/` since 2026-12-29 (dcb01b29;
+`PerminovKnownAttribution` → SKIP_FRESH_IMPORT). The rest is drained by the budgeted 3-hourly sync, which
+reads the index at the head commit and pins what it gates.
 
 ## [30] solven-strassen
 
