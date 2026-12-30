@@ -55,6 +55,7 @@ import tools.jackson.databind.node.ObjectNode;
  * {@link #write} transpose accordingly.</p>
  */
 public final class SchemeIO {
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SchemeIO.class);
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
@@ -1764,14 +1765,19 @@ public final class SchemeIO {
 		// Born with what the coefficients prove, not only what the leaves claim: the coefficients are
 		// in hand now and never again without a replay (withCoefficientProvenFields: Z / F_p from the
 		// exact denominators, given the char-0 validity the claim asserts).
-		fields = withCoefficientProvenFields(alg, fields);
-		fields = withResidualProvenChar0(alg, fields);
-		String fieldsLine = (fields == null || fields.isEmpty()) ? ""
+		// One funnel (ProvenFields): the claim plus everything the coefficients prove, minus what they
+		// refute; fields_not from the same pass. A null claim is proven from scratch (exact residuals).
+		ProvenFields.Stamp stamp = ProvenFields.prove(alg, fields);
+		if (!stamp.overclaims().isEmpty()) {
+			log.warn("{}: claimed {} refuted by its coefficients {} — dropped", f.getName(), stamp.overclaims(), fields);
+		}
+		fields = stamp.fields();
+		String fieldsLine = fields.isEmpty() ? ""
 				: "  \"fields\": [" + fields.stream().map(s -> "\"" + s + "\"")
 						.collect(java.util.stream.Collectors.joining(", ")) + "],\n"
 						// Born right: the stub's own coefficients are in hand, so the fields they refute
 						// are stamped now (a matrix-less stub cannot be content-stamped later).
-						+ "  \"fields_not\": [" + FieldRefutation.refute(alg, fields, false).fieldsNot(fields).stream()
+						+ "  \"fields_not\": [" + stamp.fieldsNot().stream()
 								.map(s -> "\"" + s + "\"").collect(java.util.stream.Collectors.joining(", ")) + "],\n";
 		// Stamp the content hash of the (built) scheme even though we don't store
 		// its matrices — so a stub is still content-addressable and other lineages
@@ -1793,7 +1799,7 @@ public final class SchemeIO {
 			pw.print(MatrixJsonFormatter.format(json));
 		}
 		FieldAwareLookup.onSchemeWritten(f);
-		return fields == null ? java.util.List.of() : fields;
+		return fields;
 	}
 
 	/**
@@ -1823,6 +1829,18 @@ public final class SchemeIO {
 	 */
 	public static void write(NonCubicBilinearAlgorithm alg, File f,
 			Lineage.Node lineage) throws IOException {
+		write(alg, f, lineage, null);
+	}
+
+	/**
+	 * {@link #write(NonCubicBilinearAlgorithm, File, Lineage.Node)} born-stamped: {@code fields} and
+	 * {@code fields_not} from {@link ProvenFields} over {@code alg} — {@code claim} (may be null) plus
+	 * everything the exact coefficients prove, minus what they refute. A null/empty claim is proven from
+	 * scratch (exact residuals). A caller's later {@code addFields("fields", …)} is then a no-op (no
+	 * clobber): the proven stamp wins over any hard-coded claim.
+	 */
+	public static void write(NonCubicBilinearAlgorithm alg, File f, Lineage.Node lineage,
+			java.util.List<String> claim) throws IOException {
 		int maxDim = Math.max(alg.n, Math.max(alg.m, alg.p));
 		String json = (maxDim >= SPARSE_DIM_THRESHOLD)
 				? toJsonSparse(alg)
@@ -1830,11 +1848,13 @@ public final class SchemeIO {
 		if (lineage != null) {
 			json = injectLineage(json, lineage);
 		}
+		ObjectNode root = (ObjectNode) MAPPER.readTree(json);
+		ProvenFields.apply(root, alg, claim, f.getName());
 		// Canonical formatting via the single shared formatter (never raw), so
 		// the dense `toJson` path and the lineage-injected header agree with the
 		// style every other writer (and ReformatSchemes) produces.
 		try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(f)))) {
-			pw.print(MatrixJsonFormatter.format(json));
+			pw.print(MatrixJsonFormatter.format(root));
 		}
 		// Surgical cache notification — keeps any FieldAwareLookup index that
 		// was built before this write in sync. No-op for roots that haven't

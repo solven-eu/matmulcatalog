@@ -272,6 +272,14 @@ canonical user-facing version is the "Fields covered" legend in the SPA
   surfaces it purely via `fields[]` membership. (Historically `StampFields`
   omitted F₂/F₃ from Z, leaving ~8k integer schemes invisible under the
   F₂/F₃ selectors until re-stamped.)
+- **Fields are stamped at write time, through one funnel** (2026-12-27):
+  every writer that records or rewrites a scheme with its matrices in hand
+  (`SchemeIO.write` / `writeStub`, the materialisers, `RestoreStubHashes`,
+  `FreezeLineageLeaves`, `RepinDanglingLineageRefs`, `StubExplicitLineages`, …)
+  goes through `ProvenFields`: the claim plus every field the exact coefficients
+  prove, minus what they refute, and `fields_not` from the same pass. Never carry
+  `fields` over from the old file or hard-code them after a write. Guard:
+  `TestCatalogFieldsComplete`.
 - **F₃ vs ZT** — both are "ternary" but unrelated: F₃ is ternary
   _modular_ (GF(3)), ZT is ternary _integer_ ({−1,0,1} over ℤ).
 - **Commutative**: a separate axis. Commutative-only schemes (Waksman,

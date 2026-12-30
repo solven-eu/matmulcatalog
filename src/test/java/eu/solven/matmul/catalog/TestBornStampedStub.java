@@ -157,12 +157,16 @@ public class TestBornStampedStub {
 				.containsExactly("Q", "R", "C");
 	}
 
+	/**
+	 * No claim no longer means no fields (2026-12-27): a field-less stub is invisible to the lookup, and the
+	 * matrices are in hand, so the writer proves the fields from scratch (ProvenFields).
+	 */
 	@Test
-	public void writeStub_without_fields_stays_backcompat(@TempDir File dir) throws Exception {
+	public void writeStub_without_fields_is_proven_from_scratch(@TempDir File dir) throws Exception {
 		NonCubicBilinearAlgorithm one = new NonCubicBilinearAlgorithm(
 				1, 1, 1, new double[][] { { 1 } }, new double[][] { { 1 } }, new double[][] { { 1 } });
 		File f = new File(dir, "stub-no-fields.json");
 		SchemeIO.writeStub(one, f, new Lineage.Atom("test-leaf"));
-		assertThat(Files.readString(f.toPath())).doesNotContain("\"fields\"");
+		assertThat(SchemeIO.fieldTags(SchemeIO.parseJson(f))).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 	}
 }

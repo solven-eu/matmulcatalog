@@ -26,6 +26,7 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.catalog.MatrixJsonFormatter;
+import eu.solven.matmul.catalog.ProvenFields;
 import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.docs.verify.ScanStubHashDrift;
 import eu.solven.matmul.search.LineageReplayer;
@@ -264,6 +265,12 @@ public final class RestoreStubHashes {
 
 	/** Does {@code lineage}, replayed in place of the stub's own, build exactly {@code stamp}? */
 	static boolean rebuilds(ObjectNode root, JsonNode lineage, String stamp, LineageReplayer replayer) {
+		NonCubicBilinearAlgorithm alg = rebuild(root, lineage, replayer);
+		return alg != null && alg.r == root.path("m").asInt(-1) && SchemeIO.contentHash(alg).startsWith(stamp);
+	}
+
+	/** {@code lineage} replayed in place of the stub's own, oriented as the stub declares; null if it cannot. */
+	static NonCubicBilinearAlgorithm rebuild(ObjectNode root, JsonNode lineage, LineageReplayer replayer) {
 		try {
 			ObjectNode trial = root.deepCopy();
 			trial.set("lineage", lineage);
@@ -273,12 +280,12 @@ public final class RestoreStubHashes {
 			int dn = n.path(0).asInt(), dm = n.path(1).asInt(), dp = n.path(2).asInt();
 			if (alg.n != dn || alg.m != dm || alg.p != dp) {
 				Optional<NonCubicBilinearAlgorithm> o = alg.orientAs(dn, dm, dp);
-				if (o.isEmpty()) return false;
+				if (o.isEmpty()) return null;
 				alg = o.get();
 			}
-			return alg.r == root.path("m").asInt(-1) && SchemeIO.contentHash(alg).startsWith(stamp);
+			return alg;
 		} catch (RuntimeException | StackOverflowError e) {
-			return false;
+			return null;
 		}
 	}
 
@@ -304,6 +311,18 @@ public final class RestoreStubHashes {
 		Lineage.Node ln = SchemeIO.readLineage(out).orElseThrow();
 		if (out.has("lineage_str")) out.put("lineage_str", Lineage.prettyString(ln));
 		if (out.has("lineage_compact")) out.put("lineage_compact", Lineage.prettyCompact(ln));
+		// The restored content is the one the stamp names, and it is in hand: stamp the fields it proves
+		// (ProvenFields). A drifted stub was skipped by every widening pass (its replay was not its hash),
+		// so the claim carried over here was never checked against these coefficients
+		// (24x24x28-r8434-943d627 stayed [Q,R,C], 2026-12-27).
+		NonCubicBilinearAlgorithm restored = rebuild(root, lineage, replayer);
+		if (restored != null) {
+			ProvenFields.Stamp st = ProvenFields.apply(out, restored, f.getFileName().toString());
+			List<String> before = SchemeIO.fieldTags(root);
+			if (!st.fields().equals(before)) {
+				detail = (detail == null ? "" : detail + "; ") + "fields " + before + " → " + st.fields();
+			}
+		}
 		if (execute) {
 			Path tmp = f.resolveSibling(f.getFileName() + ".restore-tmp");
 			Files.writeString(tmp, MatrixJsonFormatter.format(out));

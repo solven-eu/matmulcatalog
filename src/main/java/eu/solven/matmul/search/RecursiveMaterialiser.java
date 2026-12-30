@@ -2515,10 +2515,8 @@ public final class RecursiveMaterialiser {
 				log.info("wrote STUB {} (r={}, fields={}, lineage={})", out.getName(), r.alg.r,
 						fields, Lineage.prettyString(r.lineage));
 			} else {
-				SchemeIO.write(r.alg, out, r.lineage);
-				// Stamp fields[] onto the just-written explicit scheme (write() doesn't).
-				SchemeIO.updateFields(out, java.util.Map.of("fields", fields),
-						java.util.List.of(), true);
+				// Born-stamped through the same funnel as writeStub (ProvenFields): fields + fields_not.
+				SchemeIO.write(r.alg, out, r.lineage, fields);
 				log.info("wrote {} (r={}, fields={}, lineage={})", out.getName(), r.alg.r,
 						fields, Lineage.prettyString(r.lineage));
 			}

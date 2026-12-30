@@ -236,10 +236,10 @@ public class MaterialiseCubeCascade {
 			if (out.exists()) {
 				return;
 			}
-			SchemeIO.writeStub(alg, out, node);
+			// Fields proven from the matrices at write time (ProvenFields), not a hard-coded claim.
+			SchemeIO.writeStub(alg, out, node, null);
 			int[] mu = ProjectionSearch.axisMargins(alg);
 			SchemeIO.addFields(out, Map.of(
-					"fields", List.of("F2", "F3", "Z", "Q", "R", "C"),
 					"source", "kron_tower",
 					"projection_margins", List.of(mu[0], mu[1], mu[2])), true);
 			log.info("wrote margin-base parent {} (r={}, μ={})", out.getName(), alg.r,
