@@ -19,11 +19,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
-import eu.solven.matmul.ComplexNonCubicBilinearAlgorithm;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
-import eu.solven.matmul.verifiers.Verifier;
 import eu.solven.matmul.catalog.FieldAwareLookup;
-import eu.solven.matmul.catalog.HumanScheme;
 import eu.solven.matmul.catalog.SchemeIO;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -64,6 +61,16 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>So a partial run is right for "I changed schemes of max_dim 20–25": rebuild those. After changes to
  * small shapes that large stubs are built from, to the reference catalogs (FMM / Perminov cross-refs) or to
  * this class, run in full — the scheduled regeneration workflow always does.</p>
+ *
+ * <p>Speed (2026-12-30). Nearly all the time of a run (97%, profiled) is decoding the pin stubs whose row needs
+ * matrices: the ~6,000 without a stamped {@code additions}, and the small ones (human-readable forms). Those are
+ * decoded ahead of the row loop on {@code --threads=N} threads (default min(4, cores)), with their upstream bytes
+ * fetched on a separate I/O pool, keeping only the small derived values ({@link ManifestIntrinsics}).
+ * {@code --metrics-cache=PATH} keeps those values between runs, keyed by the sha256 of each stub file's bytes and a
+ * fingerprint of the decoding code: an unchanged stub is not decoded again, a changed one always is, and the output
+ * is byte-identical to a run without the cache. {@code --refresh-metrics-cache} recomputes everything and rewrites
+ * it (the workflow's weekly full run). Everything else — every global pass, every cross-file field — is recomputed
+ * on every run.</p>
  */
 @Slf4j
 public class GenerateCatalogManifest {
@@ -77,8 +84,38 @@ public class GenerateCatalogManifest {
 	/** Caps for emitting the human-friendly multiplications/elements (#188) into
 	 *  catalog.json — small schemes only, where a textual form is readable and
 	 *  the size cost is bounded. Larger schemes get the form on demand later. */
-	private static final int HUMAN_MAX_RANK = 80;
-	private static final int HUMAN_MAX_DIM = 12;
+	private static final int HUMAN_MAX_RANK = ManifestIntrinsics.HUMAN_MAX_RANK;
+	private static final int HUMAN_MAX_DIM = ManifestIntrinsics.HUMAN_MAX_DIM;
+
+	/**
+	 * Run options.
+	 *
+	 * @param selected max_dims to rebuild ({@code --max-dims}); all when {@code partial} is false
+	 * @param partial whether only {@code selected} shards are rebuilt
+	 * @param metricsCache {@code --metrics-cache=PATH}: the {@link ManifestIntrinsics.Cache} file, or null (no cache)
+	 * @param refreshMetricsCache {@code --refresh-metrics-cache}: recompute every value, ignore the cache's content,
+	 *        then rewrite it (the periodic full run)
+	 * @param threads pin-decoding threads ({@code --threads=N}, default min(4, cores))
+	 */
+	record Options(java.util.function.IntPredicate selected, boolean partial, Path metricsCache,
+			boolean refreshMetricsCache, int threads) {
+		static Options full() {
+			return new Options(d -> true, false, null, false, defaultThreads());
+		}
+
+		Options withMetricsCache(Path cache, boolean refresh) {
+			return new Options(selected, partial, cache, refresh, threads);
+		}
+	}
+
+	static int defaultThreads() {
+		return Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+	}
+
+	/** What a run did, for logs and tests. */
+	record Stats(int files, int pins, int pinsFromCache, int pinsDecoded, int entries) {
+	}
+
 	public static void main(String[] args) throws IOException {
 		// --max-dims=20-25 (or 2,5,20-25): rebuild only those shards. Every global input (base usage,
 		// corrupted / dangling lists, explicitable DAG, pinned keys) is still computed over ALL files, and
@@ -86,14 +123,45 @@ public class GenerateCatalogManifest {
 		// the same bytes a full run would (TestGenerateCatalogManifestShards). See writeShards.
 		java.util.function.IntPredicate selected = d -> true;
 		boolean partial = false;
+		Path metricsCache = null;
+		boolean refresh = false;
+		int threads = defaultThreads();
 		for (String a : args) {
 			if (a.startsWith("--max-dims=")) {
 				selected = parseMaxDims(a.substring("--max-dims=".length()));
 				partial = true;
+			} else if (a.startsWith("--metrics-cache=")) {
+				String v = a.substring("--metrics-cache=".length());
+				metricsCache = Path.of(v.startsWith("~/") ? System.getProperty("user.home") + v.substring(1) : v);
+			} else if (a.equals("--refresh-metrics-cache")) {
+				refresh = true;
+			} else if (a.startsWith("--threads=")) {
+				threads = Math.max(1, Integer.parseInt(a.substring("--threads=".length())));
 			} else {
-				throw new IllegalArgumentException("unknown argument " + a + " (accepted: --max-dims=A-B[,C,…])");
+				throw new IllegalArgumentException("unknown argument " + a + " (accepted: --max-dims=A-B[,C,…],"
+						+ " --metrics-cache=PATH, --refresh-metrics-cache, --threads=N)");
 			}
 		}
+		run(SCHEMES_DIR.toPath(), OUTPUT.toPath(), new Options(selected, partial, metricsCache, refresh, threads));
+	}
+
+	/**
+	 * Build the manifest of every scheme under {@code schemesDir} and write it at {@code output} (index) +
+	 * {@code catalog/dNN.json} beside it.
+	 */
+	static Stats run(Path schemesDir, Path output, Options opts) throws IOException {
+		final File SCHEMES_DIR = schemesDir.toFile();
+		final File OUTPUT = output.toFile();
+		java.util.function.IntPredicate selected = opts.selected();
+		boolean partial = opts.partial();
+		long runStart = System.nanoTime();
+		Map<String, Long> phaseMs = new java.util.LinkedHashMap<>();
+		long[] phaseStart = { System.nanoTime() };
+		java.util.function.Consumer<String> endPhase = name -> {
+			long now = System.nanoTime();
+			phaseMs.merge(name, (now - phaseStart[0]) / 1_000_000, Long::sum);
+			phaseStart[0] = now;
+		};
 		List<ObjectNode> schemeNodes = new ArrayList<>();
 		// Tally, across every scheme's lineage, how many times each base is USED as a
 		// building block (by recombination / projection / kronecker / …). Stamped onto
@@ -271,6 +339,17 @@ public class GenerateCatalogManifest {
 			selected = d -> requested.test(d) || dirty.get(d);
 		}
 		java.util.function.IntPredicate selectedDims = selected;
+		endPhase.accept("pre-passes (file walk, explicitable DAG, pinned keys, shape index)");
+
+		// Pin stubs whose rows need their matrices (no stamped additions, or small enough for the human forms):
+		// served from the metrics cache when their bytes are unchanged, else fetched + decoded in parallel ahead
+		// of the (sequential) row loop. Only the small matrix-derived values are kept, never the matrices.
+		ManifestIntrinsics.Cache cache = opts.metricsCache() == null ? null
+				: opts.refreshMetricsCache() ? ManifestIntrinsics.Cache.empty()
+						: ManifestIntrinsics.Cache.load(opts.metricsCache());
+		Map<Path, ManifestIntrinsics.Intrinsic> prepared = new java.util.concurrent.ConcurrentHashMap<>();
+		int[] pinCounts = preparePins(files, selectedDims, cache, opts.threads(), prepared);
+		endPhase.accept("pin stubs (cache lookup, fetch, decode)");
 
 		long loopStart = System.nanoTime();
 		int fileIdx = 0;
@@ -322,64 +401,16 @@ public class GenerateCatalogManifest {
 
 			String field = isComplex ? "C" : (isZ2 ? "F2" : "R/Q/Z");
 
-			// Additions is a per-individual metric → READ, don't recompute. The
-			// manifest must never expand a (possibly large) scheme just to count
-			// additions; that is per-individual work owned by the validate/enrich
-			// step (same rule already enforced for `min_additions` below).
-			//
-			// `additions` here is the FLAT/STRUCTURAL count = additionCount(U,V,W),
-			// intrinsic to the matrices. Its canonical home is the filename `_a{N}`
-			// token, which is part of the scheme's IDENTITY — lineage refs key on
-			// (shape, rank, adds) (#155) — so it is authoritative, always present,
-			// and stable. We therefore read the filename FIRST; an LSP/CSE
-			// improvement never touches it (that lowers the *scheduled* count →
-			// `min_additions`/`scheduled_additions`, below, not `_a`). Source order:
-			// filename `_a{N}` → legacy JSON `additions` → expand-and-count last.
-			// Content-driven (was: filename `_a{N}` first). StampAdditions backfilled it
-			// from the token into JSON, so content is now authoritative.
-			Integer additions = (root.has("additions") && root.get("additions").isInt())
-					? root.get("additions").asInt() : null;
-
-			// Expand the explicit scheme ONLY when a downstream projection needs the
-			// matrices: the human-friendly render (small schemes, #188) or a
-			// still-missing additions count. A large scheme whose additions came
-			// from JSON/filename is never expanded here — the whole point of the
-			// individual→catalog contract (user 2026-06-06).
-			NonCubicBilinearAlgorithm realAlg = null;
-			if (additions == null || maxDim <= HUMAN_MAX_DIM) {
-				try {
-					if (isComplex) {
-						ComplexNonCubicBilinearAlgorithm alg = SchemeIO.readComplex(root);
-						if (additions == null) additions = Verifier.additionCount(alg);
-					} else if (SchemeIO.isReduced(root)) {
-						// _reduced files have CSE-encoded structure; use the reduced reader.
-						realAlg = SchemeIO.readReduced(root);
-						if (additions == null) additions = Verifier.additionCount(realAlg);
-					} else {
-						realAlg = SchemeIO.read(root);
-						if (additions == null) additions = Verifier.additionCount(realAlg);
-					}
-				} catch (Exception ignored) {
-					// best-effort; large/stub schemes may not expand — additions then
-					// stays as sourced from JSON/filename (or null).
-					realAlg = null;
-				}
-			}
-
-			// Content hash, for a stable reference to this exact scheme (the SPA's deep link
-			// `#open=<shape>@<hash7>`, the same grammar as a pinned lineage ref): the stamped
-			// `hash` when present, else computed from the matrices (an explicit file never
-			// stamped). Never parsed from the filename, which is a label.
-			String contentHash = SchemeIO.readHash(root);
-			if (contentHash == null && !isComplex) {
-				try {
-					NonCubicBilinearAlgorithm a = realAlg != null ? realAlg
-							: SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
-					if (a != null) contentHash = SchemeIO.contentHash(a);
-				} catch (Exception e) {
-					contentHash = null; // a stub without matrices and without a stamped hash: no hash link
-				}
-			}
+			// Matrix-derived values (ManifestIntrinsics): additions when none is stamped, the content hash when
+			// none is stamped, zt, human forms and the small-scheme bud / margin fallbacks. Additions is a
+			// per-individual metric — READ when stamped; the matrices are expanded only for a small scheme (the
+			// human-friendly render, #188) or a still-missing additions count, never for a large scheme whose
+			// additions came from JSON (the individual→catalog contract, user 2026-06-06). Pin stubs were decoded
+			// ahead, in parallel, or served from the metrics cache (prepared); everything else is computed here.
+			ManifestIntrinsics.Intrinsic intrinsic = prepared.get(f.toPath());
+			if (intrinsic == null) intrinsic = ManifestIntrinsics.compute(root, maxDim);
+			Integer additions = intrinsic.additions();
+			String contentHash = intrinsic.contentHash();
 
 			// CSE-minimised additive complexity (#189/#190): READ ONLY here — the
 			// minimal SLP is expensive to derive, so it is computed by a dedicated
@@ -554,10 +585,7 @@ public class GenerateCatalogManifest {
 			// matching the "read metadata from CONTENT, never a side pass" rule. It
 			// reuses the already-expanded realAlg, so it adds no read cost; stubs
 			// (realAlg == null) stay omitted exactly as before.
-			Boolean zt = SchemeIO.readZT(root);
-			if (zt == null && realAlg != null && fieldTags.contains("Z")) {
-				zt = SchemeIO.isTernary(realAlg);
-			}
+			Boolean zt = intrinsic.zt();
 			if (zt != null) {
 				entry.put("zt", zt);
 			}
@@ -595,12 +623,11 @@ public class GenerateCatalogManifest {
 			// Capped to small schemes (rank ≤ HUMAN_MAX_RANK, maxDim ≤ HUMAN_MAX_DIM)
 			// to keep catalog.json lean — these are the schemes where a textual form
 			// is actually readable; the SPA modal renders them verbatim.
-			if (realAlg != null && realAlg.r <= HUMAN_MAX_RANK && maxDim <= HUMAN_MAX_DIM) {
-				HumanScheme.Readable hr = HumanScheme.of(realAlg);
+			if (intrinsic.multiplications() != null) {
 				ArrayNode mults = mapper.createArrayNode();
-				hr.multiplications().forEach(mults::add);
+				intrinsic.multiplications().forEach(mults::add);
 				ArrayNode elems = mapper.createArrayNode();
-				hr.elements().forEach(elems::add);
+				intrinsic.elements().forEach(elems::add);
 				entry.set("multiplications", mults);
 				entry.set("elements", elems);
 			}
@@ -617,12 +644,9 @@ public class GenerateCatalogManifest {
 				boolean hasBuds = root.has("buds") || root.path("has_buds").asBoolean(false);
 				entry.put("has_buds", hasBuds);
 				if (root.has("buds")) entry.put("buds", root.get("buds").asText());
-			} else if (realAlg != null && maxDim <= HUMAN_MAX_DIM) {
-				var bs = eu.solven.matmul.catalog.SerendipitousBudProduct.summarise(realAlg);
-				if (bs.hasBuds()) {
-					entry.put("has_buds", true);
-					entry.put("buds", bs.summary());
-				}
+			} else if (intrinsic.computedBuds() != null) {
+				entry.put("has_buds", true);
+				entry.put("buds", intrinsic.computedBuds());
 			}
 			// Projection margin μ (paper §projmargin): forwarded from the stamped
 			// JSON (Phase-2 SchemeAnalysis.ProjectionMargin — computed in the SAME
@@ -672,9 +696,8 @@ public class GenerateCatalogManifest {
 			}
 			if (root.has("projection_margin")) {
 				entry.put("projection_margin", root.get("projection_margin").asInt());
-			} else if (realAlg != null && maxDim <= HUMAN_MAX_DIM) {
-				entry.put("projection_margin",
-						eu.solven.matmul.catalog.ProjectionSearch.projectionMargin(realAlg));
+			} else if (intrinsic.computedMargin() != null) {
+				entry.put("projection_margin", intrinsic.computedMargin());
 			}
 			// Corrupted flag (#68): a lineage stub whose recipe can't be replayed.
 			// Surfaced so the SPA can show it as "rank claimed, not reproducible" and
@@ -695,7 +718,7 @@ public class GenerateCatalogManifest {
 			// LineageBudInference / the buds-from-lineage contract.
 			if (entry.has("has_buds") && entry.get("has_buds").asBoolean(false)) {
 				entry.put("buds_certainty", "exact");
-			} else if (realAlg == null) {
+			} else if (!intrinsic.decoded()) {
 				try {
 					java.util.Optional<eu.solven.matmul.catalog.Lineage.Node> ln =
 							SchemeIO.readLineage(root);
@@ -800,6 +823,7 @@ public class GenerateCatalogManifest {
 
 			schemeNodes.add(entry);
 		}
+		endPhase.accept("row loop");
 
 		// Filter worse-than-naive entries: any scheme whose rank exceeds
 		// n·m·p brings no value as a standalone matmul algorithm — it's
@@ -886,9 +910,129 @@ public class GenerateCatalogManifest {
 			log.info("no dangling pinned bases — every lineage ref resolves on disk");
 		}
 
+		endPhase.accept("global passes (naive filter, shave, Pareto, base usage)");
 		writeShards(OUTPUT.toPath(), index, schemeNodes, mapper);
 		log.info(String.format("wrote %s + %s/ (%d schemes)%n", OUTPUT,
 				eu.solven.matmul.catalog.CatalogManifest.SHARD_DIR, schemeNodes.size()));
+		if (cache != null) cache.save(opts.metricsCache(), partial);
+		endPhase.accept("write");
+		StringBuilder timing = new StringBuilder();
+		phaseMs.forEach((k, v) -> timing.append(String.format("%n  %-70s %7.1fs", k, v / 1000.0)));
+		log.info(String.format("[timing] total %.1fs; %d pin stubs needing matrices: %d from the metrics cache, %d decoded%s",
+				(System.nanoTime() - runStart) / 1e9, pinCounts[0], pinCounts[1], pinCounts[2], timing));
+		return new Stats(files.length, pinCounts[0], pinCounts[1], pinCounts[2], schemeNodes.size());
+	}
+
+	/** One pin stub to decode ahead of the row loop. */
+	private record PinTask(File file, JsonNode root, int maxDim, String key, long weight,
+			eu.solven.matmul.io.UpstreamPin pin) {
+	}
+
+	/**
+	 * Fill {@code out} with the {@link ManifestIntrinsics.Intrinsic} of every pin stub (of a selected max_dim) whose
+	 * row needs matrices: from {@code cache} when it holds the file's sha256, else by fetching (I/O pool) and
+	 * decoding ({@code threads} CPU threads) it. Memory stays bounded by {@code threads} decoded schemes: only the
+	 * small derived values are kept. Returns {pins needing matrices, served from cache, decoded}.
+	 */
+	static int[] preparePins(File[] files, java.util.function.IntPredicate selectedDims,
+			ManifestIntrinsics.Cache cache, int threads, Map<Path, ManifestIntrinsics.Intrinsic> out) throws IOException {
+		List<PinTask> tasks = new ArrayList<>();
+		int pins = 0;
+		int fromCache = 0;
+		for (File f : files) {
+			if (FieldAwareLookup.isKnownBroken(f.getName())) continue;
+			JsonNode root;
+			try {
+				root = SchemeIO.parseJson(f);
+			} catch (IOException e) {
+				continue;
+			}
+			JsonNode nNode = root.get("n");
+			if (nNode == null || !nNode.isArray() || nNode.size() != 3) continue;
+			int n = nNode.get(0).asInt(), m = nNode.get(1).asInt(), p = nNode.get(2).asInt();
+			int maxDim = Math.max(n, Math.max(m, p));
+			if (!selectedDims.test(maxDim) || !SchemeIO.isStub(root) || SchemeIO.isComplex(root)) continue;
+			java.util.Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPinStubs.pinOf(root);
+			if (pin.isEmpty() || !ManifestIntrinsics.needsDecode(root, maxDim)) continue;
+			pins++;
+			String key = cache == null ? null : ManifestIntrinsics.sha256(Files.readAllBytes(f.toPath()));
+			ManifestIntrinsics.Intrinsic hit = key == null ? null : cache.get(key);
+			if (hit != null) {
+				out.put(f.toPath(), hit);
+				fromCache++;
+				continue;
+			}
+			long rank = Math.max(1, root.path("m").asInt(1));
+			tasks.add(new PinTask(f, root, maxDim, key, rank * ((long) n * m + (long) m * p + (long) n * p), pin.get()));
+		}
+		log.info("pin stubs needing matrices: {} ({} from the metrics cache, {} to decode on {} threads)", pins,
+				fromCache, tasks.size(), threads);
+		if (tasks.isEmpty()) return new int[] { pins, fromCache, 0 };
+
+		long totalWeight = tasks.stream().mapToLong(PinTask::weight).sum();
+		java.util.concurrent.atomic.AtomicLong doneWeight = new java.util.concurrent.atomic.AtomicLong();
+		java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
+		java.util.concurrent.atomic.AtomicLong lastLog = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+		long start = System.nanoTime();
+		// Prefetch only what a decode would download: not with a converted archive, nor outside "fetch" mode, nor
+		// when the local cache already holds the bytes (re-reading + re-hashing them would be wasted I/O).
+		boolean prefetch = "fetch".equals(eu.solven.matmul.io.UpstreamPinStubs.mode())
+				&& System.getProperty(eu.solven.matmul.io.UpstreamPin.CONVERTED_PROPERTY, "").isBlank();
+		java.util.concurrent.ExecutorService io = java.util.concurrent.Executors.newFixedThreadPool(
+				Math.min(8, 2 * threads), daemon("manifest-pin-fetch"));
+		java.util.concurrent.ExecutorService cpu =
+				java.util.concurrent.Executors.newFixedThreadPool(threads, daemon("manifest-pin-decode"));
+		try {
+			List<java.util.concurrent.CompletableFuture<Void>> futures = new ArrayList<>(tasks.size());
+			for (PinTask t : tasks) {
+				boolean fetch = prefetch
+						&& !Files.isRegularFile(eu.solven.matmul.io.UpstreamPin.cacheDir().resolve(t.pin().sha256()));
+				java.util.concurrent.CompletableFuture<Void> fetched = fetch
+						? java.util.concurrent.CompletableFuture.runAsync(() -> {
+							try {
+								t.pin().fetch();
+							} catch (IOException | RuntimeException e) {
+								// the decode retries, and logs the failure
+							}
+						}, io)
+						: java.util.concurrent.CompletableFuture.completedFuture(null);
+				futures.add(fetched.thenRunAsync(() -> {
+					ManifestIntrinsics.Intrinsic i = ManifestIntrinsics.compute(t.root(), t.maxDim());
+					out.put(t.file().toPath(), i);
+					if (cache != null) cache.put(t.key(), i);
+					long w = doneWeight.addAndGet(t.weight());
+					int k = done.incrementAndGet();
+					long now = System.nanoTime();
+					long last = lastLog.get();
+					if ((now - last > 30_000_000_000L || k == tasks.size()) && lastLog.compareAndSet(last, now)) {
+						// Work-weighted ETA: pins differ by 4 orders of magnitude in size (rank × (nm+mp+np)).
+						double el = (now - start) / 1e9;
+						log.info(String.format("[progress] pins %d/%d decoded (%.0f%% of the work), %.0fs elapsed,"
+								+ " ~%.0fs remaining, %d MB downloaded", k, tasks.size(), 100.0 * w / totalWeight, el,
+								el * (totalWeight - w) / Math.max(1, w), eu.solven.matmul.io.UpstreamPin.downloadedBytes() >> 20));
+					}
+				}, cpu));
+			}
+			java.util.concurrent.CompletableFuture.allOf(futures.toArray(java.util.concurrent.CompletableFuture[]::new))
+					.join();
+		} catch (java.util.concurrent.CompletionException e) {
+			if (e.getCause() instanceof RuntimeException re) throw re;
+			if (e.getCause() instanceof Error err) throw err;
+			throw e;
+		} finally {
+			io.shutdownNow();
+			cpu.shutdownNow();
+		}
+		return new int[] { pins, fromCache, tasks.size() };
+	}
+
+	private static java.util.concurrent.ThreadFactory daemon(String name) {
+		java.util.concurrent.atomic.AtomicInteger k = new java.util.concurrent.atomic.AtomicInteger();
+		return r -> {
+			Thread t = new Thread(r, name + "-" + k.incrementAndGet());
+			t.setDaemon(true);
+			return t;
+		};
 	}
 
 	/**
