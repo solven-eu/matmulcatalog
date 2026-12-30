@@ -183,6 +183,11 @@ public final class PerminovKnownAttribution {
 			// Bartosz Paprzycki (no licence), mirrored by Perminov from 2026-12-29 (dcb01b29). Pulled
 			// from the origin, pinned only: UpstreamSchemeRepos.COMPXED (index); REFERENCES [109], #120.
 			return Optional.of(new Attribution("Paprzycki 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "waydelyle":
+			// Wayde Lyle's two repositories (MIT), mirrored by Perminov from 2026-12-29 (9ba3be61, the four
+			// ternary witnesses; b7f1a231, eleven of the 51 certificates). Pulled from the origins, pinned:
+			// UpstreamSchemeRepos.LYLE_RECORDS / LYLE_TERNARY; REFERENCES [110].
+			return Optional.of(new Attribution("Lyle 2026", Disposition.SKIP_FRESH_IMPORT));
 		default:
 			// An unseen known/<sub>: still NOT Perminov's. Fall back to the aggregator
 			// label so it is at least not miscredited to Perminov.
@@ -204,7 +209,7 @@ public final class PerminovKnownAttribution {
 			"a_60_addition", "jakobmoosbauer_flips", "jakobmoosbauer_symmetric_flips", "fmm_add_reduction",
 			"classic", "tensor", "matmulcatalog", "MerlijnW70_fmm_schemes", "lita", "cloudroom-math", "mizopl",
 			"gsidebottom", "arhancanli", "stapleton", "avivorly", "aviv-stack", "fmm-oblique-records", "minimumnz",
-			"mizar-107", "viftode4", "weihaoyang", "compxed");
+			"mizar-107", "viftode4", "weihaoyang", "compxed", "waydelyle");
 
 	public static boolean isMappedSubtree(String sub) {
 		return MAPPED_SUBTREES.contains(sub);

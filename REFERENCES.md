@@ -253,6 +253,7 @@ add the **Local PDF** line linking the file path.
 | [107](#107-zelaya-2026-fmm-records) | zelaya-2026-fmm-records | 2026 | algorithm (**38 schemes**, 20 Z + 18 Q, ⟨4,12,28⟩=890 … ⟨8,14,32⟩=2175) | Rio Zelaya, *Explicit Fast Matrix Multiplication Rank Records (2026)*, [github.com/riorio3/fmm-records-2026](https://github.com/riorio3/fmm-records-2026) (CC-BY-4.0) |
 | [108](#108-metaflip-2026) | metaflip-2026 | 2026 | algorithm (**13 exact schemes** over ℚ: 2 ZT, 3 Z, 8 Q, ℤT⟨5,7,23⟩=568 … ℚ⟨11,28,29⟩=5160; **38 GF(2) certificates**, F₂⟨5,7,23⟩=568 … F₂⟨23,31,32⟩=11988; all pinned) | MetaFlip, *Matrix multiplication certificates over GF(2) and the rationals*, [github.com/tungsten-lang/metaflip-gf2](https://github.com/tungsten-lang/metaflip-gf2) (no licence file: pinned only) |
 | [109](#109-paprzycki-2026) | paprzycki-2026 | 2026 | algorithm (**ℚ⟨4,4,6⟩=72**, exact over ℤ[1/2]; ℚ⟨4,4,16⟩=187, ℚ⟨4,4,26⟩=302 by concatenation; all pinned) | Bartosz Paprzycki, *A 72-product algorithm for 4 × 4 by 4 × 6 matrix multiplication*, [github.com/compxed/fmm-4x4x6](https://github.com/compxed/fmm-4x4x6) (no licence: pinned only) |
+| [110](#110-lyle-2026) | lyle-2026 | 2026 | algorithm (51 + 4 records, e.g. **ℤ⟨14,28,32⟩=6896**, **ℤT⟨5,7,14⟩=346**, **ℤT⟨7,7,14⟩=462**, ℚ⟨9,13,13⟩=972 over ℤ[1/2]; all pinned) | Wayde Lyle, *Forty-Nine Exact Matrix Multiplication Tensor World Records, Two Pure-Ternary Records, and Cyclic Trace-Invariant and Mod-4 Obstruction Theorems*, v1.0.1, [doi:10.5281/zenodo.25771784](https://doi.org/10.5281/zenodo.25771784), [github.com/waydelyle/fmm-49-tensor-records-and-obstructions](https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions); *Exact Ternary Fast Matrix Multiplication World Records*, [github.com/waydelyle/fmm-ternary-records](https://github.com/waydelyle/fmm-ternary-records) (both MIT) |
 
 ---
 
@@ -2064,6 +2065,87 @@ mirrored on `solven-eu`'s fork `solven-eu/fmm-4x4x6`.
 publication date). Perminov mirrors part of it under `schemes/known/compxed/` since 2026-12-29 (dcb01b29;
 `PerminovKnownAttribution` → SKIP_FRESH_IMPORT). The rest is drained by the budgeted 3-hourly sync, which
 reads the index at the head commit and pins what it gates.
+
+## [110] <a name="110-lyle-2026"></a>lyle-2026
+
+```bibtex
+@misc{lyle2026records,
+  author       = {Wayde Lyle},
+  title        = {Forty-Nine Exact Matrix Multiplication Tensor World Records, Two Pure-Ternary Records,
+                  and Cyclic Trace-Invariant and Mod-4 Obstruction Theorems},
+  version      = {v1.0.1},
+  year         = {2026},
+  doi          = {10.5281/zenodo.25771784},
+  howpublished = {\url{https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions}},
+  note         = {MIT licence. Release v1.0.1 = commit 13dc82f, 2026-12-29}
+}
+@misc{lyle2026ternary,
+  author       = {Wayde Lyle},
+  title        = {Exact Ternary Fast Matrix Multiplication World Records},
+  year         = {2026},
+  howpublished = {\url{https://github.com/waydelyle/fmm-ternary-records}},
+  note         = {MIT licence. Commit 6c40c11, 2026-12-29}
+}
+```
+
+Two repositories by the same author, 55 explicit non-commutative bilinear schemes in all, every one gated here
+by the exact identity on the pinned bytes and held as a pinned stub (no coefficient is copied, policy since
+2026-12-22; both repositories are MIT):
+
+- **`fmm-49-tensor-records-and-obstructions`** (commit 13dc82f, 2026-12-29 22:38 UTC = release v1.0.1, Zenodo
+  doi:10.5281/zenodo.25771784): 49 "global" records under `certificates/global_49/` (9 with every side ≤ 16,
+  40 with a side in 17..32) and 2 ternary ones under `certificates/ternary_2/`. Ring tags in the file names:
+  `ZT` (⟨5,7,14⟩:346 and ⟨7,9,13⟩:559 among the 49, plus the two `ternary_2`), `Z` (7, integer, not all ternary),
+  `Z12` (25, ℤ[1/2]: denominators powers of 2, so valid over ℚ, ℝ, ℂ and F₃, not over ℤ or F₂) and `Q` (15;
+  14 of them have denominators divisible by 3 and hold over ℚ, ℝ, ℂ only; ℚ⟨5,21,24⟩=1609 has denominators
+  2, 5, 8, 10, 64 and also holds over F₃). The repository also carries a mod-4 Hensel-lift obstruction
+  certificate for AlphaTensor's F₂⟨4,4,4⟩=47 and a cyclic trace-invariant orbit obstruction (denominators
+  that no element of the GL³ × torus orbit can clear); those are lower-bound-style statements about
+  liftability, not rank floors, and are not wired into `docs/lower-bounds.json`.
+- **`fmm-ternary-records`** (commit 6c40c11, 2026-12-29 15:06 UTC): four ternary witnesses found by a ternary
+  meta-flip-graph walk seeded by slice projections, ℤT⟨7,7,14⟩=462, ℤT⟨7,7,13⟩=437, ℤT⟨3,7,15⟩=234 and
+  ℤT⟨6,6,13⟩=319 (the README states zero overlap with the first repository).
+
+**Layout** (`io.DenseRowSchemeJson`, wired into `UpstreamPin.decode`): one dense row per product, `format` /
+`dimension` = [n, m, p], `rank`, factors `U V W` (or `u v w`), coefficients integers or `"a/b"` strings.
+`U` indexes A row-major (`i·m + j`), `V` indexes B row-major (`j·p + k`). `W` depends on the declared
+`convention`: **trace** (48 certificates, and the four witnesses, which declare nothing) indexes Cᵀ
+(`k·n + i`, Perminov's flatten); **direct** (⟨5,7,14⟩:346, ⟨14,28,32⟩:6896, ⟨21,21,32⟩:7416) indexes C
+row-major (`i·p + k`). Checked on all 55 files; a file contradicting its declared convention is refused, never
+re-oriented (`TestDenseRowSchemeJson`).
+
+**Record status** (audited 2026-12-30 per field and every orientation against FMM-Lille, Perminov's
+`status.json` and 17–32 band with his `known/waydelyle` mirror excluded, every wired repository and this
+catalog; dated against each repository's publication time):
+
+- 54 of 55 are strictly below every prior published rank over at least one field they hold in, so
+  `discovery: true`, credited to Lyle 2026. Over all the fields they hold in for 52 of them; ℤT⟨6,6,13⟩=319
+  and ℤT⟨6,15,15⟩=867 only over ℤ and F₂ (rational schemes, ℚ⟨6,6,13⟩=315 and ℚ⟨6,15,15⟩=855/859, stay
+  below over ℚ, ℝ, ℂ, F₃).
+- ℤT⟨3,14,15⟩=462 ties Perminov's ℤ⟨3,14,15⟩=462 (`schemes/results/Z/`, commit 28f5876c, 2026-12-29 18:28 UTC,
+  four hours before the release): `discovery: false`, `attribution_for_rank` → Perminov 2026. It is the
+  first ternary scheme at 462 (ZT sub-class record; ZT is not a field).
+- Two ternary records were superseded within hours: Perminov's ℤT⟨7,7,13⟩=436 and ℤ⟨3,7,15⟩=231 (same commit
+  28f5876c, 18:28 UTC, three hours after `fmm-ternary-records`). The stubs stay records at their publication
+  date; the 436 / 231 reach this catalog through the Perminov channel.
+
+All are upper bounds; the READMEs assert records against a closure benchmark, not optimality.
+
+Channel: `UpstreamSchemeRepos.LYLE_RECORDS` and `LYLE_TERNARY` → `ImportUpstreamSchemeRepos --pin-large`
+(path patterns over `certificates/*/` and `witnesses/`; a `Z12` tag reads as class Q). Mirrors:
+`solven-eu/fmm-49-tensor-records-and-obstructions` and `solven-eu/fmm-ternary-records` (tags `pin-13dc82f37386`,
+`pin-6c40c11b583e`). Perminov mirrors 15 of the 55 under `schemes/known/waydelyle/` (9ba3be61, 2026-12-29;
+b7f1a231, 2026-12-30): `PerminovKnownAttribution` → SKIP_FRESH_IMPORT. Both repositories publish a
+`SHA256SUMS` (checked against the pinned bytes at import).
+
+**Propagation** (targeted closure from the 55 pins, 2026-12-30: `SchemeSweep --mode=materialize
+--strategies=concat,kron` over Q, F₃, F₂ and ℤ on the formats a concatenation or Kronecker product with a
+Lyle scheme was predicted to improve): 91 derived stubs on 80 formats, each the new best of its field at
+write time, every leaf pinned (`shape@hash` or the `Upstream(…)` atom). Ten of them are below every
+published rank we know at this date (FMM-Lille, Perminov, every wired repository, `compxed/fmm-4x4x6` at
+its head 0848a8d): ⟨3,7,21⟩=328 (F₃/ℚ), ⟨3,15,27⟩=894 (F₃/ℚ), ⟨3,15,29⟩=962 (integer: every field), ⟨5,21,26⟩=1774 (F₃/ℚ),
+⟨7,7,22⟩=736 (F₃/ℚ), ⟨7,7,28⟩=924 (integer: every field), ⟨8,10,31⟩=1556 (ℚ), ⟨21,23,32⟩=8392 (ℚ, F₂), ⟨21,25,32⟩=9108 (integer: every field),
+⟨21,30,32⟩=10831 (F₃/ℚ). Upper bounds, optimal only within the closure's rule set.
 
 ## [30] solven-strassen
 

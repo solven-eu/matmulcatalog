@@ -202,6 +202,10 @@ public final class UpstreamSchemeRepos {
 	public static final UpstreamSchemeRepo METAFLIP = byKey("metaflip");
 	/** Bartosz Paprzycki's Q⟨4,4,6⟩=72 and two concatenations, read through the index; no licence, so pinned only — REFERENCES [109], #120. */
 	public static final UpstreamSchemeRepo COMPXED = byKey("compxed");
+	/** Wayde Lyle's 51 certificates (dense rows, trace or direct convention), pinned — REFERENCES [110]. */
+	public static final UpstreamSchemeRepo LYLE_RECORDS = byKey("lyle-records");
+	/** Wayde Lyle's four ternary witnesses (dense rows, trace convention), pinned — REFERENCES [110]. */
+	public static final UpstreamSchemeRepo LYLE_TERNARY = byKey("lyle-ternary");
 
 	public static UpstreamSchemeRepo byKey(String key) {
 		return ALL.stream().filter(r -> r.key().equals(key)).findFirst()

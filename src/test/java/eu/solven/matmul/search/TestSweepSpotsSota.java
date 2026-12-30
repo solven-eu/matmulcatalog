@@ -536,6 +536,47 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Lyle 2026 (REFERENCES [110]): Wayde Lyle's records, pinned stubs on {@code Upstream(…)} atoms decoded
+	 * by {@code io.DenseRowSchemeJson} (its two conventions are unit-tested by {@code TestDenseRowSchemeJson};
+	 * {@code TestPinReplayColdCache} replays pins from the network). The rows cover each layout the stubs stand on:
+	 * <ul>
+	 * <li>ℤ⟨14,28,32⟩=6896 and ℤT⟨5,7,14⟩=346 are in the {@code direct} convention (W row-major): had the
+	 * reader applied the trace orientation, the gate would have refused them and the catalog would hold
+	 * 6928 / 349 (ℚ) and nothing over ℤ / F₂;</li>
+	 * <li>ℚ⟨9,13,13⟩=972 is ℤ[1/2] in the trace convention: valid over F₃ too, never over ℤ / F₂;</li>
+	 * <li>ℤT⟨7,7,14⟩=462 is from the second repository ({@code fmm-ternary-records}: {@code dimension},
+	 * lower-case factors, no convention key).</li>
+	 * </ul>
+	 * Losing a pin, or the lookup no longer serving pinned stubs, brings each back to the prior bound.
+	 * Assert ≤ (a later improvement must never break this).
+	 */
+	@Test
+	public void retains_lyle_2026_records() {
+		FieldAwareLookup z = new FieldAwareLookup("Z");
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		FieldAwareLookup f3 = new FieldAwareLookup("F3");
+		// { n, m, p, rank, valid over Z and F2 (1) or only over Q and F3 (0) }
+		int[][] rows = { { 14, 28, 32, 6896, 1 }, { 32, 14, 28, 6896, 1 }, { 5, 7, 14, 346, 1 }, { 9, 13, 13, 972, 0 },
+				{ 13, 9, 13, 972, 0 }, { 7, 7, 14, 462, 1 } };
+		for (int[] r : rows) {
+			assertThat(lookup.findRank(r[0], r[1], r[2]))
+					.as("Q⟨%d,%d,%d⟩ must retain the Lyle-2026 bound %d", r[0], r[1], r[2], r[3])
+					.isLessThanOrEqualTo(r[3]);
+			assertThat(f3.findRank(r[0], r[1], r[2]))
+					.as("F3⟨%d,%d,%d⟩ must retain the Lyle-2026 bound %d", r[0], r[1], r[2], r[3])
+					.isLessThanOrEqualTo(r[3]);
+			if (r[4] == 1) {
+				assertThat(z.findRank(r[0], r[1], r[2]))
+						.as("Z⟨%d,%d,%d⟩ must retain the Lyle-2026 bound %d (integer scheme)", r[0], r[1], r[2], r[3])
+						.isLessThanOrEqualTo(r[3]);
+				assertThat(f2.findRank(r[0], r[1], r[2]))
+						.as("F2⟨%d,%d,%d⟩ must retain the Lyle-2026 bound %d (integer scheme)", r[0], r[1], r[2], r[3])
+						.isLessThanOrEqualTo(r[3]);
+			}
+		}
+	}
+
+	/**
 	 * 2026-10-13 worst-case investigation: a flip-walked ⟨4,5,7⟩:104 representative
 	 * (bud-bases/, {@code flipwalk_serendip}) carries two ⟨2,1,2⟩ grids and prices
 	 * five serendipitous products below the catalog (and below FMM's index). The

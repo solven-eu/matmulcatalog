@@ -126,6 +126,11 @@ Row 0 of `u` is `a21 − a22` (positions 2 and 3, row-major). Row 3 of `w` is `+
 (`c11`) and `−1` at 2 (`c12`: column-major, k·n + i = 1·2 + 0). Good up to roughly
 dimension 16; above that prefer a sparse layout.
 
+A variant spells the shape `format` (or `dimension`) and the rank `rank`, the factors `U V W` (or
+`u v w`), and may declare `"convention": "trace"` (C column-major, as above) or `"direct"` (C
+row-major, `i·p + k`); a declared convention is obeyed, and a file it does not fit is refused
+(`io.DenseRowSchemeJson`, Wayde Lyle's repositories, REFERENCES [110]).
+
 #### Layout 2: sparse rank rows
 
 `u`/`v`/`w` (or `u_sparse`/`v_sparse`/`w_sparse`) are lists of `rank` rows, each the list
