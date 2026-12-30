@@ -31,7 +31,8 @@ the published tables.
 
 1. **Publish** your schemes in a public GitHub repository. Use one of the file layouts
    below, one scheme per file, with the format and rank in the file name.
-2. **Add a licence file** (§ Licence). CC BY 4.0, Apache-2.0 and MIT all work.
+2. **Add a licence file** (§ Licence). We strongly prefer an explicit licence, typically
+   **CC BY 4.0**; Apache-2.0 and MIT also work.
 3. **Add an index file** at a stable path, for example `matmulcatalog-index.json` at the
    root (§ The index file). It is optional today, but it is what lets us check your
    hashes, show your licence and credit your construction precisely.
@@ -298,13 +299,43 @@ registry entry names it):
 
 ### Licence
 
-We hold every scheme as a **reference** (repository, commit, path, SHA-256), and the
-matrices are fetched from your repository when someone needs them. A licence still matters:
-without one, nobody may legally redistribute your files, so we cannot serve them from our
-fork if your repository ever disappears.
+**We strongly prefer that your repository carries an explicit licence**, and we recommend
+**CC BY 4.0**.
 
-CC BY 4.0, Apache-2.0 and MIT all keep your name on every copy. We credit you in each
-scheme's `source`, in [REFERENCES.md](REFERENCES.md) and on the catalog page.
+We hold every scheme as a **reference** (repository, commit, path, SHA-256), and the
+matrices are fetched from your repository when someone needs them. So we can wire a
+repository without a licence, but only with a reduced service, because without one nobody
+may legally redistribute your files (default copyright):
+- **Backup:** if your repository ever disappears or is rewritten, the catalog falls back to
+  our fork of it, and serving your files from there without a licence is legally unsettled.
+- **Archive:** the quarterly offline snapshot (a release bundle that rebuilds every scheme
+  without network) leaves unlicensed files out, so your schemes are listed there by hash only.
+- **Copies:** we cannot keep an explicit copy, and other catalogs have no clear right to
+  mirror your files either.
+
+**Why CC BY 4.0, typically:**
+- **It is made for data.** Scheme coefficients are data, not software; CC BY 4.0 is the
+  usual licence for research datasets. MIT and Apache-2.0 are software licences: they work,
+  but their terms speak of "the Software".
+- **It requires attribution.** Every copy, mirror or derived scheme must credit you. That is
+  the credit a new rank deserves, and what we do anyway (`source`, REFERENCES.md, the catalog
+  page). CC0 or a public-domain dedication also works, but drops that requirement.
+- **It allows everything the catalog does with a scheme:** verify it, re-encode it, build
+  larger schemes from it (Kronecker products, recombinations, projections), redistribute it
+  in the archive, keep it on our fork.
+- **It is the licence of this catalog's own data** and of other contributors' collections
+  (Aviv Orly's, for one), so combining your schemes with theirs raises no compatibility question.
+
+Avoid **NonCommercial** or **NoDerivatives** variants (CC BY-NC, CC BY-ND): building larger
+schemes from yours is a derivative, and NC makes redistribution of the whole catalog unclear.
+
+Make the licence **cover the scheme files**: put it in a `LICENSE` file at the root (not only
+in the README), and repeat it as the `licence` of your index file. If they disagree, or the
+licence file names only some paths, we treat the files as unlicensed until they agree
+([references/EXTERNAL_SCHEME_REPOSITORIES.md](references/EXTERNAL_SCHEME_REPOSITORIES.md) §5).
+
+Whatever the licence, we credit you in each scheme's `source`, in
+[REFERENCES.md](REFERENCES.md) and on the catalog page.
 
 This repository itself is MIT for code and CC BY 4.0 for data ([NOTICE](NOTICE)).
 
