@@ -63,9 +63,10 @@ public class TestContentHashExact {
 	}
 
 	/**
-	 * Stubs get their hash from a replay, which still composes in {@code double} (stage 2 makes it
-	 * exact) and goes through {@link Rational#ofDouble}. Invariant: rebuilding a replayed scheme from
-	 * its {@code double} views gives the same exact values, hence the same hash. (A stub's STAMPED
+	 * Stubs get their hash from a replay, which composes in exact rationals (the last double producer,
+	 * {@code SubstitutionProjection}, went exact on 2026-12-30). Invariant: rebuilding a replayed scheme
+	 * whose coefficients are double-identifiable from its {@code double} views gives the same exact values,
+	 * hence the same hash. (A stub's STAMPED
 	 * hash is not the reference here: on 2026-12-22, 22 of 300 sampled stubs carried a stale stamped
 	 * hash under the old code and the new one alike — a catalog issue of its own.)
 	 */
@@ -88,9 +89,16 @@ public class TestContentHashExact {
 		eu.solven.matmul.search.LineageReplayer replayer = eu.solven.matmul.search.LineageReplayer
 				.withDefaultPool(new FieldAwareLookup("Q"));
 		List<String> moved = new ArrayList<>();
-		int checked = 0;
+		int checked = 0, beyondDouble = 0;
 		for (Path p : stubs.subList(0, Math.min(300, stubs.size()))) {
 			NonCubicBilinearAlgorithm a = replayer.replayFromFile(p.toFile());
+			// An exact replay of exact leaves may hold rationals no double identifies (MetaFlip's Q pins carry
+			// 40-digit denominators: 2x21x29-r895-derived-0e9c000, a Project of one, 2026-12-30). Nothing passed
+			// through a double there, and none can carry them: the invariant is about double-identifiable values.
+			if (!doubleIdentifiable(a)) {
+				beyondDouble++;
+				continue;
+			}
 			String now = SchemeIO.contentHash(a);
 			@SuppressWarnings("deprecation")
 			NonCubicBilinearAlgorithm again = new NonCubicBilinearAlgorithm(a.n, a.m, a.p, a.denseU(), a.denseV(), a.denseW());
@@ -98,7 +106,8 @@ public class TestContentHashExact {
 			checked++;
 			if (!now.equals(back)) moved.add(p.getFileName() + " " + now.substring(0, 7) + " -> " + back.substring(0, 7));
 		}
-		System.out.println("replayed " + checked + " stubs, moved " + moved.size());
+		System.out.println("replayed " + checked + " stubs, moved " + moved.size() + ", " + beyondDouble
+				+ " skipped (a coefficient no double identifies)");
 		moved.forEach(System.out::println);
 		assertThat(checked).isGreaterThan(100);
 		assertThat(moved).isEmpty();
@@ -118,5 +127,20 @@ public class TestContentHashExact {
 		assertThat(Rational.of(25, 1_075_648).hashToken()).isEqualTo(Double.toString(25.0 / 1_075_648));
 		Rational huge = Rational.parse("1/1992140206517810423693653943727836345510943827562963530651011033139611901925304899");
 		assertThat(huge.hashToken()).isEqualTo(huge.toString());
+	}
+
+	/** Every exact coefficient is what {@link Rational#ofDouble} reads back from its own double. */
+	static boolean doubleIdentifiable(NonCubicBilinearAlgorithm a) {
+		for (eu.solven.matmul.FactorMatrix f : List.of(a.u(), a.v(), a.w())) {
+			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s) || s.isIntegral()) continue;
+			boolean[] ok = { true };
+			for (int k = 0; k < s.cols() && ok[0]; k++) {
+				s.forEachExactInColumn(k, (row, q) -> {
+					if (ok[0] && !q.isInteger() && !Rational.ofDouble(q.doubleValue()).equals(q)) ok[0] = false;
+				});
+			}
+			if (!ok[0]) return false;
+		}
+		return true;
 	}
 }

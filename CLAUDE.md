@@ -421,6 +421,13 @@ Canonical examples (all from real silent regressions in this repo):
   registered in the root pool re-prices every stub standing on that shape — re-sweep them
   (the two ⟨2,4,4⟩ reps of issue #8: 360 stubs, 129 records, 2026-10-21).
 
+- `SubstitutionProjection` (lineage op `SubstProject`) solved its λ system in `double` and snapped
+  to 1/4096: 6 stubs at ⟨21..28⟩ replayed raw binary expansions — not even exactly valid, no field
+  provable — while their recorded hash matched, so every hash check passed (2026-12-30). The lemma is
+  exact now; any new lineage op must compose in `Rational`. Guards:
+  `TestSubstitutionProjection.drop_is_exact_on_rational_coefficients` +
+  `ScanStubHashDrift`'s `numerical` column (run with `-Dmatmul.replay.cache=`).
+
 **Two registries must never be able to contradict each other in silence.** When
 you add a source of truth (a bounds file, a curated list, a formula helper),
 also add the cross-check that compares it with the existing ones —

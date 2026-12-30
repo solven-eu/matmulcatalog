@@ -45,6 +45,8 @@ import tools.jackson.databind.JsonNode;
  * drifted pinned stub propagates). With {@code --legacy}, a drifted stub is also replayed the legacy way
  * (recombination leaves ignored) to tell whether that semantics still rebuilds the stamp.</p>
  *
+ * <p>The {@code numerical} column flags a replay holding a raw-double coefficient (no exact field provable).</p>
+ *
  * <p>One TSV row per stub, appended and flushed as it completes ({@code --out}); {@code --resume} skips the files
  * already in it, so a killed run continues. Lightest first (rank × max dim), 4 threads by default.</p>
  *
@@ -64,7 +66,7 @@ public final class ScanStubHashDrift {
 	}
 
 	public static final String HEADER = "file\tshape\tdim\tclass\tm\tr\thash7\treplay7\tmoving_leaves"
-			+ "\tunpinned_sp\trecombs\tpinned_stubs\tlegacy7\tms\terror";
+			+ "\tunpinned_sp\trecombs\tpinned_stubs\tlegacy7\tms\tnumerical\terror";
 
 	public static void main(String[] args) throws Exception {
 		List<String> a = List.of(args);
@@ -193,12 +195,13 @@ public final class ScanStubHashDrift {
 	/** One scanned stub. */
 	public record Row(Path file, String shape, int dim, Cls cls, int m, int r, String hash, String replay,
 			int movingLeaves, int unpinnedSp, int recombs, List<String> pinnedStubs, String legacy,
-			long ms, String error) {
+			long ms, boolean numerical, String error) {
 		String tsv() {
 			return String.join("\t", file.toString(), shape, Integer.toString(dim), cls.name(), Integer.toString(m),
 					Integer.toString(r), h7(hash), h7(replay),
 					Integer.toString(movingLeaves), Integer.toString(unpinnedSp), Integer.toString(recombs),
 					String.join(",", pinnedStubs), h7(legacy), Long.toString(ms),
+					numerical ? "NUMERICAL" : "",
 					error == null ? "" : error.replace('\t', ' ').replace('\n', ' '));
 		}
 
@@ -240,7 +243,7 @@ public final class ScanStubHashDrift {
 				alg = replayer.replayFromFile(f.toFile());
 			} catch (RuntimeException | StackOverflowError e) {
 				return new Row(f, shape, dim, Cls.FAILS, m, -1, hash, null, moving, sp, rc, pinnedStubs, null,
-						ms(t0), e.toString());
+						ms(t0), false, e.toString());
 			}
 			String rh = SchemeIO.contentHash(alg);
 			Cls cls;
@@ -264,11 +267,14 @@ public final class ScanStubHashDrift {
 					}
 				}
 			}
+			// A raw-double coefficient in the replay: no exact field can be proven on it (exact rationals are a
+			// standing requirement; the SubstProject double arithmetic was the 2026-12-30 producer).
+			boolean numerical = eu.solven.matmul.catalog.FieldRefutation.denominators(alg).numerical();
 			return new Row(f, shape, dim, cls, m, alg.r, hash, rh, moving, sp, rc, pinnedStubs, legacyHash,
-					ms(t0), null);
+					ms(t0), numerical, null);
 		} catch (Exception | StackOverflowError e) {
 			return new Row(f, shape, dim, Cls.FAILS, m, -1, hash, null, moving, sp, rc, pinnedStubs, null, ms(t0),
-					e.toString());
+					false, e.toString());
 		}
 	}
 

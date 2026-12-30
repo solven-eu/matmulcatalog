@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.Rational;
+import eu.solven.matmul.SparseFactorMatrix;
 import eu.solven.matmul.verifiers.Verifier;
 
 /**
@@ -70,5 +72,58 @@ public class TestSubstitutionProjection {
 		NonCubicBilinearAlgorithm pFirst = SubstitutionProjection.drop(SubstitutionProjection.drop(k, 2, 17), 1, 17);
 		assertThat(pFirst.r).as("p-then-m beats FMM's order").isLessThanOrEqualTo(1573);
 		assertThat(Verifier.isExactNonCubic(pFirst)).isTrue();
+	}
+
+	/**
+	 * Silent-bug guard (2026-12-30): the lemma ran in {@code double} (Gauss–Jordan, then a snap to multiples of
+	 * 1/4096), so a λ whose denominator is neither small nor a power of two came out as a rounded double. The
+	 * replay was still "exact" to {@code 1e-9}, the content hash still matched, but the coefficients were raw binary
+	 * expansions: {@code FieldRefutation} saw a numerical scheme and no field could be proven (3 {@code SubstProject}
+	 * stubs at ⟨25..28⟩ stayed {@code [Q,R,C]} without {@code fields_not}). Strassen with B re-coordinatised by a
+	 * rational {@code Y} (large primes in the entries) makes every λ carry such denominators.
+	 */
+	@Test
+	public void drop_is_exact_on_rational_coefficients() throws Exception {
+		NonCubicBilinearAlgorithm s = SchemeIO.readBilinear(STRASSEN);
+		Rational[][] y = { { Rational.of(1009, 1013), Rational.of(1, 1019) }, { Rational.of(7, 1021), Rational.of(1031, 1033) } };
+		NonCubicBilinearAlgorithm t = recoordinatiseB(s, y);
+		assertThat(Verifier.isExactNonCubic(t)).as("the re-coordinatised Strassen").isTrue();
+		for (int axis = 0; axis < 3; axis++) {
+			for (int idx = 0; idx < 2; idx++) {
+				NonCubicBilinearAlgorithm d = SubstitutionProjection.drop(t, axis, idx);
+				assertThat(FieldRefutation.denominators(d).numerical()).as("axis " + axis + " idx " + idx).isFalse();
+				assertThat(Verifier.isExactNonCubic(d)).as("axis " + axis + " idx " + idx).isTrue();
+				assertThat(d.r).isLessThanOrEqualTo(7 - SubstitutionProjection.guaranteedKills(t, axis));
+			}
+		}
+	}
+
+	/** {@code A·B = (A·Y⁻¹)·(Y·B)}: the same products on re-coordinatised A and B, exact (Y is 2×2). */
+	private static NonCubicBilinearAlgorithm recoordinatiseB(NonCubicBilinearAlgorithm s, Rational[][] y) {
+		int n = s.n, m = s.m, p = s.p, r = s.r;
+		Rational det = y[0][0].multiply(y[1][1]).subtract(y[0][1].multiply(y[1][0]));
+		Rational[][] yi = { { y[1][1].divide(det), y[0][1].negate().divide(det) },
+				{ y[1][0].negate().divide(det), y[0][0].divide(det) } };
+		Rational[][] u = new Rational[n * m][r], v = new Rational[m * p][r], w = new Rational[n * p][r];
+		SparseFactorMatrix su = (SparseFactorMatrix) s.u(), sv = (SparseFactorMatrix) s.v(), sw = (SparseFactorMatrix) s.w();
+		for (int l = 0; l < r; l++) {
+			// u'[row, j] = Σ_i u[row, i] · Y⁻¹[j][i] ;  v'[j, col] = Σ_i v[i, col] · Y[i][j]
+			for (int row = 0; row < n; row++) {
+				for (int j = 0; j < m; j++) {
+					Rational acc = Rational.ZERO;
+					for (int i = 0; i < m; i++) acc = acc.add(su.exact(row * m + i, l).multiply(yi[j][i]));
+					u[row * m + j][l] = acc;
+				}
+			}
+			for (int j = 0; j < m; j++) {
+				for (int col = 0; col < p; col++) {
+					Rational acc = Rational.ZERO;
+					for (int i = 0; i < m; i++) acc = acc.add(sv.exact(i * p + col, l).multiply(y[i][j]));
+					v[j * p + col][l] = acc;
+				}
+			}
+			for (int k = 0; k < n * p; k++) w[k][l] = sw.exact(k, l);
+		}
+		return NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, w);
 	}
 }

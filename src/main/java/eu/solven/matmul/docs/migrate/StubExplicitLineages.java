@@ -64,6 +64,16 @@ import tools.jackson.databind.node.ObjectNode;
  * ({@link #retireLineage}): a lineage that does not reproduce the file is a false provenance claim, and a
  * consumer replaying lineages instead of matrices would build another scheme.
  *
+ * <p>{@code --rebuild-unreproducible [--files=list] [--execute]}: the way back. For every file carrying
+ * {@code lineage_unreproducible} (default: all under {@code derived/}), look for a lineage that rebuilds its EXACT
+ * matrices (content hash), with {@link RestoreStubHashes}'s candidates: every earlier lineage of the file in the
+ * schemes repository's history, each with its legacy filename stems pinned to their own hash7, then same-rank
+ * leaf substitutions (single and joint) and one-level-down substitutions; a candidate whose provenance leads back
+ * to the file is refused ({@link FreezeLineageLeaves#loopBackTo}). A hit puts the lineage back in place of the
+ * marker ({@link #restoreLineage}); the matrices stay, so the usual pipeline takes over:
+ * {@code FreezeLineageLeaves} (pins what still moves, hash-checked against the matrices), then this class's
+ * classification, which converts the now-{@code SAME} file to a stub (same path, same hash).</p>
+ *
  * <p>{@code --verify-stubs=<list>}: no classification; replay each listed stub from disk and compare with its
  * stamped hash (OK / MISMATCH / FAILS), e.g. on the converted files in a fresh JVM.
  */
@@ -89,6 +99,10 @@ public final class StubExplicitLineages {
 			if (a.startsWith("--verify-stubs=")) verify = Path.of(a.substring(15));
 			if (a.startsWith("--retire-lineage=")) retire = Path.of(a.substring(17));
 			if (a.startsWith("--skip=")) skip = Path.of(a.substring(7));
+		}
+		if (List.of(args).contains("--rebuild-unreproducible")) {
+			rebuildUnreproducible(root, fileList != null ? readList(fileList) : unreproducible(root), report, execute);
+			return;
 		}
 		if (retire != null) {
 			retireLineages(root, retire, skip == null ? Set.of() : Set.copyOf(readList(skip)), execute);
@@ -417,4 +431,137 @@ public final class StubExplicitLineages {
 		return out;
 	}
 
+	/** Files under {@code derived/} carrying the {@code lineage_unreproducible} marker. */
+	static List<Path> unreproducible(Path root) throws Exception {
+		List<Path> out = new ArrayList<>();
+		try (var s = Files.walk(root.resolve("derived"))) {
+			for (Path p : s.filter(p -> p.toString().endsWith(".json")).sorted().collect(Collectors.toList())) {
+				if (Files.readString(p).contains("\"lineage_unreproducible\"")) out.add(p);
+			}
+		}
+		return out;
+	}
+
+	/** How {@link #rebuild} found (or did not find) a lineage that rebuilds a file's matrices. */
+	record Rebuilt(Path file, String how, int tried, JsonNode lineage, String detail) {}
+
+	static void rebuildUnreproducible(Path root, List<Path> files, Path report, boolean execute) throws Exception {
+		Path repo = root.getParent();
+		Replayers replayers = new Replayers(root);
+		LOG.info("rebuild-unreproducible: {} files ({})", files.size(), execute ? "EXECUTE" : "dry run");
+		Map<String, AtomicInteger> counts = new ConcurrentHashMap<>();
+		Map<Path, Rebuilt> rows = new ConcurrentHashMap<>();
+		AtomicInteger done = new AtomicInteger();
+		long t0 = System.nanoTime();
+		files.parallelStream().forEach(f -> {
+			Rebuilt r;
+			try {
+				r = rebuild(f, replayers, repo);
+			} catch (Exception | StackOverflowError e) {
+				r = new Rebuilt(f, "FAILS", 0, null, e.toString());
+			}
+			rows.put(f, r);
+			counts.computeIfAbsent(r.how(), k -> new AtomicInteger()).incrementAndGet();
+			LOG.info("  {} {} ({} candidates){}", r.how(), f.getFileName(), r.tried(),
+					r.detail() == null ? "" : " — " + r.detail());
+			int d = done.incrementAndGet();
+			if (d % 20 == 0) {
+				LOG.info("[progress] rebuild {}/{} {} | {} ms", d, files.size(), new TreeMap<>(counts),
+						(System.nanoTime() - t0) / 1_000_000);
+			}
+		});
+		if (execute) {
+			for (Rebuilt r : rows.values()) {
+				if (r.lineage() == null) continue;
+				ObjectNode json = (ObjectNode) SchemeIO.parseJson(r.file().toFile());
+				Files.writeString(r.file(), MatrixJsonFormatter.format(restoreLineage(json, r.lineage())));
+				FieldAwareLookup.onSchemeWritten(r.file().toFile());
+			}
+		}
+		List<String> out = new ArrayList<>();
+		out.add("how\tfile\ttried\tlineage_compact\tdetail");
+		rows.values().stream().sorted((x, y) -> x.file().compareTo(y.file())).forEach(r -> {
+			String compact = "";
+			if (r.lineage() != null) {
+				ObjectNode t = MAPPER.createObjectNode();
+				t.set("lineage", r.lineage());
+				compact = SchemeIO.readLineage(t).map(Lineage::prettyCompact).orElse("");
+			}
+			out.add(String.join("\t", r.how(), root.relativize(r.file()).toString(), "" + r.tried(), compact,
+					r.detail() == null ? "" : r.detail().replace('\t', ' ').replace('\n', ' ')));
+		});
+		Files.createDirectories(report.toAbsolutePath().getParent());
+		Files.write(report, out);
+		LOG.info("=== rebuild-unreproducible ({}): {} → {} ===", execute ? "written" : "dry run", new TreeMap<>(counts),
+				report);
+	}
+
+	/**
+	 * A lineage that rebuilds {@code f}'s exact matrices, cheapest candidates first (see the class doc); how =
+	 * {@code HISTORY}, {@code HISTORY_STEMS}, {@code SUBSTITUTION}, {@code DEEP_SUBSTITUTION} or {@code UNREBUILT}.
+	 */
+	static Rebuilt rebuild(Path f, Replayers replayers, Path repo) throws Exception {
+		ObjectNode json = (ObjectNode) SchemeIO.parseJson(f.toFile());
+		NonCubicBilinearAlgorithm own = SchemeIO.read(json);
+		String ownHash = SchemeIO.contentHash(own);
+		LineageReplayer replayer = replayers.forFields(SchemeIO.fieldTags(json));
+		ObjectNode probe = json.deepCopy();
+		probe.put("m", own.r);
+		List<JsonNode> history = new ArrayList<>();
+		for (JsonNode l : RestoreStubHashes.historicalLineages(f, repo)) {
+			if (history.stream().noneMatch(h -> h.equals(l))) history.add(l);
+		}
+		if (history.isEmpty()) return new Rebuilt(f, "NO_HISTORY", 0, null, null);
+		int[] tried = { 0 };
+		java.util.function.Predicate<JsonNode> hits = l -> {
+			tried[0]++;
+			return RestoreStubHashes.rebuilds(probe, l, ownHash, replayer)
+					&& FreezeLineageLeaves.loopBackTo(f, l, replayer).isEmpty();
+		};
+		for (JsonNode l : history) if (hits.test(l)) return new Rebuilt(f, "HISTORY", tried[0], l, null);
+		List<JsonNode> stems = new ArrayList<>();
+		for (JsonNode l : history) {
+			JsonNode p = RestoreStubHashes.pinStems(l, replayer);
+			if (p != null && stems.stream().noneMatch(s -> s.equals(p))) stems.add(p);
+		}
+		for (JsonNode l : stems) if (hits.test(l)) return new Rebuilt(f, "HISTORY_STEMS", tried[0], l, null);
+		// Substitutions on the newest lineage, as recorded and with its stems pinned.
+		List<JsonNode> bases = new ArrayList<>();
+		bases.add(history.get(0));
+		JsonNode newestStems = RestoreStubHashes.pinStems(history.get(0), replayer);
+		if (newestStems != null) bases.add(newestStems);
+		for (JsonNode b : bases) {
+			for (JsonNode l : RestoreStubHashes.substitutions(b, replayer, f)) {
+				if (hits.test(l)) return new Rebuilt(f, "SUBSTITUTION", tried[0], l, null);
+			}
+		}
+		for (JsonNode b : bases) {
+			for (JsonNode l : RestoreStubHashes.deepSubstitutions(b, replayer, f)) {
+				if (hits.test(l)) return new Rebuilt(f, "DEEP_SUBSTITUTION", tried[0], l, null);
+			}
+		}
+		return new Rebuilt(f, "UNREBUILT", tried[0], null, history.size() + " historical lineage(s)");
+	}
+
+	/**
+	 * The inverse of {@link #retireLineage}: {@code json} with the {@code lineage_unreproducible} marker replaced (at
+	 * its position) by {@code lineage}, {@code lineage_str} and {@code lineage_compact}; every other key unchanged.
+	 */
+	static ObjectNode restoreLineage(ObjectNode json, JsonNode lineage) {
+		ObjectNode t = MAPPER.createObjectNode();
+		t.set("lineage", lineage);
+		Lineage.Node ln = SchemeIO.readLineage(t).orElseThrow();
+		ObjectNode out = MAPPER.createObjectNode();
+		for (var e : json.properties()) {
+			String k = e.getKey();
+			if ("lineage_unreproducible".equals(k)) {
+				out.put("lineage_str", Lineage.prettyString(ln));
+				out.put("lineage_compact", Lineage.prettyCompact(ln));
+				out.set("lineage", lineage);
+				continue;
+			}
+			out.set(k, e.getValue());
+		}
+		return out;
+	}
 }

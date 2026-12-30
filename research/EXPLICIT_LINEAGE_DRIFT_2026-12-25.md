@@ -497,3 +497,18 @@ Causes: 66× Recombination sub-blocks + moved leaf, 60× Recombination sub-block
 | `known/section2/2x2x2-r7-winograd_1971-511df05.json` | java.lang.IllegalStateException: LineageReplayer: cannot resolve leaf ref 'winograd-1971-7mult' |
 | `known/section2/solven_winograd_cousin_axflip1-2x2x2_m7_a24.json` | java.lang.IllegalStateException: LineageReplayer: cannot resolve leaf ref 'winograd-1971-7mult' |
 | `known/section2/winograd_1971-2x2x2_m7_a24.json` | java.lang.IllegalStateException: LineageReplayer: cannot resolve leaf ref 'winograd-1971-7mult' |
+
+## Follow-up 2026-12-30: the 192 `lineage_unreproducible` files (#113) given a real construction
+
+`StubExplicitLineages --rebuild-unreproducible` searched, for each of the 192 files, a lineage that rebuilds
+its EXACT content hash (candidates as in `RestoreStubHashes`: every earlier lineage of the file in the schemes
+history, the same with its legacy filename stems pinned to their own hash7, same-rank leaf substitutions single
+and joint, one level down; no candidate whose provenance loops back to the file). Then the usual pipeline:
+`FreezeLineageLeaves` (pins what still moved), `StubExplicitLineages` (SAME → stub, same path, same hash,
+replayed back from disk), `ScanStubHashDrift` (cache off) on the result.
+
+| outcome | count | |
+|---|---|---|
+| rebuilt exactly → lineage stub | **158** | HISTORY_STEMS 116 (the stem pinned to its own hash7 was the whole fix), SUBSTITUTION 42; all 158 `SAME`, 0 moving leaves, 0 unpinned serendipitous nodes |
+| retired (explicit file deleted) | **33** | no candidate rebuilt them; every claimed field is held at ≤ the same rank by another scheme of the shape, no `shape@hash` pin names them; the content stays in the schemes history |
+| kept explicit | **1** | `6x13x13-r678-derived-181ab96` (no rebuild found; one lineage pins it by hash) |
