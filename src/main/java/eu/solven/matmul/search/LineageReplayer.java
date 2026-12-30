@@ -242,6 +242,9 @@ public final class LineageReplayer {
 			// uneven recombination embeds onto padded cells only, RecombinationDce).
 			case Lineage.Dce d -> eu.solven.matmul.recombination.RecombinationDce.dropDeadProducts(
 					replayInternal(d.child(), memo));
+			// Shared-factor compression (exact, deterministic): SharedFactorMerge.
+			case Lineage.MergeShared ms -> eu.solven.matmul.recombination.SharedFactorMerge.apply(
+					replayInternal(ms.child(), memo), ms.step());
 			case Lineage.DisjointSum ignored -> throw new UnsupportedOperationException(
 					"DisjointSum materialisation not yet implemented (rank-prediction-only node)");
 			// Reconstruct under the CHEAPEST bud ordering (min over ALL_ORDERINGS), matching

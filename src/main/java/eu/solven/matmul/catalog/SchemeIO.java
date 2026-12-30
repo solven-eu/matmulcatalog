@@ -839,6 +839,40 @@ public final class SchemeIO {
 	 * lineage into a composed scheme's lineage tree (avoiding the
 	 * "shallow leaf" bug).
 	 */
+	private static final String AXES = "UVW";
+
+	/** The recorded decisions of a {@code MergeShared} node (see {@link Lineage.MergeShared}). */
+	static eu.solven.matmul.recombination.SharedFactorMerge.Step parseMergeStep(JsonNode node) {
+		java.util.List<eu.solven.matmul.recombination.SharedFactorMerge.Group> groups = new java.util.ArrayList<>();
+		for (JsonNode g : node.path("groups")) {
+			int axis = AXES.indexOf(g.path("axis").asString());
+			if (axis < 0) throw new IllegalArgumentException("MergeShared group without a U/V/W axis: " + g);
+			char x = AXES.charAt((axis + 1) % 3), y = AXES.charAt((axis + 2) % 3);
+			groups.add(new eu.solven.matmul.recombination.SharedFactorMerge.Group(axis, ints(g.path("products")),
+					rats(g.path("scale")), ints(g.path("basis" + x)), ints(g.path("basis" + y)), rats2(g.path("coef" + x)),
+					rats2(g.path("coef" + y))));
+		}
+		return new eu.solven.matmul.recombination.SharedFactorMerge.Step(ints(node.path("drop")), groups);
+	}
+
+	private static int[] ints(JsonNode a) {
+		int[] out = new int[a.size()];
+		for (int i = 0; i < out.length; i++) out[i] = a.get(i).asInt();
+		return out;
+	}
+
+	private static eu.solven.matmul.Rational[] rats(JsonNode a) {
+		eu.solven.matmul.Rational[] out = new eu.solven.matmul.Rational[a.size()];
+		for (int i = 0; i < out.length; i++) out[i] = eu.solven.matmul.Rational.parse(a.get(i).isTextual() ? a.get(i).asString() : a.get(i).toString());
+		return out;
+	}
+
+	private static eu.solven.matmul.Rational[][] rats2(JsonNode a) {
+		eu.solven.matmul.Rational[][] out = new eu.solven.matmul.Rational[a.size()][];
+		for (int i = 0; i < out.length; i++) out[i] = rats(a.get(i));
+		return out;
+	}
+
 	public static Optional<Lineage.Node> readLineage(File f) throws IOException {
 		return readLineage(parseJson(f));
 	}
@@ -935,6 +969,7 @@ public final class SchemeIO {
 					node.path("n").asInt(0), node.path("m").asInt(0), node.path("p").asInt(0),
 					node.hasNonNull("axisMap") ? Lineage.axisMapFromStr(node.get("axisMap").asString()) : null);
 			case "DCE" -> new Lineage.Dce(parseLineageNode(node.get("child"), ctx));
+			case "MergeShared" -> new Lineage.MergeShared(parseLineageNode(node.get("child"), ctx), parseMergeStep(node));
 			case "PeeledViaTa" -> new Lineage.PeeledViaTa(
 					node.path("n").asInt(0), node.path("s").asInt(0),
 					parseLineageNode(node.get("cube"), ctx),

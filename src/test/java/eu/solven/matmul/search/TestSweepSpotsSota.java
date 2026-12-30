@@ -227,6 +227,26 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Disk-presence guards for the kin-row reduction wins (2026-12-30, issue #33): uneven ⟨2,2,2⟩:7
+	 * recombinations whose leaves' changes of basis make products die or merge
+	 * ({@code MergeShared(Recombination(…, [Isotropy(leaf)…]))}, {@code KinRowReduction}). The closure
+	 * prices allocations by rank arithmetic and cannot see merges, so it cannot re-derive these: losing the
+	 * stubs would put Q⟨7,13,13⟩ back at 794 and Q⟨17,22,28⟩ at 5894. The mechanism itself is guarded by
+	 * {@code TestMaterialiseMergeRecombinations}.
+	 */
+	@Test
+	public void retains_kin_row_reduction_wins() {
+		assertThat(lookup.findRank(7, 13, 13)).as("Q⟨7,13,13⟩ must retain the 793 merge stub (Orly's #33 row)")
+				.isLessThanOrEqualTo(793);
+		assertThat(lookup.findRank(17, 22, 28)).as("Q⟨17,22,28⟩ must retain the 5872 merge stub (below Orly's 5887)")
+				.isLessThanOrEqualTo(5872);
+		// shared-products census (2026-12-30): Zortex's pinned ⟨20,23,30⟩:7626 holds 18 free merges
+		// (MergeSharedOnSchemes); valid over every field, still ternary.
+		assertThat(lookup.findRank(20, 23, 30)).as("⟨20,23,30⟩ must retain the 7608 merge stub (Zortex pin 7626 − 18)")
+				.isLessThanOrEqualTo(7608);
+	}
+
+	/**
 	 * Disk-presence guards for the fmm-gap 2026-07-07 dim-7-outer-base wins
 	 * (`Recombination(base=⟨3,4,7⟩:63 DPS, deficient block)`). The default pool
 	 * caps non-cubic bases at maxBaseDim=5, so the COMPUTE pipeline cannot
