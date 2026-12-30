@@ -58,4 +58,16 @@ class TestStubExplicitLineages {
 		}
 		assertThat(StubExplicitLineages.isExplicitWithLineage(out)).isFalse();
 	}
+
+	/** The way back (--rebuild-unreproducible): a found lineage takes the marker's place, the file reads as before. */
+	@Test
+	void restored_lineage_undoes_the_retirement() throws Exception {
+		ObjectNode in = (ObjectNode) MAPPER.readTree(EXPLICIT);
+		ObjectNode retired = StubExplicitLineages.retireLineage(in, "SAME_RANK: replays to r14", "2026-12-26");
+		ObjectNode out = StubExplicitLineages.restoreLineage(retired, in.get("lineage"));
+		assertThat(out.has("lineage_unreproducible")).isFalse();
+		assertThat(List.copyOf(out.propertyNames())).isEqualTo(List.copyOf(in.propertyNames()));
+		assertThat(out.get("lineage")).isEqualTo(in.get("lineage"));
+		assertThat(StubExplicitLineages.isExplicitWithLineage(out)).isTrue();
+	}
 }

@@ -160,6 +160,11 @@ public record Rational(BigInteger num, BigInteger den) implements Comparable<Rat
 		return new Rational(num.multiply(o.num), den.multiply(o.den));
 	}
 
+	public Rational divide(Rational o) {
+		if (o.num.signum() == 0) throw new ArithmeticException("division by zero");
+		return new Rational(num.multiply(o.den), den.multiply(o.num));
+	}
+
 	public Rational negate() {
 		return new Rational(num.negate(), den);
 	}

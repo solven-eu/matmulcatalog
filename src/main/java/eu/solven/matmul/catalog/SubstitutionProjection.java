@@ -3,7 +3,9 @@ package eu.solven.matmul.catalog;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.solven.matmul.ExactColumnsBuilder;
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
+import eu.solven.matmul.Rational;
 
 /**
  * Projection by <em>substitution</em> — FMM-Lille's {@code ProjOfAlongMode}
@@ -41,8 +43,6 @@ import eu.solven.matmul.NonCubicBilinearAlgorithm;
  */
 public final class SubstitutionProjection {
 	private SubstitutionProjection() {}
-
-	static final double EPS = 1e-9;
 
 	/** Perms (target-axis ← source-axis) that send source axis {@code a} into the p slot. */
 	private static final int[][] TO_P = {
@@ -115,179 +115,186 @@ public final class SubstitutionProjection {
 		return inv;
 	}
 
-	/** The p-case proper: drop column {@code k} of B and of C. */
+	/**
+	 * The p-case proper: drop column {@code k} of B and of C, in EXACT rational arithmetic.
+	 *
+	 * <p>Until 2026-12-30 this ran in {@code double} (greedy echelon, Gauss–Jordan, then a snap to
+	 * multiples of 1/4096): a λ with a denominator that is not a power of two (⅓, 1/7, …) came out as
+	 * a rounded double, the replay held raw binary expansions, and no exact field could be proven on
+	 * the stub (4 {@code SubstProject} stubs at ⟨25..28⟩, fields-at-write #123). Exact arithmetic
+	 * makes the same choices as the double version whenever the latter was right: the greedy picks
+	 * the first {@code m} products whose {@code c_l} are independent (a non-zero test, not an
+	 * {@code EPS} test), and the reduced row echelon form of {@code [C | −R]} — hence {@code Λ} —
+	 * does not depend on the row pivoting.</p>
+	 */
 	static NonCubicBilinearAlgorithm dropP(NonCubicBilinearAlgorithm a, int k) {
-		int n = a.n, m = a.m, p = a.p, r = a.r, p2 = p - 1;
-		double[][] U = a.denseU(), V = a.denseV(), W = a.denseW();
-		// c_l[j] = coefficient of b_{j,k} in v_l ;  vRest_l = v_l without column k (m × p2, row-major)
-		double[][] c = new double[r][m];
-		double[][] vRest = new double[r][m * p2];
+		int n = a.n, m = a.m, p = a.p, r = a.r, p2 = p - 1, w = m * p2;
+		// c_l[j] = coefficient of b_{j,k} in v_l (null: none) ; vRest_l = v_l without column k (sparse, m × p2 row-major)
+		Rational[][] c = new Rational[r][];
+		int[][] restRows = new int[r][];
+		Rational[][] restVals = new Rational[r][];
 		for (int l = 0; l < r; l++) {
-			for (int j = 0; j < m; j++) {
-				c[l][j] = V[j * p + k][l];
-				int t = 0;
-				for (int col = 0; col < p; col++) {
-					if (col == k) {
-						continue;
-					}
-					vRest[l][j * p2 + t++] = V[j * p + col][l];
+			Rational[] cl = new Rational[m];
+			List<Integer> rr = new ArrayList<>();
+			List<Rational> rv = new ArrayList<>();
+			boolean[] any = { false };
+			ExactColumnsBuilder.forEachExact(a.v(), l, (row, q) -> {
+				int j = row / p, col = row % p;
+				if (col == k) {
+					cl[j] = q;
+					any[0] = true;
+				} else {
+					rr.add(j * p2 + (col < k ? col : col - 1));
+					rv.add(q);
 				}
-			}
+			});
+			c[l] = any[0] ? cl : null;
+			restRows[l] = rr.stream().mapToInt(Integer::intValue).toArray();
+			restVals[l] = rv.toArray(new Rational[0]);
 		}
 		// Greedy: the first m products whose c_l are linearly independent (deterministic → replayable).
 		List<Integer> chosen = new ArrayList<>();
-		List<double[]> echelon = new ArrayList<>();
+		List<Rational[]> echelon = new ArrayList<>();
+		List<Integer> pivots = new ArrayList<>();
 		for (int l = 0; l < r && chosen.size() < m; l++) {
-			double[] v = c[l].clone();
-			for (double[] e : echelon) {
-				int piv = pivot(e);
-				double f = v[piv] / e[piv];
-				if (f != 0) {
-					for (int j = 0; j < m; j++) {
-						v[j] -= f * e[j];
-					}
+			if (c[l] == null) continue;
+			Rational[] v = new Rational[m];
+			for (int j = 0; j < m; j++) v[j] = c[l][j] == null ? Rational.ZERO : c[l][j];
+			for (int e = 0; e < echelon.size(); e++) {
+				Rational[] ev = echelon.get(e);
+				int piv = pivots.get(e);
+				if (v[piv].isZero()) continue;
+				Rational f = v[piv].divide(ev[piv]);
+				for (int j = 0; j < m; j++) {
+					if (!ev[j].isZero()) v[j] = v[j].subtract(f.multiply(ev[j]));
 				}
 			}
-			if (norm(v) > EPS) {
+			int piv = firstNonZero(v);
+			if (piv >= 0) {
 				echelon.add(v);
+				pivots.add(piv);
 				chosen.add(l);
 			}
 		}
 		int q = chosen.size(); // = m unless the decomposition is degenerate on this slice
-		// Solve C·Λ = −V_rest over the chosen rows: Λ (q × m·p2) with Λ_j the form for b_{j,k}.
+		// Solve C·Λ = −V_rest over the chosen rows: Λ (m × m·p2) with Λ_j the form for b_{j,k}.
 		// When q < m the unchosen directions get λ = 0 (plain coordinate drop on them).
-		double[][] C = new double[q][m];
-		double[][] R = new double[q][m * p2];
+		Rational[][] aug = new Rational[q][m + w];
 		for (int i = 0; i < q; i++) {
-			C[i] = c[chosen.get(i)];
-			R[i] = vRest[chosen.get(i)];
+			int l = chosen.get(i);
+			java.util.Arrays.fill(aug[i], Rational.ZERO);
+			for (int j = 0; j < m; j++) if (c[l][j] != null) aug[i][j] = c[l][j];
+			for (int t = 0; t < restRows[l].length; t++) aug[i][m + restRows[l][t]] = restVals[l][t].negate();
 		}
-		double[][] lambda = solveLambda(C, R, m, p2); // m × (m·p2), rows for unchosen directions zero
+		Rational[][] lambda = solveLambda(aug, m, w); // m rows; null for an unchosen direction
+		// Λ_j as sparse (index, value) lists: a product touches one or two of them.
+		int[][] lamIdx = new int[m][];
+		Rational[][] lamVal = new Rational[m][];
+		for (int j = 0; j < m; j++) {
+			List<Integer> ii = new ArrayList<>();
+			List<Rational> vv = new ArrayList<>();
+			if (lambda[j] != null) {
+				for (int t = 0; t < w; t++) {
+					if (!lambda[j][t].isZero()) {
+						ii.add(t);
+						vv.add(lambda[j][t]);
+					}
+				}
+			}
+			lamIdx[j] = ii.stream().mapToInt(Integer::intValue).toArray();
+			lamVal[j] = vv.toArray(new Rational[0]);
+		}
 		// ṽ_l = vRest_l + Σ_j c_l[j] λ_j ; drop products whose ṽ vanishes (the chosen ones by construction).
 		List<Integer> alive = new ArrayList<>();
-		double[][] vNew = new double[r][];
+		int[][] vRows = new int[r][];
+		Rational[][] vVals = new Rational[r][];
 		for (int l = 0; l < r; l++) {
-			double[] v = vRest[l].clone();
-			for (int j = 0; j < m; j++) {
-				double cj = c[l][j];
-				if (cj == 0) {
-					continue;
+			if (c[l] == null) {
+				vRows[l] = restRows[l];
+				vVals[l] = restVals[l];
+			} else {
+				Rational[] v = new Rational[w];
+				for (int t = 0; t < restRows[l].length; t++) v[restRows[l][t]] = restVals[l][t];
+				for (int j = 0; j < m; j++) {
+					Rational cj = c[l][j];
+					if (cj == null) continue;
+					for (int t = 0; t < lamIdx[j].length; t++) {
+						int idx = lamIdx[j][t];
+						Rational add = cj.multiply(lamVal[j][t]);
+						v[idx] = v[idx] == null ? add : v[idx].add(add);
+					}
 				}
-				double[] lj = lambda[j];
-				for (int t = 0; t < v.length; t++) {
-					v[t] += cj * lj[t];
+				List<Integer> ii = new ArrayList<>();
+				List<Rational> vv = new ArrayList<>();
+				for (int t = 0; t < w; t++) {
+					if (v[t] != null && !v[t].isZero()) {
+						ii.add(t);
+						vv.add(v[t]);
+					}
 				}
+				vRows[l] = ii.stream().mapToInt(Integer::intValue).toArray();
+				vVals[l] = vv.toArray(new Rational[0]);
 			}
-			if (norm(v) > EPS) {
-				snap(v);
-				vNew[l] = v;
-				alive.add(l);
-			}
+			if (vRows[l].length > 0) alive.add(l);
 		}
 		int r2 = alive.size();
-		double[][] U2 = new double[n * m][r2], V2 = new double[m * p2][r2], W2 = new double[n * p2][r2];
+		ExactColumnsBuilder u2 = new ExactColumnsBuilder(n * m, r2), v2 = new ExactColumnsBuilder(m * p2, r2),
+				w2 = new ExactColumnsBuilder(n * p2, r2);
 		for (int col = 0; col < r2; col++) {
 			int l = alive.get(col);
-			for (int row = 0; row < n * m; row++) {
-				U2[row][col] = U[row][l];
-			}
-			for (int row = 0; row < m * p2; row++) {
-				V2[row][col] = vNew[l][row];
-			}
-			for (int i = 0; i < n; i++) {
-				int t = 0;
-				for (int colP = 0; colP < p; colP++) {
-					if (colP == k) {
-						continue;
-					}
-					W2[i * p2 + t++][col] = W[i * p + colP][l];
-				}
-			}
+			u2.copy(col, a.u(), l, row -> row);
+			v2.exact(col, vRows[l], vVals[l]);
+			w2.copy(col, a.w(), l, row -> {
+				int i = row / p, colP = row % p;
+				return colP == k ? -1 : i * p2 + (colP < k ? colP : colP - 1);
+			});
 		}
-		return new NonCubicBilinearAlgorithm(n, m, p2, U2, V2, W2);
+		return NonCubicBilinearAlgorithm.fromFactors(n, m, p2, u2.build(), v2.build(), w2.build());
 	}
 
-	/** {@code Λ = −C⁺·R} on the chosen directions: Gauss–Jordan on {@code [C | −R]} (C is q×m of
-	 *  rank q); the solution is expressed in the pivot columns, other λ rows stay zero. */
-	private static double[][] solveLambda(double[][] C, double[][] R, int m, int p2) {
-		int q = C.length, w = m * p2;
-		double[][] aug = new double[q][m + w];
-		for (int i = 0; i < q; i++) {
-			System.arraycopy(C[i], 0, aug[i], 0, m);
-			for (int t = 0; t < w; t++) {
-				aug[i][m + t] = -R[i][t];
-			}
-		}
+	/**
+	 * Reduced row echelon form of {@code aug = [C | −R]} (C is q×m of rank q), exact: the solution
+	 * expressed in the pivot columns; other λ rows stay {@code null}. The pivot row is the first
+	 * non-zero one (the RREF, hence Λ, does not depend on the choice).
+	 */
+	private static Rational[][] solveLambda(Rational[][] aug, int m, int w) {
+		int q = aug.length;
 		int[] pivotCol = new int[q];
 		int row = 0;
 		for (int col = 0; col < m && row < q; col++) {
-			int piv = row;
-			for (int i = row + 1; i < q; i++) {
-				if (Math.abs(aug[i][col]) > Math.abs(aug[piv][col])) {
+			int piv = -1;
+			for (int i = row; i < q; i++) {
+				if (!aug[i][col].isZero()) {
 					piv = i;
+					break;
 				}
 			}
-			if (Math.abs(aug[piv][col]) <= EPS) {
-				continue;
-			}
-			double[] tmp = aug[row];
+			if (piv < 0) continue;
+			Rational[] tmp = aug[row];
 			aug[row] = aug[piv];
 			aug[piv] = tmp;
-			double d = aug[row][col];
+			Rational d = aug[row][col];
 			for (int t = 0; t < m + w; t++) {
-				aug[row][t] /= d;
+				if (!aug[row][t].isZero()) aug[row][t] = aug[row][t].divide(d);
 			}
 			for (int i = 0; i < q; i++) {
-				if (i == row) {
-					continue;
-				}
-				double f = aug[i][col];
-				if (f == 0) {
-					continue;
-				}
+				if (i == row) continue;
+				Rational f = aug[i][col];
+				if (f.isZero()) continue;
 				for (int t = 0; t < m + w; t++) {
-					aug[i][t] -= f * aug[row][t];
+					if (!aug[row][t].isZero()) aug[i][t] = aug[i][t].subtract(f.multiply(aug[row][t]));
 				}
 			}
 			pivotCol[row] = col;
 			row++;
 		}
-		double[][] lambda = new double[m][w];
-		for (int i = 0; i < row; i++) {
-			System.arraycopy(aug[i], m, lambda[pivotCol[i]], 0, w);
-		}
+		Rational[][] lambda = new Rational[m][];
+		for (int i = 0; i < row; i++) lambda[pivotCol[i]] = java.util.Arrays.copyOfRange(aug[i], m, m + w);
 		return lambda;
 	}
 
-	private static int pivot(double[] e) {
-		for (int j = 0; j < e.length; j++) {
-			if (Math.abs(e[j]) > EPS) {
-				return j;
-			}
-		}
-		throw new IllegalStateException("zero echelon row");
-	}
-
-	private static double norm(double[] v) {
-		double s = 0;
-		for (double x : v) {
-			s = Math.max(s, Math.abs(x));
-		}
-		return s;
-	}
-
-	/** Snap floating noise: exact zeros, and small rationals (denominators up to 4096). */
-	private static void snap(double[] v) {
-		for (int i = 0; i < v.length; i++) {
-			double x = v[i];
-			if (Math.abs(x) < EPS) {
-				v[i] = 0.0;
-				continue;
-			}
-			double rr = Math.rint(x * 4096.0) / 4096.0;
-			if (Math.abs(rr - x) < 1e-9) {
-				v[i] = rr;
-			}
-		}
+	private static int firstNonZero(Rational[] v) {
+		for (int j = 0; j < v.length; j++) if (!v[j].isZero()) return j;
+		return -1;
 	}
 }
