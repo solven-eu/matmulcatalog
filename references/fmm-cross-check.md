@@ -6,7 +6,7 @@ characteristic-0** rank per shape against the FMM-Lille digest
 
 - WORSE (we lag FMM, artifact-backed): **290**
 - UPSTREAM-UNVERIFIED (FMM index not backed by their artifact): **7**
-- BETTER (we beat FMM): **3920**
+- BETTER (we beat FMM): **3938**
 - MISSING (FMM has, we don't): **0**
 
 **Interpretation.** WORSE at small shapes (max-dim ≤ 12): 0 — these are the importable/actionable gaps. The remainder are LARGE shapes where our on-disk best is a NOT-YET-RUN projection / recombination closure, NOT a structural gap: they close by re-running the projection closure (`projectInto`) + richer recombination bases over 17–32 — the same finite mechanisms we already have. This is explicitly NOT a Schönhage τ-theorem / disjoint-sum gap: we never leverage τ and don't need to — FMM's large 'disjoint-sum'-labelled schemes are recombinations of small HK71 bases (see project_17x17x17_search_gap / project_fmm_projection_gap_is_global). MISSING is dominated by ⟨2,3,k⟩ / Hopcroft-Kerr-family shapes (formula-derivable).
@@ -592,6 +592,9 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨2,29,31⟩ | 1236 | 1314 |
 | ⟨2,30,31⟩ | 1319 | 1348 |
 | ⟨2,31,31⟩ | 1323 | 1408 |
+| ⟨3,4,11⟩ | 100 | 101 |
+| ⟨3,4,15⟩ | 134 | 136 |
+| ⟨3,4,16⟩ | 143 | 146 |
 | ⟨3,4,18⟩ | 160 | 162 |
 | ⟨3,4,22⟩ | 198 | 199 |
 | ⟨3,4,23⟩ | 207 | 209 |
@@ -627,6 +630,9 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨3,7,30⟩ | 468 | 469 |
 | ⟨3,7,31⟩ | 483 | 485 |
 | ⟨3,7,32⟩ | 499 | 500 |
+| ⟨3,8,8⟩ | 144 | 145 |
+| ⟨3,8,9⟩ | 160 | 162 |
+| ⟨3,8,13⟩ | 232 | 233 |
 | ⟨3,8,14⟩ | 250 | 252 |
 | ⟨3,8,15⟩ | 268 | 269 |
 | ⟨3,8,16⟩ | 286 | 287 |
@@ -644,12 +650,17 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨3,8,30⟩ | 534 | 536 |
 | ⟨3,8,31⟩ | 553 | 554 |
 | ⟨3,8,32⟩ | 570 | 573 |
+| ⟨3,9,9⟩ | 182 | 183 |
+| ⟨3,9,11⟩ | 221 | 222 |
 | ⟨3,9,14⟩ | 280 | 281 |
+| ⟨3,9,15⟩ | 299 | 302 |
 | ⟨3,9,21⟩ | 420 | 422 |
 | ⟨3,9,27⟩ | 540 | 541 |
 | ⟨3,9,31⟩ | 620 | 621 |
+| ⟨3,10,16⟩ | 349 | 355 |
 | ⟨3,11,14⟩ | 343 | 345 |
-| ⟨3,11,16⟩ | 393 | 394 |
+| ⟨3,11,15⟩ | 365 | 369 |
+| ⟨3,11,16⟩ | 383 | 394 |
 | ⟨3,11,17⟩ | 417 | 419 |
 | ⟨3,11,18⟩ | 440 | 442 |
 | ⟨3,11,19⟩ | 466 | 467 |
@@ -662,11 +673,14 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨3,11,30⟩ | 734 | 736 |
 | ⟨3,11,31⟩ | 759 | 761 |
 | ⟨3,11,32⟩ | 783 | 785 |
-| ⟨3,13,16⟩ | 463 | 464 |
+| ⟨3,12,15⟩ | 399 | 400 |
+| ⟨3,12,16⟩ | 420 | 428 |
+| ⟨3,13,15⟩ | 431 | 435 |
+| ⟨3,13,16⟩ | 454 | 464 |
 | ⟨3,13,27⟩ | 780 | 781 |
 | ⟨3,14,14⟩ | 437 | 438 |
-| ⟨3,14,15⟩ | 468 | 469 |
-| ⟨3,14,16⟩ | 498 | 500 |
+| ⟨3,14,15⟩ | 464 | 469 |
+| ⟨3,14,16⟩ | 480 | 500 |
 | ⟨3,14,17⟩ | 530 | 531 |
 | ⟨3,14,18⟩ | 560 | 562 |
 | ⟨3,14,19⟩ | 592 | 593 |
@@ -682,7 +696,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨3,14,31⟩ | 966 | 967 |
 | ⟨3,14,32⟩ | 996 | 998 |
 | ⟨3,15,15⟩ | 500 | 502 |
-| ⟨3,15,16⟩ | 530 | 534 |
+| ⟨3,15,16⟩ | 526 | 534 |
 | ⟨3,15,17⟩ | 568 | 569 |
 | ⟨3,15,18⟩ | 598 | 600 |
 | ⟨3,15,19⟩ | 629 | 635 |
@@ -699,7 +713,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨3,15,30⟩ | 994 | 1000 |
 | ⟨3,15,31⟩ | 1029 | 1035 |
 | ⟨3,15,32⟩ | 1053 | 1068 |
-| ⟨3,16,16⟩ | 568 | 569 |
+| ⟨3,16,16⟩ | 560 | 569 |
 | ⟨3,16,17⟩ | 605 | 606 |
 | ⟨3,16,18⟩ | 639 | 640 |
 | ⟨3,16,19⟩ | 672 | 675 |
@@ -859,6 +873,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨4,6,30⟩ | 519 | 521 |
 | ⟨4,6,31⟩ | 535 | 537 |
 | ⟨4,6,32⟩ | 550 | 552 |
+| ⟨4,7,9⟩ | 184 | 185 |
 | ⟨4,7,18⟩ | 363 | 364 |
 | ⟨4,7,23⟩ | 464 | 466 |
 | ⟨4,7,25⟩ | 506 | 507 |
@@ -1123,6 +1138,8 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨4,31,31⟩ | 2364 | 2453 |
 | ⟨4,31,32⟩ | 2390 | 2487 |
 | ⟨4,32,32⟩ | 2457 | 2496 |
+| ⟨5,6,15⟩ | 317 | 318 |
+| ⟨5,6,16⟩ | 338 | 340 |
 | ⟨5,6,18⟩ | 378 | 380 |
 | ⟨5,6,25⟩ | 527 | 528 |
 | ⟨5,7,13⟩ | 324 | 325 |
@@ -1427,6 +1444,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨6,7,26⟩ | 730 | 735 |
 | ⟨6,7,31⟩ | 876 | 879 |
 | ⟨6,7,32⟩ | 908 | 909 |
+| ⟨6,8,16⟩ | 504 | 510 |
 | ⟨6,8,17⟩ | 541 | 542 |
 | ⟨6,8,19⟩ | 603 | 606 |
 | ⟨6,8,21⟩ | 659 | 668 |
@@ -1780,7 +1798,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨7,12,32⟩ | 1660 | 1716 |
 | ⟨7,13,14⟩ | 849 | 850 |
 | ⟨7,13,15⟩ | 899 | 909 |
-| ⟨7,13,16⟩ | 960 | 962 |
+| ⟨7,13,16⟩ | 949 | 962 |
 | ⟨7,13,17⟩ | 1023 | 1026 |
 | ⟨7,13,18⟩ | 1064 | 1074 |
 | ⟨7,13,19⟩ | 1131 | 1141 |
@@ -1798,7 +1816,7 @@ count as ordinary WORSE rows again (re-audit or drop them in
 | ⟨7,13,31⟩ | 1775 | 1818 |
 | ⟨7,13,32⟩ | 1841 | 1885 |
 | ⟨7,14,14⟩ | 905 | 909 |
-| ⟨7,14,16⟩ | 1016 | 1022 |
+| ⟨7,14,16⟩ | 992 | 1022 |
 | ⟨7,14,17⟩ | 1081 | 1094 |
 | ⟨7,14,18⟩ | 1127 | 1153 |
 | ⟨7,14,19⟩ | 1212 | 1224 |

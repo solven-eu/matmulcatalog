@@ -4,18 +4,18 @@ Field-clean (non-commutative, char-0), 3-catalog comparison. Computed by
 `GenerateCatalogManifest` (per-scheme `external_best_*` / `solven_discovery`);
 this report aggregates `docs/catalog.json`. Supersedes `tools/compare_fmm_lille.py`.
 
-**Formats compared:** 5440  —  tie 1631, better 3490, worse 319
+**Formats compared:** 5440  —  tie 1596, better 3490, worse 354
 
 ## Classification × max-dim band
 
 | classification | ≤16 | 17–32 | >32 | total |
 |---|--:|--:|--:|--:|
 | discovery (better than both) | 4 | 3486 | 0 | 3490 |
-| tie: matches-cited | 336 | 3 | 0 | 339 |
-| tie: derived-match (reproduced computed) | 186 | 926 | 0 | 1112 |
-| tie: import-of-computed (derive!) | 130 | 50 | 0 | 180 |
-| worse: import-gap (cited) | 10 | 0 | 0 | 10 |
-| worse: derivation-target (uncited) | 14 | 295 | 0 | 309 |
+| tie: matches-cited | 320 | 3 | 0 | 323 |
+| tie: derived-match (reproduced computed) | 164 | 926 | 0 | 1090 |
+| tie: import-of-computed (derive!) | 133 | 50 | 0 | 183 |
+| worse: import-gap (cited) | 26 | 0 | 0 | 26 |
+| worse: derivation-target (uncited) | 33 | 295 | 0 | 328 |
 
 ## Discoveries (better than BOTH catalogs) — 3490, provisional
 
