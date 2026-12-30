@@ -104,6 +104,14 @@ $M eu.solven.matmul.docs.SchemeSweep -Dexec.args="--mode=materialize --field=Q -
 #    allocation, each leaf relabelled / changed of basis so its rank-one factors land there, DCE'd at replay
 #    (Aviv Orly's issue-#32 recipe, ⟨11,11,20⟩:1510; 2026-12-26 rebuilt 20+ of his rows this way):
 $M eu.solven.matmul.docs.migrate.MaterialiseDceRecombinations -Dexec.args="--field=Q --targets=NxMxP:posted,… --bases=2x2x2,2x2x3,2x3x4 --execute"
+#    kin-row reduction (2026-12-30, issue #33): the same tilings, the leaves' changes of basis chosen so that
+#    products die AND instances of products of different base products read the same forms, which merge
+#    (MergeShared, recorded). The plain-cheapest tiling is rarely the merge-cheapest: keep --top wide (≥ 150
+#    for dims > 16). Re-plan the existing recombination stubs too (ApplyMergePlanToStubs):
+$M eu.solven.matmul.docs.migrate.MaterialiseMergeRecombinations -Dexec.args="--field=Q --targets=NxMxP[:posted[:issue]],… --bases=2x2x2 --top=60 --restarts=8 --execute"
+$M eu.solven.matmul.docs.migrate.ApplyMergePlanToStubs -Dexec.args="--field=Q --max-dim=16 --execute"
+#    free merges inside a named scheme (shared-products census hits; the child is the pin's own lineage):
+$M eu.solven.matmul.docs.migrate.MergeSharedOnSchemes -Dexec.args="--files=known/sectionN/<file>.json,… --execute"
 $M eu.solven.matmul.docs.migrate.MaterialiseSerendipitousWins -Dexec.args="--shapes=..."   # serendipitous products
 #    an FMM "serendipitous" recipe we cannot price: the base REPRESENTATIVE is the variable —
 #    walk it (persists a reaction base when it builds below the catalog), then materialise:

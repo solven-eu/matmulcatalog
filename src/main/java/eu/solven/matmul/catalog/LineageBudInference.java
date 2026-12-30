@@ -194,6 +194,11 @@ public final class LineageBudInference {
 			case Lineage.Dce d -> {
 				return infer(d.child(), atomResolver, leafShape);
 			}
+			// Merging changes which products exist; the child's classes are the estimate (as for
+			// the cross-operand merges this inference never sees).
+			case Lineage.MergeShared ms -> {
+				return infer(ms.child(), atomResolver, leafShape);
+			}
 			// Direct-sum-like: union of class multisets — exact on the tiled axis,
 			// a lower bound elsewhere (cross-operand merges unpredictable) → estimate.
 			case Lineage.ConcatCols c -> {

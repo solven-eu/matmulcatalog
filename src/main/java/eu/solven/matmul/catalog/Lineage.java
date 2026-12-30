@@ -1,5 +1,6 @@
 package eu.solven.matmul.catalog;
 
+
 import eu.solven.matmul.papers.hopcroftkerr1971.HopcroftKerr2bcAsymmetric;
 
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ public final class Lineage {
 	/** Sealed node hierarchy. */
 	public sealed interface Node permits Atom, KronProduct, KronChain, ConcatCols,
 			ConcatRows, SumInner, RecombinationN, RecombinationTaN, RecombinationWithPairN,
-			AugmentSquareDiscard, Dce, Transpose, AxisFlip, AxisPermute, DisjointSum,
+			AugmentSquareDiscard, Dce, MergeShared, Transpose, AxisFlip, AxisPermute, DisjointSum,
 			SerendipitousProduct, Project, SubstProject, OrientAs, PeeledViaTa, Isotropy {}
 
 	/**
@@ -157,6 +158,40 @@ public final class Lineage {
 	public record AugmentSquareDiscard(int p, int n, Node square) implements Node {}
 
 	public record Dce(Node child) implements Node {}
+
+	/**
+	 * One layer of shared-factor compression of the child's products, every decision RECORDED (replay
+	 * applies it, never re-derives it: {@code SharedFactorMerge.apply}): the zero products {@code drop}
+	 * are removed; each group of products sharing one factor direction (axis, product indices, exact
+	 * scalars) is replaced by the rank-one terms of its slice, given as exact combinations of named
+	 * basis products. Aviv Orly's "merging of products that share a factor" (issue #33). Several
+	 * layers nest (one per greedy round and axis).
+	 *
+	 * <p>JSON: {@code {"op":"MergeShared","drop":[i…],"groups":[{"axis":"U","products":[i…],
+	 * "scale":[q…],"basisV":[i…],"basisW":[i…],"coefV":[[q…]…],"coefW":[[q…]…]}…],"child":…}}; the two
+	 * basis/coef keys name the other two axes (V,W for a U group; W,U for V; U,V for W); {@code q} an
+	 * exact rational (integer or {@code "a/b"}).</p>
+	 */
+	public record MergeShared(Node child, eu.solven.matmul.recombination.SharedFactorMerge.Step step) implements Node {}
+
+	/** {@code child} wrapped in one {@link MergeShared} layer per recorded step (in order). */
+	public static Node mergeShared(Node child, List<eu.solven.matmul.recombination.SharedFactorMerge.Step> steps) {
+		Node n = child;
+		for (eu.solven.matmul.recombination.SharedFactorMerge.Step s : steps) n = new MergeShared(n, s);
+		return n;
+	}
+
+	/** Products a {@link MergeShared} layer saves (dropped + merged away), from its record alone. */
+	public static int savedProducts(MergeShared ms) {
+		return ms.step().saved();
+	}
+
+	/** Products saved by every {@link MergeShared} layer under {@code node} (the merge mechanism's count). */
+	public static int mergeSharedSavings(Node node) {
+		int s = node instanceof MergeShared ms ? savedProducts(ms) : 0;
+		for (Node c : childrenOf(node)) s += mergeSharedSavings(c);
+		return s;
+	}
 
 	public record Transpose(Node child, String perm) implements Node {}
 
@@ -457,6 +492,11 @@ public final class Lineage {
 				renderPretty(d.child, sb);
 				sb.append(")");
 			}
+			case MergeShared ms -> {
+				sb.append("MergeShared(saves=").append(ms.step().saved()).append(", ");
+				renderPretty(ms.child, sb);
+				sb.append(")");
+			}
 			case Transpose t -> {
 				sb.append("Transpose(");
 				renderPretty(t.child, sb);
@@ -630,6 +670,10 @@ public final class Lineage {
 				sb.append(")");
 			}
 			case Dce d -> renderCompact(d.child, sb);  // elide
+			case MergeShared ms -> {
+				renderCompact(ms.child, sb);
+				sb.append("^merge");
+			}
 			case Transpose t -> {
 				renderCompact(t.child, sb);
 				sb.append("^").append(t.perm);
@@ -737,6 +781,9 @@ public final class Lineage {
 			}
 			case Dce d -> {
 				return shapeOfNode(d.child);
+			}
+			case MergeShared ms -> {
+				return shapeOfNode(ms.child);
 			}
 			case Project p -> {
 				return new int[] { p.keepN.length, p.keepM.length, p.keepP.length };
@@ -941,6 +988,13 @@ public final class Lineage {
 				renderJson(d.child, sb, seen, sameIds, nextId);
 				sb.append("}");
 			}
+			case MergeShared ms -> {
+				sb.append("{\"op\":\"MergeShared\"").append(idBinding);
+				appendMergeStep(sb, ms.step());
+				sb.append(",\"child\":");
+				renderJson(ms.child, sb, seen, sameIds, nextId);
+				sb.append("}");
+			}
 			case Transpose t -> {
 				sb.append("{\"op\":\"Transpose\"").append(idBinding).append(",\"perm\":")
 						.append(jsonStr(t.perm)).append(",\"child\":");
@@ -1062,6 +1116,7 @@ public final class Lineage {
 			}
 			case AugmentSquareDiscard a -> walk(a.square, counts);
 			case Dce d -> walk(d.child, counts);
+			case MergeShared ms -> walk(ms.child, counts);
 			case Transpose t -> walk(t.child, counts);
 			case OrientAs o -> walk(o.child, counts);
 			case AxisFlip af -> walk(af.child, counts);
@@ -1139,6 +1194,46 @@ public final class Lineage {
 		return at < 0 ? ref : ref.substring(0, at);
 	}
 
+	private static final char[] AXES = { 'U', 'V', 'W' };
+
+	private static void appendMergeStep(StringBuilder sb, eu.solven.matmul.recombination.SharedFactorMerge.Step st) {
+		sb.append(",\"drop\":").append(java.util.Arrays.toString(st.drop()).replace(" ", ""));
+		sb.append(",\"groups\":[");
+		boolean first = true;
+		for (eu.solven.matmul.recombination.SharedFactorMerge.Group g : st.groups()) {
+			if (!first) sb.append(',');
+			first = false;
+			char x = AXES[(g.axis() + 1) % 3], y = AXES[(g.axis() + 2) % 3];
+			sb.append("{\"axis\":\"").append(AXES[g.axis()]).append('"');
+			sb.append(",\"products\":").append(java.util.Arrays.toString(g.products()).replace(" ", ""));
+			sb.append(",\"scale\":").append(rats(g.scale()));
+			sb.append(",\"basis").append(x).append("\":").append(java.util.Arrays.toString(g.basisX()).replace(" ", ""));
+			sb.append(",\"basis").append(y).append("\":").append(java.util.Arrays.toString(g.basisY()).replace(" ", ""));
+			sb.append(",\"coef").append(x).append("\":").append(rats2(g.coefX()));
+			sb.append(",\"coef").append(y).append("\":").append(rats2(g.coefY()));
+			sb.append('}');
+		}
+		sb.append(']');
+	}
+
+	private static String rats(eu.solven.matmul.Rational[] qs) {
+		StringBuilder sb = new StringBuilder("[");
+		for (int i = 0; i < qs.length; i++) {
+			if (i > 0) sb.append(',');
+			sb.append(qs[i].isInteger() ? qs[i].toString() : "\"" + qs[i] + "\"");
+		}
+		return sb.append(']').toString();
+	}
+
+	private static String rats2(eu.solven.matmul.Rational[][] qs) {
+		StringBuilder sb = new StringBuilder("[");
+		for (int i = 0; i < qs.length; i++) {
+			if (i > 0) sb.append(',');
+			sb.append(rats(qs[i]));
+		}
+		return sb.append(']').toString();
+	}
+
 	private static String jsonStr(String s) {
 		StringBuilder sb = new StringBuilder("\"");
 		for (int i = 0; i < s.length(); i++) {
@@ -1180,6 +1275,7 @@ public final class Lineage {
 			case RecombinationWithPairN r -> prepend(r.base(), r.leaves());
 			case AugmentSquareDiscard a -> List.of(a.square());
 			case Dce d -> List.of(d.child());
+			case MergeShared ms -> List.of(ms.child());
 			case Transpose t -> List.of(t.child());
 			case OrientAs o -> List.of(o.child());
 			case AxisFlip af -> List.of(af.child());

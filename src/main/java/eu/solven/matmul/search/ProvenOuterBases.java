@@ -266,6 +266,7 @@ public final class ProvenOuterBases {
 				case Lineage.AxisPermute p -> n = p.child();
 				case Lineage.Isotropy iso -> n = iso.child();
 				case Lineage.Dce d -> n = d.child();
+				case Lineage.MergeShared ms -> n = ms.child();
 				default -> {
 					return n;
 				}
