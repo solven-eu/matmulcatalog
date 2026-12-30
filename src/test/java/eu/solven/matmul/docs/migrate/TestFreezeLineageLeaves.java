@@ -193,4 +193,17 @@ public class TestFreezeLineageLeaves {
 		assertThat(rewritten.get("right").get("ref").asString()).isEqualTo("2x2x2");
 		assertThat(rewritten.toString()).doesNotContain("@ref");
 	}
+
+	/** Freezing rewrites the file with the replay in hand: the fields it proves are stamped (ProvenFields). */
+	@Test
+	public void a_frozen_stub_gets_the_fields_its_content_proves(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = movingLineage();
+		Path stub = writeStub(dir, lineage, replayer.replay(lineage).r);
+		TestRestoreStubHashes.underStamp(stub);
+		assertThat(FreezeLineageLeaves.freeze(stub, lookup, replayer, true).outcome())
+				.isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
+	}
 }

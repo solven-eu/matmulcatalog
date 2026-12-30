@@ -276,7 +276,10 @@ public final class StubExplicitLineages {
 	/** The stub JSON for an explicit file: every key but the matrices, plus hash / contribution / scheme_type. */
 	static String toStub(Path f, Map<String, String> found) throws Exception {
 		JsonNode json = SchemeIO.parseJson(f.toFile());
-		String hash = SchemeIO.contentHash(SchemeIO.read(json));
+		eu.solven.matmul.NonCubicBilinearAlgorithm alg = SchemeIO.read(json);
+		String hash = SchemeIO.contentHash(alg);
+		// Last moment the matrices are on disk: stamp every field they prove before dropping them.
+		eu.solven.matmul.catalog.ProvenFields.apply((ObjectNode) json, alg, f.getFileName().toString());
 		return MatrixJsonFormatter.format(stubOf((ObjectNode) json, hash, found.get(f.getFileName().toString())));
 	}
 

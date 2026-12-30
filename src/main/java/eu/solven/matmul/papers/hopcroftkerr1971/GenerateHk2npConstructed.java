@@ -301,17 +301,9 @@ public class GenerateHk2npConstructed {
 		String hash7 = SchemeIO.contentHash(alg).substring(0, 7);
 		File out = dir.resolve("2x" + p + "x" + n + "-r" + alg.r + "-hk71-" + hash7 + ".json")
 				.toFile();
+		// Fields + fields_not: proven from the exact coefficients at write time (ProvenFields), not
+		// hand-assembled here (the old list assumed char-0 validity for Z and stamped fields_not = []).
 		SchemeIO.write(alg, out);
-
-		// Fields: integer-exact ⇒ all six; else Q-exact + per-prime reduction.
-		List<String> fields = new ArrayList<>();
-		if (Verifier.isExactNonCubicFp(alg, 2)) fields.add("F2");
-		if (Verifier.isExactNonCubicFp(alg, 3)) fields.add("F3");
-		boolean allInt = allIntegers(alg);
-		if (allInt) fields.add("Z");
-		fields.add("Q");
-		fields.add("R");
-		fields.add("C");
 
 		java.util.Map<String, Object> meta = new java.util.LinkedHashMap<>();
 		meta.put("source", "Hopcroft-Kerr 1971 (constructive, this work)");
@@ -330,7 +322,6 @@ public class GenerateHk2npConstructed {
 				+ " See research/hopcroft-kerr-2np/CONSTRUCTIVE_METHOD.md.");
 		meta.put("verified", verified);
 		SchemeIO.updateFields(out, meta, List.of(), true);
-		injectFieldArrays(out, fields);
 		return out;
 	}
 
@@ -343,15 +334,5 @@ public class GenerateHk2npConstructed {
 			}
 		}
 		return true;
-	}
-
-	private static void injectFieldArrays(File f, List<String> fields) throws Exception {
-		var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-		var root = (tools.jackson.databind.node.ObjectNode) mapper.readTree(Files.readString(f.toPath()));
-		var fa = root.arrayNode();
-		for (String s : fields) fa.add(s);
-		root.set("fields", fa);
-		root.set("fields_not", root.arrayNode());
-		Files.writeString(f.toPath(), eu.solven.matmul.catalog.MatrixJsonFormatter.format(root));
 	}
 }

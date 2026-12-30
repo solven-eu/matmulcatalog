@@ -419,6 +419,8 @@ public final class FreezeLineageLeaves {
 		}
 		if (trial.has("lineage_str")) trial.put("lineage_str", Lineage.prettyString(newLin));
 		if (trial.has("lineage_compact")) trial.put("lineage_compact", Lineage.prettyCompact(newLin));
+		// The frozen replay IS the recorded content (hash checked above): stamp what it proves.
+		eu.solven.matmul.catalog.ProvenFields.apply(trial, after, f.getFileName().toString());
 		if (execute) {
 			// Atomic: a parallel run replays other files that pin this one while it is being rewritten.
 			Path tmp = f.resolveSibling(f.getFileName() + ".freeze-tmp");

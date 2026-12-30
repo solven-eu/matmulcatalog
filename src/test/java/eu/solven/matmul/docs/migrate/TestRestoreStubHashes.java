@@ -71,4 +71,37 @@ public class TestRestoreStubHashes {
 		assertThat(pinned.get("outer").get("ref").asString()).isEqualTo("2x2x2@db11bcc");
 		assertThat(pinned.get("inner").get("ref").asString()).isEqualTo("naive-1x1x2");
 	}
+
+	/**
+	 * The restored content is in hand: its proven fields are stamped (ProvenFields). A drifted stub is skipped by
+	 * every widening pass, so the claim carried through the restore was never checked: 24x24x28-r8434-943d627 kept
+	 * [Q,R,C] over integer coefficients (2026-12-27).
+	 */
+	@Test
+	public void a_restored_stub_gets_the_fields_its_content_proves(@TempDir Path dir) throws Exception {
+		Lineage.Node built = new Lineage.KronProduct(new Lineage.Atom(pin("2x2x2-r7-strassen-db11bcc.json")),
+				new Lineage.Atom("naive-1x1x2"));
+		NonCubicBilinearAlgorithm alg = replayer.replay(built);
+		Path stub = dir.resolve("2x2x4-r14-derived-0000000.json");
+		SchemeIO.writeStub(alg, stub.toFile(), built, List.of("Z", "Q", "R", "C"));
+		underStamp(stub);
+		String winograd = pin("2x2x2-r7-winograd_1971-511df05.json");
+		Files.writeString(stub, Files.readString(stub).replace(pin("2x2x2-r7-strassen-db11bcc.json"), winograd));
+
+		RestoreStubHashes.Result r = RestoreStubHashes.restore(stub, replayer, dir, true, true);
+		assertThat(r.how()).isEqualTo(RestoreStubHashes.How.SUBSTITUTION);
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
+	}
+
+	/** Simulate a stub born before the funnel: fields cut to [Q,R,C], no fields_not. */
+	static void underStamp(Path stub) throws Exception {
+		tools.jackson.databind.node.ObjectNode root = (tools.jackson.databind.node.ObjectNode) SchemeIO
+				.parseJson(stub.toFile());
+		tools.jackson.databind.node.ArrayNode a = root.putArray("fields");
+		a.add("Q").add("R").add("C");
+		root.remove("fields_not");
+		Files.writeString(stub, eu.solven.matmul.catalog.MatrixJsonFormatter.format(root));
+	}
 }

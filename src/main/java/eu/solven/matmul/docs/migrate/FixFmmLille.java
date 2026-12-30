@@ -83,8 +83,10 @@ public final class FixFmmLille {
 						Lineage.prettyCompact(lineage), dst.getFileName());
 				if (apply) {
 					Files.createDirectories(dst.getParent());
-					SchemeIO.writeStub(alg, dst.toFile(), lineage);
-					stamp(dst, fields, "Derived_FMM", null);
+					// The import's claim is only the premise: the stub's own (replayed) coefficients decide
+					// (ProvenFields, inside writeStub) — stamp() must not overwrite them afterwards.
+					SchemeIO.writeStub(alg, dst.toFile(), lineage, fields);
+					stamp(dst, null, "Derived_FMM", null);
 					Files.deleteIfExists(p);  // remove the redundant materialised FMM import
 				}
 				continue;
@@ -179,9 +181,11 @@ public final class FixFmmLille {
 	private static void stamp(Path file, List<String> fields, String source, String attribution)
 			throws java.io.IOException {
 		ObjectNode root = (ObjectNode) MAPPER.readTree(Files.readString(file));
-		ArrayNode arr = root.arrayNode();
-		fields.forEach(arr::add);
-		root.set("fields", arr);
+		if (fields != null) {
+			ArrayNode arr = root.arrayNode();
+			fields.forEach(arr::add);
+			root.set("fields", arr);
+		}
 		root.put("source", source);
 		root.put("commutative", false);
 		root.put("verified", true);

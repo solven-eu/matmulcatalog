@@ -180,4 +180,19 @@ public class TestRestampStubRanks {
 		assertThat(fixed.get("m").asInt()).isEqualTo(48);
 		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F3", "Q", "R", "C");
 	}
+
+	/** An under-stamped stub ([Q,R,C] over integers) is restamped with every field its replay proves. */
+	@Test
+	public void an_under_stamped_stub_is_restamped_with_its_proven_fields(@TempDir Path dir) throws Exception {
+		Lineage.Node lineage = projectionOfStrassen();
+		NonCubicBilinearAlgorithm honest = replayer.replay(lineage);
+		Path stub = dir.resolve("2x2x1-r" + (honest.r - 1) + "-derived-0000000.json");
+		SchemeIO.writeStub(honest, stub.toFile(), lineage, List.of("Q", "R", "C"));
+		TestRestoreStubHashes.underStamp(stub);
+		Files.writeString(stub, Files.readString(stub).replace("\"m\": " + honest.r + ",", "\"m\": " + (honest.r - 1) + ","));
+		Path out = RestampStubRanks.restamp(stub, replayer);
+		JsonNode fixed = SchemeIO.parseJson(out.toFile());
+		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
+		assertThat(fixed.get("fields_not").toString()).isEqualTo("[]");
+	}
 }

@@ -330,7 +330,7 @@ public class RepinDanglingLineageRefs {
 					&& (replayedHash.equals(exactAnchor) || replayedHash.startsWith(exactAnchor))) {
 				full.forEach(successHint::put);
 				if (apply) {
-					writeRepaired(p, trial, node.get(), null);
+					writeRepaired(p, trial, node.get(), null, replayed);
 				}
 				return "REPINNED_BITEXACT";
 			}
@@ -352,15 +352,15 @@ public class RepinDanglingLineageRefs {
 			String newHash = SchemeIO.contentHash(bestRegenAlg);
 			if (storedHash != null) rewriteMap.put(storedHash, newHash);
 			if (apply) {
-				writeRepaired(p, bestRegen, SchemeIO.readLineage(bestRegen).orElseThrow(), newHash);
+				writeRepaired(p, bestRegen, SchemeIO.readLineage(bestRegen).orElseThrow(), newHash, bestRegenAlg);
 			}
 			return "REGENERATED";
 		}
 		return "QUARANTINE";
 	}
 
-	private void writeRepaired(Path p, ObjectNode trial, Lineage.Node node, String newHash)
-			throws Exception {
+	private void writeRepaired(Path p, ObjectNode trial, Lineage.Node node, String newHash,
+			eu.solven.matmul.NonCubicBilinearAlgorithm alg) throws Exception {
 		trial.put("lineage_str", Lineage.prettyString(node));
 		trial.put("lineage_compact", Lineage.prettyCompact(node));
 		if (newHash != null) {
@@ -368,6 +368,8 @@ public class RepinDanglingLineageRefs {
 			// Content changed: per-content metrics are stale; EnrichSchemeMetrics re-stamps.
 			for (String f : STALE_METRIC_FIELDS) trial.remove(f);
 		}
+		// The regenerated content is in hand: stamp the fields it proves (the old claim is the premise).
+		if (alg != null) eu.solven.matmul.catalog.ProvenFields.apply(trial, alg, p.getFileName().toString());
 		Files.writeString(p, MatrixJsonFormatter.format(trial));
 	}
 
