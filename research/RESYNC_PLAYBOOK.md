@@ -110,6 +110,12 @@ $M eu.solven.matmul.docs.migrate.MaterialiseDceRecombinations -Dexec.args="--fie
 #    for dims > 16). Re-plan the existing recombination stubs too (ApplyMergePlanToStubs):
 $M eu.solven.matmul.docs.migrate.MaterialiseMergeRecombinations -Dexec.args="--field=Q --targets=NxMxP[:posted[:issue]],… --bases=2x2x2 --top=60 --restarts=8 --execute"
 $M eu.solven.matmul.docs.migrate.ApplyMergePlanToStubs -Dexec.args="--field=Q --max-dim=16 --execute"
+#    dims 17–32 (2026-12-31: 15.6k stubs): every derived stub, recombinations re-planned, the others replayed for
+#    their free merges (--all-stubs); a new best over ANY field it is proven valid over is written (Z/F2/F3 too).
+#    Order the list: stubs with mergeable_products > 0, then recombinations, then the rest, catalog-best first.
+$M eu.solven.matmul.docs.migrate.ApplyMergePlanToStubs -Dexec.args="--field=Q --min-dim=17 --max-dim=32 --all-stubs --threads=3 --files=<list> --tsv=<out.tsv> --execute"
+#    then stamp the verdicts (discovery true/false/TBD + attribution_for_rank) checked against FMM/Perminov/upstream ranks:
+$M eu.solven.matmul.docs.migrate.StampDiscoveryVerdicts -Dexec.args="--verdicts=<path\tdiscovery\tattribution\tnote>.tsv --execute"
 #    free merges inside a named scheme (shared-products census hits; the child is the pin's own lineage):
 $M eu.solven.matmul.docs.migrate.MergeSharedOnSchemes -Dexec.args="--files=known/sectionN/<file>.json,… --execute"
 $M eu.solven.matmul.docs.migrate.MaterialiseSerendipitousWins -Dexec.args="--shapes=..."   # serendipitous products

@@ -141,3 +141,56 @@ on branch `shared-products`; registered here with `MergeSharedOnSchemes`, child 
 first shape match while the lineage it wrote used the explicit axis map; on a leaf with repeated dims
 the two differ and the lineage replayed to a non-scheme. Merges already present in the plain build
 were also dropped from the recorded steps (⟨5,10,11⟩ planned 385, replayed 389).
+
+## 4. Full pass over dims 17–32 (2026-12-31)
+
+Every derived stub of max dimension 17–32 (15,629 files) went through `ApplyMergePlanToStubs --all-stubs`
+(3 threads; order: the 29 stubs with `mergeable_products > 0`, then the 5,149 recombination stubs, then the
+10,451 others, catalog-best first). Recombination stubs with recorded leaves are re-planned (`plan`); every
+other stub is replayed and its free merges taken (`free`: `SharedProductCensus` gate, then
+`SharedFactorMerge`, child = the stub's own lineage). A shrink is written when it beats the catalog-best of its
+shape over **any** field it is proven valid over (Z, Q, R, C, F₂, F₃), through `writeStub` (ProvenFields).
+Every count is a **bound**.
+
+| | stubs |
+| --- | --- |
+| planned (`plan`) | 3,381 |
+| replayed for free merges (`free`) | 10,264 |
+| F₂-only (out of the rational planner's scope; 424 of them first reported as errors, now `skip-field`) | 1,984 |
+| shrunk | 1,694 (26,262 products) |
+| written as a new best in some field | 582 (489 kept after pruning stubs a later one dominates) |
+
+Histogram (products saved → stubs): 1: 262, 2: 186, 3–5: 341, 6–10: 261, 11–20: 248, 21–50: 276,
+51–100: 98, 101–200: 21. The large savings are free merges on **projection** stubs (`⟨…⟩ ∖[…]`): a
+projection zeroes rows, and products that then coincide or share a factor are not merged by the closure (the
+census of `research/SHARED_PRODUCTS_CENSUS.md` had seen it on FMM's ⟨27,28,28⟩). Most of the Z/F₂ records
+come from there: the merge keeps integrality whenever the slice rewrite has ±1 ratios.
+
+Gaps run (`MaterialiseMergeRecombinations --top=30 --restarts=4 --threads=3`, the 303 shapes of dims 17–32
+where an FMM / Perminov / upstream-repository rank is below ours, almost all Orly 2026 thin shapes): 2 new
+bests, Q⟨7,8,17⟩ 632 (FMM 635) and Q⟨8,22,23⟩ 2432 (= FMM 2432, a plain tiling the closure had not priced).
+The ⟨2,2,2⟩ tilings do not reach Orly's thin-shape ranks (⟨3,23,29⟩: 1490 vs his 1436).
+
+Cascade (concat / Kron on the parents of the new bests, `SchemeSweep --mode=materialize
+--strategies=concat,kron`, candidate shapes chosen by exact rank arithmetic, iterated to a fixpoint per field):
+1,486 more stubs, almost all Z (the integer catalog above dim 16 is thin: ⟨3,24,26⟩ had no Z scheme at all).
+
+Discovery verdicts (`StampDiscoveryVerdicts`, per field, against this catalog on master and the FMM-Lille,
+Perminov and upstream-repository rank snapshots in `references/catalogs/`): Q 106 below every published
+rank, 17 matched by one (Orly 2026 thin shapes, FMM ⟨8,22,23⟩); Z / F₂ / F₃ records are `true` when no
+external rank is lower, `TBD` when only an upstream rank of unknown field is.
+
+**Exactness.** A planned recombination is verified in full (`Verifier.isExactNonCubic`). A free merge is not:
+its replay proves exactly that each recorded group shares its factor, preserves its slice and drops only zero
+products (`SharedFactorMerge.apply`), so the merged scheme computes the child's tensor; the child is a catalog
+stub. The full modular check took 5–10 min per candidate on the dense projection stubs of dims 20–32.
+
+**Bug found** (guarded by `TestRecursiveMaterialiserZGate`): a `--field=Z` materialise sweep offered the
+DIS09 / Pan-TA cube (denominators) for ⟨18..32⟩ cubes; the characteristic-0 spot-check accepted it and the
+sweep wrote ten "wins" over the Z catalog stamped `fields_not [F2, Z]`. `verifiesOver(Z, …)` now requires
+integer coefficients and `writeToDisk` refuses any stamp without the sweep's field (it did only for F₂/F₃).
+The nine of those cubes that beat the F₃ catalog are kept as F₃ records; the ⟨18,18,18⟩ one beat nothing and
+was deleted.
+
+**Not done.** F₂-only stubs (1,984) need a characteristic-2 planner. 133 shrunk stubs that are not the best of
+their shape are pinned leaves of 319 other stubs; those users were scanned by the same pass, nothing to add.

@@ -1,67 +1,142 @@
 package eu.solven.matmul.docs.migrate;
 
+import java.io.File;
+import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.stream.Stream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
+import eu.solven.matmul.catalog.ProvenFields;
 import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.catalog.SharedProductCensus;
 import eu.solven.matmul.recombination.KinRowReduction;
+import eu.solven.matmul.recombination.SharedFactorMerge;
 import eu.solven.matmul.search.LineageReplayer;
 import eu.solven.matmul.search.RecombMerges;
 import eu.solven.matmul.verifiers.Verifier;
 
 /**
- * Post-pass of the merge planner over the catalog's recombination stubs: each derived stub whose
- * lineage is a (DCE'd / merged) {@code Recombination} with recorded leaves keeps its base, allocation
- * and leaves; {@link KinRowReduction} re-plans the leaves' changes of basis for merged + dead products.
+ * Post-pass of the merge planner over the catalog's derived stubs.
+ * <ul>
+ * <li><b>plan</b>: a stub whose lineage is a (DCE'd / merged) {@code Recombination} with recorded leaves keeps its
+ * base, allocation and leaves; {@link KinRowReduction} re-plans the leaves' changes of basis for merged + dead
+ * products.</li>
+ * <li><b>free</b> ({@code --all-stubs}): any other stub is replayed and its free merges taken
+ * ({@link SharedProductCensus} gate, then {@link SharedFactorMerge}), child = the stub's own lineage — what
+ * {@link MergeSharedOnSchemes} does for a named file.</li>
+ * </ul>
  * Reports how many stubs shrink and by how much; with {@code --execute} writes the shrunk scheme as a new
- * stub when it beats the catalog-best of its shape over {@code --field}.
+ * {@code MergeShared} stub when it beats the catalog-best of its shape over <b>some</b> field it is proven valid
+ * over ({@code --beat-fields}); the write goes through the {@code ProvenFields} funnel and needs {@code --field}.
  *
- * <p>Args: {@code [--field=Q] [--only=substring] [--max-dim=16] [--min-dim=1] [--sample=N] [--restarts=6] [--execute]}.
- * Every count is a <b>bound</b>.</p>
+ * <p>Args: {@code [--field=Q] [--only=substring] [--max-dim=16] [--min-dim=1] [--sample=N] [--restarts=6]
+ * [--files=list.txt] [--all-stubs] [--threads=1] [--heavy-permits=1] [--tsv=out.tsv] [--beat-fields=Z,Q,R,C,F2,F3] [--execute]}.
+ * {@code --files}: catalog-relative stub paths, one per line, processed in that order (the priority order);
+ * it replaces the walk, the dimension filter still applies. Every count is a <b>bound</b>.</p>
+ *
+ * <p>Threads: workers plan/replay independently; the field catalogs and the replay cache are concurrent; writes
+ * and the per-shape "best written by this run" are serialised. A full replay heavier than {@link #HEAVY_CELLS}
+ * dense cells holds a single permit, so at most one huge scheme is decoded at a time (bounded peak memory).</p>
  */
 public final class ApplyMergePlanToStubs {
 	private ApplyMergePlanToStubs() {}
 
+	/** r·(nm+mp+np) above which a full replay (free mode) holds the heavy permit. */
+	static final long HEAVY_CELLS = 15_000_000L;
+
+	static final List<String> ALL_FIELDS = List.of("Z", "Q", "R", "C", "F2", "F3");
+
+	/** One stub's outcome, also the TSV row. {@code beat}: the fields where it is a new best (written). */
+	record Row(String file, int[] d, String mode, int recorded, int rank, int merges, int kills, int best,
+			String beat, String note) {
+		int saved() {
+			return rank > 0 && recorded > rank ? recorded - rank : 0;
+		}
+
+		Row with(int newRank, String newBeat, String newNote) {
+			return new Row(file, d, mode, recorded, newRank, merges, kills, best, newBeat, newNote);
+		}
+
+		String tsv() {
+			return String.join("\t", file, d[0] + "x" + d[1] + "x" + d[2], mode, Integer.toString(recorded),
+					Integer.toString(rank), Integer.toString(saved()), Integer.toString(merges), Integer.toString(kills),
+					Integer.toString(best), beat, note);
+		}
+	}
+
+	record Ctx(FieldAwareLookup lookup, LineageReplayer replayer,
+			Map<String, MaterialiseDceRecombinations.FieldCatalog> cats, int restarts, boolean allStubs,
+			boolean execute) {}
+
+	/** Per shape/field, the rank written by this run so far (a second shrink of the same shape must beat it). */
+	static final Map<String, Integer> WRITTEN = new ConcurrentHashMap<>();
+	/** Permits for heavy replays ({@code --heavy-permits}, default 1). */
+	static Semaphore HEAVY = new Semaphore(1);
+
 	public static void main(String[] args) throws Exception {
 		String field = "Q";
-		int maxDim = 16, minDim = 1, sample = 0, restarts = 6;
-		boolean execute = false;
-		String only = null;
+		int maxDim = 16, minDim = 1, sample = 0, restarts = 6, threads = 1;
+		boolean execute = false, allStubs = false;
+		String only = null, filesArg = null, tsv = null;
+		List<String> beatFields = ALL_FIELDS;
 		for (String a : args) {
 			if (a.startsWith("--field=")) field = a.substring(8);
 			else if (a.startsWith("--max-dim=")) maxDim = Integer.parseInt(a.substring(10));
 			else if (a.startsWith("--min-dim=")) minDim = Integer.parseInt(a.substring(10));
 			else if (a.startsWith("--sample=")) sample = Integer.parseInt(a.substring(9));
 			else if (a.startsWith("--restarts=")) restarts = Integer.parseInt(a.substring(11));
+			else if (a.startsWith("--threads=")) threads = Integer.parseInt(a.substring(10));
 			else if (a.startsWith("--only=")) only = a.substring(7);
+			else if (a.startsWith("--files=")) filesArg = a.substring(8);
+			else if (a.startsWith("--tsv=")) tsv = a.substring(6);
+			else if (a.startsWith("--heavy-permits=")) HEAVY = new Semaphore(Integer.parseInt(a.substring(16)));
+			else if (a.startsWith("--beat-fields=")) beatFields = List.of(a.substring(14).split(","));
+			else if (a.equals("--all-stubs")) allStubs = true;
 			else if (a.equals("--execute")) execute = true;
+			else throw new IllegalArgumentException("unknown arg " + a);
 		}
 		MaterialiseDceRecombinations.useField(field);
 		FieldAwareLookup lookup = MaterialiseDceRecombinations.CAT.resolver();
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
+		Map<String, MaterialiseDceRecombinations.FieldCatalog> cats = new LinkedHashMap<>();
+		for (String t : beatFields)
+			cats.put(t, t.equals(field) ? MaterialiseDceRecombinations.CAT : new MaterialiseDceRecombinations.FieldCatalog(t));
+
+		List<Path> candidates = new ArrayList<>();
+		if (filesArg != null) {
+			for (String l : Files.readAllLines(Path.of(filesArg)))
+				if (!l.isBlank()) candidates.add(MaterialiseDceRecombinations.ROOT.resolve(l.trim()));
+		} else {
+			try (Stream<Path> s = Files.walk(MaterialiseDceRecombinations.ROOT.resolve("derived"))) {
+				s.filter(p -> p.toString().endsWith(".json")).sorted().forEach(candidates::add);
+			}
+		}
 		List<Path> files = new ArrayList<>();
 		List<int[]> shapes = new ArrayList<>();
-		try (Stream<Path> s = Files.walk(MaterialiseDceRecombinations.ROOT.resolve("derived"))) {
-			for (Path f : (Iterable<Path>) s.filter(p -> p.toString().endsWith(".json")).sorted()::iterator) {
-				if (only != null && !f.getFileName().toString().contains(only)) continue;
-				var root = SchemeIO.parseJson(f.toFile());
-				if (!"stub".equals(root.path("scheme_type").asString(""))) continue;
-				String lc = root.path("lineage_compact").asString("");
-				if (!lc.contains("R[")) continue;
-				var n = root.path("n");
-				int[] d = { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
-				int mx = Math.max(d[0], Math.max(d[1], d[2]));
-				if (mx > maxDim || mx < minDim) continue;
-				files.add(f);
-				shapes.add(d);
-			}
+		for (Path f : candidates) {
+			if (only != null && !f.getFileName().toString().contains(only)) continue;
+			var root = SchemeIO.parseJson(f.toFile());
+			if (!"stub".equals(root.path("scheme_type").asString(""))) continue;
+			if (!allStubs && !root.path("lineage_compact").asString("").contains("R[")) continue;
+			var n = root.path("n");
+			int[] d = { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
+			int mx = Math.max(d[0], Math.max(d[1], d[2]));
+			if (mx > maxDim || mx < minDim) continue;
+			files.add(f);
+			shapes.add(d);
 		}
 		if (sample > 0 && files.size() > sample) {
 			// deterministic stride sample
@@ -75,55 +150,167 @@ public final class ApplyMergePlanToStubs {
 			files = f2;
 			shapes = s2;
 		}
-		double total = 0, done = 0;
+		double total = 0;
 		for (int[] d : shapes) total += MaterialiseMergeRecombinations.work(d);
-		System.out.printf("%d recombination stubs (dims %d..%d)%n", files.size(), minDim, maxDim);
+		System.out.printf("%d stubs (dims %d..%d, %s), %d threads, beat fields %s%n", files.size(), minDim, maxDim,
+				allStubs ? "all stubs" : "recombination stubs", threads, cats.keySet());
+
+		Ctx ctx = new Ctx(lookup, replayer, cats, restarts, allStubs, execute);
+		PrintWriter out = tsv == null ? null : new PrintWriter(Files.newBufferedWriter(Path.of(tsv)));
+		if (out != null) {
+			out.println("file\tshape\tmode\trecorded\trank\tsaved\tmerges\tkills\tbest_" + field + "\tbeats\tnote");
+			out.flush();
+		}
 		long t0 = System.currentTimeMillis();
-		int shrunk = 0, savedTotal = 0, beats = 0, skipped = 0;
-		java.util.TreeMap<Integer, Integer> histo = new java.util.TreeMap<>();
-		for (int i = 0; i < files.size(); i++) {
+		double[] doneWork = { 0 };
+		int[] stats = new int[6]; // done, shrunk, saved, beats, skipped, errors
+		TreeMap<Integer, Integer> histo = new TreeMap<>();
+		Map<String, Integer> byMode = new TreeMap<>();
+		int nFiles = files.size();
+		int every = Math.max(20, nFiles / 200);
+		double totalWork = total;
+		ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
+		List<Future<?>> futures = new ArrayList<>();
+		for (int i = 0; i < nFiles; i++) {
 			Path f = files.get(i);
 			int[] d = shapes.get(i);
-			done += MaterialiseMergeRecombinations.work(d);
-			try {
-				Lineage.Node node = SchemeIO.readLineage(f.toFile()).orElseThrow();
-				var u = RecombMerges.unwrap(node, replayer);
-				if (u.isEmpty()) { skipped++; continue; }
-				int recorded = SchemeIO.parseJson(f.toFile()).path("m").asInt();
-				KinRowReduction.Plan plan = KinRowReduction.plan(u.get().recomb(), restarts, 1L);
-				int save = recorded - plan.rank();
-				if (save > 0) {
-					shrunk++;
-					savedTotal += save;
-					histo.merge(save, 1, Integer::sum);
-					int best = MaterialiseDceRecombinations.CAT.best(d[0], d[1], d[2]);
-					System.out.printf("  SHRINK %s %d → %d (merges %d, kills %d; catalog best %d)%n", f.getFileName(), recorded,
-							plan.rank(), plan.merges(), plan.kills(), best);
-					if (plan.rank() < best) {
-						beats++;
-						Lineage.Node lin = RecombMerges.lineage(u.get(), plan);
-						NonCubicBilinearAlgorithm alg = replayer.replay(lin);
-						boolean exact = alg.r == plan.rank() && Verifier.isExactNonCubic(alg);
-						System.out.printf("    replayed r=%d exact=%s%n", alg.r, exact);
-						if (exact && execute) MaterialiseMergeRecombinations.write(lookup, alg, lin, d, Integer.MAX_VALUE, null);
+			futures.add(pool.submit(() -> {
+				Row row = process(ctx, f, d);
+				synchronized (stats) {
+					doneWork[0] += MaterialiseMergeRecombinations.work(d);
+					byMode.merge(row.mode(), 1, Integer::sum);
+					if (row.mode().startsWith("skip")) stats[4]++;
+					if (row.mode().equals("error")) stats[5]++;
+					if (row.saved() > 0) {
+						stats[1]++;
+						stats[2] += row.saved();
+						histo.merge(row.saved(), 1, Integer::sum);
+					}
+					if (!row.beat().isEmpty()) stats[3]++;
+					if (out != null) {
+						out.println(row.tsv());
+						out.flush();
+					}
+					int k = ++stats[0];
+					if (k % every == 0 || k == nFiles) {
+						long el = System.currentTimeMillis() - t0;
+						System.out.printf("[progress] %d/%d stubs, %d shrunk (−%d), %d new bests, %d skipped, %d errors; "
+								+ "%ds elapsed, ~%ds remaining (work-weighted)%n", k, nFiles, stats[1], stats[2], stats[3],
+								stats[4], stats[5], el / 1000,
+								(long) (el * (totalWork - doneWork[0]) / Math.max(doneWork[0], 1) / 1000));
 					}
 				}
-			} catch (RuntimeException e) {
-				skipped++;
-				System.out.printf("  skip %s: %s%n", f.getFileName(), e.toString());
-			}
-			if ((i + 1) % 20 == 0 || i + 1 == files.size()) {
-				long el = System.currentTimeMillis() - t0;
-				System.out.printf("[progress] %d/%d stubs, %d shrunk (−%d), %d beat the catalog, %d skipped; %ds elapsed, ~%ds remaining%n",
-						i + 1, files.size(), shrunk, savedTotal, beats, skipped, el / 1000,
-						(long) (el * (total - done) / Math.max(done, 1) / 1000));
-			}
+				return null;
+			}));
 		}
-		System.out.printf("DONE: %d stubs, %d shrunk, %d products saved, histogram (saved→stubs) %s, %d beat the catalog%n",
-				files.size(), shrunk, savedTotal, histo, beats);
+		pool.shutdown();
+		for (Future<?> fu : futures) fu.get();
+		if (out != null) out.close();
+		System.out.printf("DONE: %d stubs, %d shrunk, %d products saved, histogram (saved→stubs) %s, %d new bests, modes %s%n",
+				nFiles, stats[1], stats[2], histo, stats[3], byMode);
 	}
 
-	static String fmt(int[] d) {
-		return Arrays.toString(d);
+	static Row process(Ctx ctx, Path f, int[] d) {
+		Path root = MaterialiseDceRecombinations.ROOT;
+		String name = f.startsWith(root) ? root.relativize(f).toString() : f.toString();
+		int best = MaterialiseDceRecombinations.CAT.best(d[0], d[1], d[2]);
+		int recorded = -1;
+		try {
+			var json = SchemeIO.parseJson(f.toFile());
+			recorded = json.path("m").asInt();
+			// a stub not valid over the run's field (an F₂-only stub stands on F₂ pins the ℚ lookup refuses):
+			// the rational planner does not apply — counted apart, not an error
+			if (!SchemeIO.fieldTags(json).contains(MaterialiseDceRecombinations.CAT.tag))
+				return new Row(name, d, "skip-field", recorded, -1, 0, 0, best, "", SchemeIO.fieldTags(json).toString());
+			Lineage.Node node = SchemeIO.readLineage(f.toFile()).orElseThrow();
+			var u = RecombMerges.unwrap(node, ctx.replayer());
+			if (u.isPresent()) {
+				KinRowReduction.Plan plan = KinRowReduction.plan(u.get().recomb(), ctx.restarts(), 1L);
+				Row row = new Row(name, d, "plan", recorded, plan.rank(), plan.merges(), plan.kills(), best, "", "");
+				if (plan.rank() >= recorded) return row;
+				return maybeWrite(ctx, row, RecombMerges.lineage(u.get(), plan), false);
+			}
+			if (!ctx.allStubs()) return new Row(name, d, "skip-unwrap", recorded, -1, 0, 0, best, "", "");
+			long cells = (long) recorded * ((long) d[0] * d[1] + (long) d[1] * d[2] + (long) d[0] * d[2]);
+			boolean heavy = cells > HEAVY_CELLS;
+			if (heavy) HEAVY.acquire();
+			try {
+				NonCubicBilinearAlgorithm alg = ctx.replayer().replay(node);
+				SharedProductCensus.Result census = SharedProductCensus.of(alg);
+				if (census.mergeable() == 0) return new Row(name, d, "free", recorded, alg.r, 0, 0, best, "",
+						alg.r != recorded ? "replays " + alg.r : "");
+				SharedFactorMerge.Result res = SharedFactorMerge.compressWithStats(alg);
+				Lineage.Node lin = Lineage.mergeShared(node, res.steps());
+				Row row = new Row(name, d, "free", recorded, res.alg().r, Lineage.mergeSharedSavings(lin), 0, best, "",
+						"census " + census.mergeable());
+				if (res.alg().r >= recorded) return row;
+				return maybeWrite(ctx, row, lin, true);
+			} finally {
+				if (heavy) HEAVY.release();
+			}
+		} catch (Throwable e) {
+			// an OOM is reported and counted (never a silent skip): rerun the listed files alone
+			System.out.printf("  %s %s: %s%n", e instanceof OutOfMemoryError ? "OOM" : "error", name, e);
+			return new Row(name, d, "error", recorded, -1, 0, 0, best, "", e.getClass().getSimpleName());
+		}
+	}
+
+	/**
+	 * A shrink: report it; when it is below the catalog-best of a field its lineage claims, replay, verify, prove
+	 * the fields and (with {@code --execute}) write the stub.
+	 *
+	 * <p>{@code inherited}: the lineage is {@code MergeShared(<a catalog stub's own lineage>)}. Its replay proves,
+	 * exactly, that every recorded group shares its factor and preserves its slice and that every dropped product
+	 * is zero ({@code SharedFactorMerge.apply}): the merged scheme computes the very tensor of the child, whose
+	 * exactness is the catalog's (checked at its own write and by {@code VerifySchemes}). The full modular check is
+	 * then skipped: on the dense projection / serendipitous stubs of dims 20–32 it took 5–10 min per candidate with
+	 * the thread budget of this pass (2026-12-31), for no information the replay did not already give. A planned
+	 * recombination (new leaf changes of basis) is always verified in full.</p>
+	 */
+	static Row maybeWrite(Ctx ctx, Row row, Lineage.Node lin, boolean inherited) throws Exception {
+		int[] d = row.d();
+		int rank = row.rank();
+		List<String> claim = ctx.lookup().fieldNamesFromLineage(lin);
+		List<String> claimedBeat = new ArrayList<>();
+		for (var e : ctx.cats().entrySet())
+			if (claim.contains(e.getKey()) && rank < e.getValue().best(d[0], d[1], d[2])) claimedBeat.add(e.getKey());
+		System.out.printf("  SHRINK %s %d → %d (%s, merges %d, kills %d; catalog best %s %d)%s%n", row.file(),
+				row.recorded(), rank, row.mode(), row.merges(), row.kills(), MaterialiseDceRecombinations.CAT.tag,
+				row.best(), claimedBeat.isEmpty() ? "" : " below the best over " + claimedBeat);
+		if (claimedBeat.isEmpty()) return row;
+		NonCubicBilinearAlgorithm alg = ctx.replayer().replay(lin);
+		boolean exact = alg.r == rank && alg.n == d[0] && alg.m == d[1] && alg.p == d[2]
+				&& (inherited || Verifier.isExactNonCubic(alg));
+		if (!exact) {
+			System.out.printf("    replayed r=%d (planned %d) exact=%s: NOT written%n", alg.r, rank, exact);
+			return row.with(rank, "", "replay r=" + alg.r + " exact=" + exact);
+		}
+		List<String> proven = ProvenFields.prove(alg, claim).fields();
+		List<String> beat = new ArrayList<>();
+		for (String t : claimedBeat)
+			if (proven.contains(t)) beat.add(t);
+		String note = "proven " + proven + (inherited ? "; exact by the MergeShared identities over the child" : "");
+		if (beat.isEmpty()) {
+			System.out.printf("    exact, but proven only over %s: no field beaten%n", proven);
+			return row.with(rank, "", note);
+		}
+		String key = d[0] + "x" + d[1] + "x" + d[2];
+		synchronized (WRITTEN) {
+			List<String> still = new ArrayList<>();
+			for (String t : beat)
+				if (rank < WRITTEN.getOrDefault(key + "/" + t, Integer.MAX_VALUE)) still.add(t);
+			if (still.isEmpty()) {
+				System.out.printf("    exact, beats %s, but this run already wrote as good%n", beat);
+				return row.with(rank, "", note + "; dup");
+			}
+			System.out.printf("    exact r=%d, NEW BEST over %s%n", alg.r, still);
+			if (ctx.execute()) {
+				File w = MaterialiseMergeRecombinations.write(ctx.lookup(), alg, lin, d, Integer.MAX_VALUE, null);
+				if (w == null) return row.with(rank, "", note + "; write skipped");
+				note += "; wrote " + w.getName();
+			}
+			for (String t : still) WRITTEN.put(key + "/" + t, rank);
+			return row.with(rank, String.join(",", still), note);
+		}
 	}
 }

@@ -247,6 +247,24 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Disk-presence guards for the full dims 17–32 stub post-pass (2026-12-31, {@code ApplyMergePlanToStubs
+	 * --all-stubs}): one row per mechanism. A re-planned recombination (leaf changes of basis, merges + kills):
+	 * Q⟨17,23,27⟩ 5932 → 5917 (FMM 5946); free merges on a projection stub: Q⟨27,31,31⟩ 12610 → 12596 and
+	 * Z⟨9,22,30⟩ 3522 → 3505 (integer merges, still valid over F₂); the uneven ⟨2,2,2⟩ tiling the gap run found:
+	 * Q⟨7,8,17⟩ 636 → 632 (FMM 635). None is re-derivable by the closure (it prices by rank arithmetic, it cannot see
+	 * merges). Bounds, ≤.
+	 */
+	@Test
+	public void retains_kin_row_full_pass_wins() {
+		assertThat(lookup.findRank(17, 23, 27)).as("Q⟨17,23,27⟩ re-planned recombination").isLessThanOrEqualTo(5917);
+		assertThat(lookup.findRank(27, 31, 31)).as("Q⟨27,31,31⟩ free merges of a projection stub")
+				.isLessThanOrEqualTo(12596);
+		assertThat(lookup.findRank(7, 8, 17)).as("Q⟨7,8,17⟩ merge-priced uneven tiling").isLessThanOrEqualTo(632);
+		assertThat(new FieldAwareLookup("Z").findRank(9, 22, 30)).as("Z⟨9,22,30⟩ integer free merges")
+				.isLessThanOrEqualTo(3505);
+	}
+
+	/**
 	 * Disk-presence guards for the fmm-gap 2026-07-07 dim-7-outer-base wins
 	 * (`Recombination(base=⟨3,4,7⟩:63 DPS, deficient block)`). The default pool
 	 * caps non-cubic bases at maxBaseDim=5, so the COMPUTE pipeline cannot

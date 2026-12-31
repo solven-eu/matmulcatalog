@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +31,8 @@ import eu.solven.matmul.verifiers.Verifier;
  * <b>bound</b> (greedy planner, bounded candidate list).</p>
  *
  * <p>Args: {@code --field=Q --targets=NxMxP[:posted[:issue]],… [--bases=2x2x2] [--top=40]
- * [--restarts=12] [--execute]}.</p>
+ * [--restarts=12] [--threads=1] [--execute]}. Targets run in parallel over {@code --threads}; the leaf memo is
+ * concurrent, writes are serialised.</p>
  */
 public final class MaterialiseMergeRecombinations {
 	private MaterialiseMergeRecombinations() {}
@@ -42,7 +42,7 @@ public final class MaterialiseMergeRecombinations {
 
 	public static void main(String[] args) throws Exception {
 		String field = "Q", targets = null, basesArg = "2x2x2";
-		int top = 40, restarts = 12;
+		int top = 40, restarts = 12, threads = 1;
 		boolean execute = false;
 		for (String a : args) {
 			if (a.startsWith("--field=")) field = a.substring(8);
@@ -51,6 +51,7 @@ public final class MaterialiseMergeRecombinations {
 			else if (a.startsWith("--bases=")) basesArg = a.substring(8);
 			else if (a.startsWith("--top=")) top = Integer.parseInt(a.substring(6));
 			else if (a.startsWith("--restarts=")) restarts = Integer.parseInt(a.substring(11));
+			else if (a.startsWith("--threads=")) threads = Integer.parseInt(a.substring(10));
 			else if (a.equals("--execute")) execute = true;
 		}
 		if (targets == null) throw new IllegalArgumentException("--targets is required");
@@ -58,37 +59,47 @@ public final class MaterialiseMergeRecombinations {
 		FieldAwareLookup lookup = MaterialiseDceRecombinations.CAT.resolver();
 		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
 		List<MaterialiseDceRecombinations.Base> bases = MaterialiseDceRecombinations.loadBases(lookup, replayer, basesArg);
-		Map<String, List<MaterialiseDceRecombinations.Leaf>> leafMemo = new HashMap<>();
-		String[] toks = targets.split(",");
+		Map<String, List<MaterialiseDceRecombinations.Leaf>> leafMemo = new java.util.concurrent.ConcurrentHashMap<>();
+		List<String> toks = new ArrayList<>();
+		for (String t : targets.split(",")) if (!t.isBlank()) toks.add(t.trim());
 		long t0 = System.currentTimeMillis();
-		double workDone = 0, workTotal = 0;
-		for (String t : toks) if (!t.isBlank()) workTotal += work(MaterialiseDceRecombinations.parse(t.trim().split(":")[0]));
-		int done = 0;
-		for (String t : toks) {
-			t = t.trim();
-			if (t.isEmpty()) continue;
+		double[] work = { 0, 0 }; // done, total
+		for (String t : toks) work[1] += work(MaterialiseDceRecombinations.parse(t.split(":")[0]));
+		int[] done = { 0 };
+		boolean doWrite = execute;
+		int topK = top, nRestarts = restarts;
+		java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(Math.max(1, threads));
+		List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
+		for (String t : toks) futures.add(pool.submit(() -> {
 			String[] tp = t.split(":");
 			int[] d = MaterialiseDceRecombinations.parse(tp[0]);
 			int posted = tp.length > 1 ? Integer.parseInt(tp[1]) : Integer.MAX_VALUE;
 			String issue = tp.length > 2 ? tp[2] : null;
 			int ours = MaterialiseDceRecombinations.CAT.best(d[0], d[1], d[2]);
-			Found f = search(replayer, bases, leafMemo, d, top, restarts);
-			done++;
-			workDone += work(d);
-			long el = System.currentTimeMillis() - t0;
-			long eta = workDone == 0 ? 0 : (long) (el * (workTotal - workDone) / workDone / 1000);
-			System.out.printf("[progress] %d/%d %s ours=%d posted=%s → %s (%ds elapsed, ~%ds remaining)%n", done, toks.length,
-					tp[0], ours, posted == Integer.MAX_VALUE ? "-" : posted,
-					f == null ? "none" : f.rank + " (plain " + f.plain + ", merges " + f.merges + ", kills " + f.kills + ") "
-							+ f.describe,
-					el / 1000, eta);
-			if (f == null || f.rank >= ours) continue;
+			Found f = search(replayer, bases, leafMemo, d, topK, nRestarts);
+			synchronized (done) {
+				done[0]++;
+				work[0] += work(d);
+				long el = System.currentTimeMillis() - t0;
+				long eta = work[0] == 0 ? 0 : (long) (el * (work[1] - work[0]) / work[0] / 1000);
+				System.out.printf("[progress] %d/%d %s ours=%d posted=%s → %s (%ds elapsed, ~%ds remaining, work-weighted)%n",
+						done[0], toks.size(), tp[0], ours, posted == Integer.MAX_VALUE ? "-" : posted,
+						f == null ? "none" : f.rank + " (plain " + f.plain + ", merges " + f.merges + ", kills " + f.kills + ") "
+								+ f.describe,
+						el / 1000, eta);
+			}
+			if (f == null || f.rank >= ours) return null;
 			NonCubicBilinearAlgorithm alg = replayer.replay(f.lineage);
 			boolean exact = alg.n == d[0] && alg.m == d[1] && alg.p == d[2] && Verifier.isExactNonCubic(alg);
-			System.out.printf("   replayed r=%d (planned %d) exact=%s%n", alg.r, f.rank, exact);
-			if (!exact || alg.r >= ours) continue;
-			if (execute) write(lookup, alg, f.lineage, d, posted, issue);
-		}
+			System.out.printf("   %s replayed r=%d (planned %d) exact=%s%n", tp[0], alg.r, f.rank, exact);
+			if (!exact || alg.r >= ours) return null;
+			if (doWrite) synchronized (MaterialiseMergeRecombinations.class) {
+				write(lookup, alg, f.lineage, d, posted, issue);
+			}
+			return null;
+		}));
+		pool.shutdown();
+		for (java.util.concurrent.Future<?> fu : futures) fu.get();
 	}
 
 	/** Work weight of a target (matrix entries × an operand dim): the ETA weighting. */
@@ -191,7 +202,8 @@ public final class MaterialiseMergeRecombinations {
 		return v;
 	}
 
-	static void write(FieldAwareLookup lookup, NonCubicBilinearAlgorithm alg, Lineage.Node lineage, int[] d, int posted,
+	/** Writes the stub (the {@code ProvenFields} funnel); returns the file, or {@code null} when skipped. */
+	static File write(FieldAwareLookup lookup, NonCubicBilinearAlgorithm alg, Lineage.Node lineage, int[] d, int posted,
 			String issue) throws Exception {
 		List<String> fields = lookup.fieldNamesFromLineage(lineage);
 		if (fields.isEmpty()) throw new IllegalStateException("empty field inference for " + Arrays.toString(d));
@@ -201,7 +213,7 @@ public final class MaterialiseMergeRecombinations {
 				.contains(MaterialiseDceRecombinations.CAT.tag)) {
 			System.out.printf("   SKIP %s: the build does not hold over %s (claim %s)%n", Arrays.toString(d),
 					MaterialiseDceRecombinations.CAT.tag, fields);
-			return;
+			return null;
 		}
 		int maxDim = Math.max(d[0], Math.max(d[1], d[2]));
 		String fn = String.format("%dx%dx%d-r%d-derived_merge-%s.json", d[0], d[1], d[2], alg.r,
@@ -212,5 +224,6 @@ public final class MaterialiseMergeRecombinations {
 		FieldAwareLookup.seedReplayed(out, alg);
 		if (issue != null && alg.r <= posted) OrlyCredit.stamp(out, alg.r, posted, Integer.parseInt(issue));
 		System.out.printf("   WROTE %s fields=%s%n", out, stamped);
+		return out;
 	}
 }
