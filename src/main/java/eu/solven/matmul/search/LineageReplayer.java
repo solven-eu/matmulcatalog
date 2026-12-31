@@ -896,6 +896,7 @@ public final class LineageReplayer {
 	 */
 	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> CUBE_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
+					.concurrencyLevel(1) // one segment: the whole budget for a few large entries
 					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8))
 					.weigher((String k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
 							eu.solven.matmul.catalog.CompactScheme.approxBytes(a)))
