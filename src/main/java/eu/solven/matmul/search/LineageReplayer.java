@@ -862,11 +862,11 @@ public final class LineageReplayer {
 		}
 		Matcher litaNpz = TA_LITA_NPZ.matcher(ref);
 		if (litaNpz.matches()) {
-			NonCubicBilinearAlgorithm hit = PIN_CACHE.getIfPresent(ref);
+			NonCubicBilinearAlgorithm hit = CUBE_CACHE.getIfPresent(ref);
 			if (hit != null) return hit;
 			NonCubicBilinearAlgorithm built = eu.solven.matmul.papers.khoruzhii2026.LitaNpzCubes.build(
 					Integer.parseInt(litaNpz.group(1)), litaNpz.group(2) == null ? -1 : Integer.parseInt(litaNpz.group(2)));
-			PIN_CACHE.put(ref, built);
+			CUBE_CACHE.put(ref, built);
 			return built;
 		}
 		Matcher sz = TA_SZ.matcher(ref);
@@ -878,12 +878,9 @@ public final class LineageReplayer {
 		// commit here); fetched on demand from the origin or our solven-eu mirror fork.
 		java.util.Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
 		if (pin.isPresent()) {
-			NonCubicBilinearAlgorithm hit = PIN_CACHE.getIfPresent(pin.get().sha256());
-			if (hit != null) return hit;
 			try {
-				NonCubicBilinearAlgorithm built = pin.get().build();
-				PIN_CACHE.put(pin.get().sha256(), built);
-				return built;
+				// Cached by sha256: shared with the lookup's pin-stub decode.
+				return pin.get().buildCached();
 			} catch (java.io.IOException e) {
 				throw new IllegalStateException(e.getMessage(), e);
 			}
@@ -892,13 +889,12 @@ public final class LineageReplayer {
 	}
 
 	/**
-	 * Decoded {@code Upstream(…)} leaves by sha256 (the bytes, hence the matrices, are fixed by it) and LITA
-	 * {@code .npz} cubes by their atom (a committed archive), bounded by
-	 * an eighth of the heap in estimated retained bytes. Without it every stub standing on a pin (or cube) decoded it
-	 * again: a whole-catalog rank check replays thousands of stubs over the same few large rational pins, each
-	 * decode GBs of transient {@code Rational}/JSON (2026-12-31).
+	 * LITA {@code .npz} cubes by their atom (a committed archive), bounded by an eighth of the heap in estimated
+	 * retained bytes (decoded {@code Upstream(…)} pins are cached likewise by {@code UpstreamPin.buildCached}). Without
+	 * it every stub standing on a cube decoded it again: a whole-catalog rank check replays thousands of stubs
+	 * over the same few large leaves (2026-12-31).
 	 */
-	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> PIN_CACHE =
+	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> CUBE_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8))
 					.weigher((String k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,

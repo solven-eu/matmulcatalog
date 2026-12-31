@@ -326,6 +326,36 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	}
 
 	/**
+	 * {@link #build()}, memoised by sha256 for this JVM: what the lineage replay and the lookup's pin-stub decode
+	 * call. {@link #build()} itself re-reads and re-verifies the bytes on every call.
+	 */
+	public NonCubicBilinearAlgorithm buildCached() throws IOException {
+		NonCubicBilinearAlgorithm hit = DECODED.getIfPresent(sha256);
+		if (hit != null) return hit;
+		NonCubicBilinearAlgorithm built = build();
+		DECODED.put(sha256, built);
+		return built;
+	}
+
+	/**
+	 * {@link #buildCached} by sha256 (the verified bytes fix the matrices), bounded by an eighth of the heap in estimated
+	 * retained bytes. Shared by the lineage replay ({@code Upstream(…)} leaves) and the lookup's pin-stub decode.
+	 * Without it a whole-catalog rank check decoded the same large rational pins once per stub standing on them,
+	 * each decode GBs of transient {@code Rational}/JSON and a spot check (2026-12-31).
+	 */
+	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> DECODED =
+			com.google.common.cache.CacheBuilder.newBuilder()
+					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8))
+					.weigher((String k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
+							eu.solven.matmul.catalog.CompactScheme.approxBytes(a)))
+					.build();
+
+	/** Drop the decoded pins (tests that swap the pin cache directory under the same sha256). */
+	public static void invalidateDecoded() {
+		DECODED.invalidateAll();
+	}
+
+	/**
 	 * Directory of pins already decoded into our format, one {@code <sha256>.json} per pin:
 	 * {@code -Dmatmul.upstream.converted}, unset by default. The replay snapshot's bundle
 	 * ({@code docs.verify.ReplaySnapshot}) ships one so the archive rebuilds with no network at all.

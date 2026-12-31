@@ -1873,6 +1873,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		INDEX_CACHE.clear();
 		PARSE_CACHE.invalidateAll();
 		stampMemo.clear();
+		eu.solven.matmul.io.UpstreamPin.invalidateDecoded();
 		REPLAYED_PATHS.clear();
 		FAILED_REPLAYS.clear();
 		// Drop the manifest-derived caches too — a bulk catalog mutation may have
