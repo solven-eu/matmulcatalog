@@ -659,6 +659,11 @@ public class GenerateCatalogManifest {
 			// Products one shared-factor merge layer would save (SharedProductCensus, exact; a bound on
 			// merging). Forwarded when stamped, computed when the matrices are in hand; absent = not computed.
 			if (row.mergeable() != null) entry.put("mergeable_products", row.mergeable());
+			// Products the shared-factor merges recorded in this file's own lineage saved (MergeShared layers:
+			// SharedFactorMerge, the kin-row plans): rank before the merges minus rank after. Read from the
+			// lineage record alone, no replay; absent when 0. Not inherited through pinned leaves.
+			int sharedSavings = sharedSavings(root);
+			if (sharedSavings > 0) entry.put("shared_savings", sharedSavings);
 			// Projection margin μ (paper §projmargin): forwarded from the stamped
 			// JSON (Phase-2 SchemeAnalysis.ProjectionMargin — computed in the SAME
 			// single expansion as buds), with an inline fallback for small schemes
@@ -1201,6 +1206,18 @@ public class GenerateCatalogManifest {
 	 * recipe survives to attribute it from. Matches the SPA's {@code ^(Derived|Composed)[_-]} rule (no citation).
 	 */
 	public static final String UNREPRODUCIBLE_SOURCE = "Derived-closure (lineage not reproducible)";
+
+	/**
+	 * {@code shared_savings}: products saved by the {@code MergeShared} layers of {@code root}'s own lineage
+	 * ({@link eu.solven.matmul.catalog.Lineage#mergeSharedSavings}), 0 without a lineage or on an unreadable one.
+	 */
+	static int sharedSavings(JsonNode root) {
+		try {
+			return SchemeIO.readLineage(root).map(eu.solven.matmul.catalog.Lineage::mergeSharedSavings).orElse(0);
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
 
 	/** Lineage-attributed formula constructions: a lineage-only stub carries no
 	 *  on-disk source, but its constructive head has a known author. Covers the
