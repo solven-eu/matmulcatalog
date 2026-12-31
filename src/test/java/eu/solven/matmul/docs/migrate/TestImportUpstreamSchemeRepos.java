@@ -193,6 +193,48 @@ public class TestImportUpstreamSchemeRepos {
 		assertThat(UpstreamSchemeRepos.ALL).extracting(UpstreamSchemeRepos.UpstreamSchemeRepo::note).doesNotHaveDuplicates();
 	}
 
+	/**
+	 * The six Perminov mirrors of 2026-12-20..30 (unmapped until 2026-12-31): each subtree is pulled by a
+	 * registry entry whose pattern reads the real upstream paths (listings of 2026-12-31) — origin where it
+	 * holds scheme files at a SHA-1 commit (paradigma), Perminov's mirror otherwise.
+	 */
+	@Test
+	public void perminov_mirrors_of_2026_12_are_mapped_and_pulled_by_a_registry_entry() {
+		record Row(String key, String sub, String path, int n, int m, int p, int rank, String cls, boolean reduced) {}
+		List<Row> rows = List.of(
+				new Row("dzialoc", "DzialoC", "schemes/known/DzialoC/Z/3x15x15_m498_Z.json", 3, 15, 15, 498,
+						KnownSchemeKeys.Z, false),
+				new Row("dzialoc", "DzialoC", "schemes/known/DzialoC/ZT/13x16x16_m2000_ZT.json", 13, 16, 16, 2000,
+						KnownSchemeKeys.ZT, false),
+				new Row("ganador1", "ganador1", "schemes/known/ganador1/9x11x12_m756_ZT.json", 9, 11, 12, 756,
+						KnownSchemeKeys.ZT, false),
+				new Row("hawktalktech", "hawktalktech", "schemes/known/hawktalktech/12x13x15_m1450_ZT.json", 12, 13,
+						15, 1450, KnownSchemeKeys.ZT, false),
+				new Row("paradigma", "paradigma", "7x7x9_m313_Q.json", 7, 7, 9, 313, KnownSchemeKeys.Q, false),
+				new Row("paradigma", "paradigma", "7x7x9_m313_Z2.json", 7, 7, 9, 313, KnownSchemeKeys.F2, false),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/16x16x16_m2352_cr10072_cn126948_ZT_reduced.json",
+						16, 16, 16, 2352, KnownSchemeKeys.ZT, true),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/2x3x10_m50_cr118_cn246_ZT_reduced.json",
+						2, 3, 10, 50, KnownSchemeKeys.ZT, true),
+				new Row("taiwancapex", "taiwancapex", "schemes/known/taiwancapex/2x8x8_m97_ZT.json", 2, 8, 8, 97,
+						KnownSchemeKeys.ZT, false));
+		for (Row r : rows) {
+			UpstreamSchemeRepos.UpstreamSchemeRepo repo = UpstreamSchemeRepos.byKey(r.key());
+			Candidate c = repo.parse(r.path()).orElseThrow(() -> new AssertionError(r.key() + " " + r.path()));
+			assertThat(new int[] { c.n(), c.m(), c.p(), c.rank() }).as(r.path()).containsExactly(r.n(), r.m(), r.p(),
+					r.rank());
+			assertThat(c.cls()).as(r.path()).isEqualTo(r.cls());
+			assertThat(c.reduced()).as(r.path()).isEqualTo(r.reduced());
+			assertThat(repo.explicitMaxDim()).as(r.key()).isZero();
+			assertThat(eu.solven.matmul.catalog.PerminovKnownAttribution
+					.forPath("schemes/known/" + r.sub() + "/x.json").orElseThrow().source()).isEqualTo(repo.source());
+		}
+		// paradigma is pulled from its origin, never Perminov's copy. smrt's origin is a SHA-256 git repository
+		// (64-hex commits) an Upstream pin cannot name: read from the mirror until UpstreamPin accepts them.
+		assertThat(UpstreamSchemeRepos.byKey("paradigma").parse("schemes/known/paradigma/7x7x9_m313_Q.json")).isEmpty();
+		assertThat(UpstreamSchemeRepos.byKey("dzialoc").parse("README.md")).isEmpty();
+	}
+
 	@Test
 	public void canli_is_pinned_from_the_origin_maple_tensors() {
 		// The origin's layout (listing of 2026-11-21): seven Maple tensors, two at rank 640.
