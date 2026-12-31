@@ -3,14 +3,14 @@
 Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC ranks) vs our on-disk best (`FieldAwareLookup("R").findRank`). Non-trivial formats only.
 
 - formats compared (we have a scheme): 5426
-- **FMM strictly better than us: 13** (import/derive targets)
-- we tie or beat FMM: 5413
+- **FMM strictly better than us: 12** (import/derive targets)
+- we tie or beat FMM: 5414
 - FMM has it, we have NOTHING: 0
 - SKIPPED synthesized/unverified FMM bounds (empty page / HK-formula): 0
 
-### split of the 13 FMM-better gaps by FMM provenance
+### split of the 12 FMM-better gaps by FMM provenance
 - with a published REFERENCE (real import/cite targets): **2**
-- NO reference = FMM-derived composition (re-derivable by us): **11**
+- NO reference = FMM-derived composition (re-derivable by us): **10**
 
 ## (A) FMM-better WITH a reference — published results to import (sorted by gap)
 
@@ -33,7 +33,6 @@ Pure data diff of `references/catalogs/fmm-lille-catalog.json` (FMM published NC
 | ⟨4,18,21⟩ | 974 | 975 | 1 |
 | ⟨7,7,17⟩ | 572 | 573 | 1 |
 | ⟨7,8,17⟩ | 635 | 636 | 1 |
-| ⟨29,32,32⟩ | 14116 | 14117 | 1 |
 
 ## FMM lists a shape we have no scheme for (first 200 by size)
 
