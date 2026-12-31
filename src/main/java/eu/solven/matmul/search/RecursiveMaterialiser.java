@@ -343,6 +343,14 @@ public final class RecursiveMaterialiser {
 		eu.solven.matmul.algebra.Field f = diskLookup.field();
 		if (f == eu.solven.matmul.algebra.Field.F2) return Verifier.passesRandomMatmulSpotCheckFp(alg, 2);
 		if (f == eu.solven.matmul.algebra.Field.F3) return Verifier.passesRandomMatmulSpotCheckFp(alg, 3);
+		// Over Z the spot-check (a real-valued product) is not enough: a rational cube (DIS09Lemma4, the
+		// LITA embeddings, fields_not Z) passes it, so a Z sweep "won" ⟨18,18,18⟩ … ⟨31,31,31⟩ with a
+		// Q-only formula atom that was already on disk, wrote nothing, and the Z cubes stayed naive
+		// (2026-12-31). Z needs integer coefficients.
+		if (f == eu.solven.matmul.algebra.Field.Z
+				&& eu.solven.matmul.catalog.FieldRefutation.denominators(alg).nonInteger()) {
+			return false;
+		}
 		return Verifier.passesRandomMatmulSpotCheck(alg);
 	}
 

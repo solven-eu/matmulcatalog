@@ -1302,10 +1302,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * default to --field=Q"); its F2 / F3 came from its coefficients, not from F_p leaves, so its
 	 * leaves resolve over Q (a Z-narrowest stub too: Q admits Z) — over F₂ a pinned rational leaf
 	 * without F2 dangles (⟨14,16,24⟩:3138 over Aviv Orly's ⟨2,8,8⟩:96, 2026-12-26) and a bare leaf
-	 * would rebuild other content. Characteristic-0 lookups keep replaying over their own field.
+	 * would rebuild other content. A Z lookup does the same for the same reason: a stub may carry Z from
+	 * its integer coefficients while a leaf is rational (⟨15,20,20⟩:3471 over AlphaEvolve's ⟨2,4,5⟩:32,
+	 * whose halves cancel); over Z that pin dangled, the stub was skipped as "not replayable" and every Z
+	 * concat through it was lost (⟨17,20,20⟩, ⟨19,20,20⟩, ⟨14,16,25⟩, ⟨14,16,27⟩, 2026-12-31). Q, R and C
+	 * lookups keep replaying over their own field. (VerifySchemes replays every char-0 stub over Q.)
 	 */
 	public Field replayFieldFor(List<String> tags) {
-		if ((field != Field.F2 && field != Field.F3) || tags.isEmpty()) return field;
+		if ((field != Field.F2 && field != Field.F3 && field != Field.Z) || tags.isEmpty()) return field;
 		Field own = fieldFromTags(tags);
 		if (own == Field.F2 || own == Field.F3) return field;
 		return own == Field.Z ? Field.Q : own;

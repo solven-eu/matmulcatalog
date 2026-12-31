@@ -782,6 +782,56 @@ public class TestSweepSpotsSota {
 		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
 	}
 
+	/**
+	 * One-level concat above dim 17, computed (2026-12-31). FMM-Lille's ⟨16,17,21⟩ = ⟨16,17,4⟩:724 +
+	 * ⟨16,17,17⟩:2553 = 3277 and ⟨2,30,32⟩ = ⟨2,14,32⟩ + ⟨2,16,32⟩ = 1382 were read as gaps from a manifest
+	 * that predated the closure that had already beaten them. {@code TestCatalogOneLevelClosure} reads the
+	 * manifest and guards dims ≤ 17 only, so this guards the ENGINE: a concat-only materialiser over the
+	 * Q lookup must reach the sums of today's catalogued halves (⟨4,16,17⟩:714 + He's ⟨16,17,17⟩:2546 =
+	 * 3260; ⟨2,14,32⟩ + ⟨2,16,32⟩ ≤ 1375).
+	 */
+	@ParameterizedTest(name = "Q⟨{0},{1},{2}⟩ ≤ {3} by one concat")
+	@CsvSource({ "16, 17, 21, 3260", "2, 30, 32, 1375" })
+	public void one_level_concat_reaches_the_sum_of_catalogued_halves_above_dim_17(int n, int m, int p, int bound) {
+		eu.solven.matmul.recombination.Recombination.SotaResolver diskSota = (a, b, c) -> {
+			if (a == 0 || b == 0 || c == 0) return 0;
+			if (a == 1) return b * c;
+			if (b == 1) return a * c;
+			if (c == 1) return a * b;
+			return lookup.findRank(a, b, c);
+		};
+		RecursiveMaterialiser concat = new RecursiveMaterialiser(lookup, List.of(), diskSota, null, false, false, true,
+				true);
+		concat.setStrategies(java.util.Set.of(RecursiveMaterialiser.STRAT_CONCAT));
+		Optional<RecursiveMaterialiser.Result> r = concat.materialise(n, m, p);
+		assertThat(r).as("Q⟨%d,%d,%d⟩ resolves by concat", n, m, p).isPresent();
+		assertThat(r.get().alg().r).as("Q⟨%d,%d,%d⟩", n, m, p).isLessThanOrEqualTo(bound);
+		assertThat(Verifier.passesRandomMatmulSpotCheck(r.get().alg())).isTrue();
+	}
+
+	/**
+	 * Records of the 2026-12-31 closure (concat/Kron predicted by a DP over the per-field bests, F2
+	 * recombination over a directed pool, Q substitution projections), read back from disk per field.
+	 * Upper bounds (≤): each is a stub whose lineage the daily rank check replays.
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			"Q, 29, 32, 32, 14053",  // SubstProject of ⟨30,32,32⟩; FMM-Lille 14116
+			"Q, 31, 31, 32, 14115",  // two substitutions from ⟨32,32,32⟩; FMM-Lille 14116
+			"Q, 31, 32, 32, 14147",  // one substitution from ⟨32,32,32⟩; FMM-Lille 14148
+			"F3, 25, 28, 28, 9941",  // concat ⟨2,25,28⟩ + ⟨25,26,28⟩, was 10584
+			"F3, 28, 28, 31, 12475", // concat ⟨4,28,28⟩ + ⟨27,28,28⟩, was 13178
+			"Z, 18, 18, 18, 3375",   // ⟨2,3,3⟩:15 ⊗ ⟨6,6,9⟩:225; Z had no scheme (the rational cube leak)
+			"Z, 17, 20, 20, 4056",   // concat through a stub whose Z comes from its coefficients
+			"Z, 30, 32, 32, 15855",  // ⟨2,2,2⟩ ⊗ Perminov ⟨15,16,16⟩; Z had no scheme
+			"F2, 12, 17, 23, 2707",  // recombination over AlphaTensor's F2⟨4,4,4⟩:47, was 2879
+			"F2, 19, 24, 32, 7780",  // idem, was 8223
+	})
+	public void closure_2026_12_31_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
+	}
+
 	private static List<Integer> sortedShape(BlockSplitSearch.NamedBase nb) {
 		return java.util.stream.Stream.of(nb.base().n, nb.base().m, nb.base().p).sorted().toList();
 	}

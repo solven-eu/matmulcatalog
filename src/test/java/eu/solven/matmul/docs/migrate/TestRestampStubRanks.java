@@ -195,4 +195,37 @@ public class TestRestampStubRanks {
 		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		assertThat(fixed.get("fields_not").toString()).isEqualTo("[]");
 	}
+
+	/**
+	 * An F2-only stub stands on an atom the Q lookup does not index (AlphaTensor's F2⟨4,4,4⟩:47). Replayed under
+	 * one Q replayer it "did not replay" and the drift scan skipped it with a warning, so an F2 stub could never be
+	 * restamped (2026-12-31). Each stub now replays under the lookup of its own fields.
+	 */
+	@Test
+	public void an_f2_only_stub_is_replayed_under_the_f2_lookup(@TempDir Path dir) throws Exception {
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		Path ae47 = f2.findFiles(4, 4, 4).stream().filter(p -> {
+			try {
+				JsonNode r = SchemeIO.parseJson(p.toFile());
+				return r.path("m").asInt() == 47 && !SchemeIO.isStub(r);
+			} catch (Exception e) {
+				return false;
+			}
+		}).findFirst().orElseThrow();
+		// Explicit imports carry their content hash7 in the name (no stamped "hash" key).
+		String name = ae47.getFileName().toString();
+		String hash = name.substring(name.lastIndexOf('-') + 1, name.length() - ".json".length());
+		Lineage.Node lineage = new Lineage.Project(new Lineage.Atom("4x4x4@" + hash), new int[] { 0, 1, 2, 3 },
+				new int[] { 0, 1, 2, 3 }, new int[] { 0, 1, 2 });
+		NonCubicBilinearAlgorithm honest = LineageReplayer.withDefaultPool(f2).replay(lineage);
+		Path stub = dir.resolve("4x4x3-r" + (honest.r + 1) + "-derived-0000000.json");
+		SchemeIO.writeStub(honest, stub.toFile(), lineage, List.of("F2"));
+		Files.writeString(stub, Files.readString(stub).replace("\"m\": " + honest.r + ",", "\"m\": " + (honest.r + 1) + ","));
+
+		List<RestampStubRanks.Drift> drifts = RestampStubRanks.drifts(List.of(stub), lookup, false);
+
+		assertThat(drifts).as("the F2 stub is replayed, not skipped").hasSize(1);
+		assertThat(drifts.get(0).replayed()).isEqualTo(honest.r);
+		assertThat(drifts.get(0).overClaim()).isFalse();
+	}
 }
