@@ -453,6 +453,17 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			// leaf. (A specific cube may additionally reduce mod 3 — 14³, 15³ — but that is
 			// a property stamped on its stub and reached through a shaped `NxNxN@hash`
 			// ref, never claimed for the bare formula.)
+			// Except when this lookup serves the stub whose lineage IS this exact atom: its
+			// fields[] were verified on the replayed coefficients of that very construction,
+			// as for an upstream pin. ⟨11,11,11⟩:872 is integer (F2..C): read as [Q,R,C], an F₂
+			// build that the lookup had served with it could not be stamped (empty
+			// intersection: F2⟨22,22,22⟩ and F2⟨11,11,27⟩ died at write, 2026-12-30).
+			java.util.regex.Matcher dim = LITA_DIM.matcher(ref);
+			if (dim.find()) {
+				int d = Integer.parseInt(dim.group(1));
+				List<String> stamped = atomStubFields(d, d, d, ref);
+				if (stamped != null) return stamped;
+			}
 			return List.of("Q", "R", "C");
 		}
 		if (ref.contains("naive")) {
@@ -468,10 +479,19 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * the files this lookup serves at the shape its pinned path names; null when there is none.
 	 */
 	private List<String> pinStubFields(eu.solven.matmul.io.UpstreamPin pin, String ref) {
+		int[] s = shapeOfRef(pin.path());
+		return s == null ? null : atomStubFields(s[0], s[1], s[2], ref);
+	}
+
+	private static final Pattern LITA_DIM = Pattern.compile("\\(n=(\\d+)");
+
+	/**
+	 * {@code fields[]} of the stub file whose lineage IS the atom {@code ref} (an upstream pin, a LITA
+	 * archive cube), among the files this lookup serves at ⟨n,m,p⟩; null when there is none.
+	 */
+	private List<String> atomStubFields(int n, int m, int p, String ref) {
 		List<String> memo = pinStubFieldsMemo.computeIfAbsent(ref, r -> {
-			int[] s = shapeOfRef(pin.path());
-			if (s == null) return List.of();
-			for (Path path : findFiles(s[0], s[1], s[2])) {
+			for (Path path : findFiles(n, m, p)) {
 				try {
 					tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
 					tools.jackson.databind.JsonNode lin = root.path("lineage");

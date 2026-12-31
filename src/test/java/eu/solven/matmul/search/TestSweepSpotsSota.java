@@ -736,6 +736,52 @@ public class TestSweepSpotsSota {
 				.isLessThanOrEqualTo(3320L);
 	}
 
+	/**
+	 * F₂ recombination, computed (2026-12-30 leftover sweep): the F₂ closure of #119 ran Kron, concat
+	 * and projection but never recombination, so no F₂ record stood on an outer base. Strassen's
+	 * ⟨2,2,2⟩:7 over the F₂ leaves — AlphaTensor's F₂ ⟨4,4,4⟩:47 among them — gives F2⟨7,7,7⟩ = 248,
+	 * below every characteristic-0 composition of the same leaves (250). The pool is the Strassen
+	 * entry alone and the top level is recombination alone, so the test stays fast and fails only if
+	 * the F₂ lookup loses its leaves or recombination over a prime field breaks.
+	 */
+	@Test
+	public void f2_recombination_reaches_7x7x7_248() {
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		List<BlockSplitSearch.NamedBase> strassen = BlockSplitSearch.rootPool().stream()
+				.filter(nb -> sortedShape(nb).equals(List.of(2, 2, 2)) && nb.base().r == 7)
+				.toList();
+		assertThat(strassen).as("the root pool offers Strassen ⟨2,2,2⟩:7").isNotEmpty();
+		RecursiveClosureSota closure = new RecursiveClosureSota(f2, strassen, true, true);
+		RecursiveMaterialiser improver = new RecursiveMaterialiser(f2, strassen, closure, null, false, true, true);
+		improver.setTopLevelStrategies(java.util.Set.of(RecursiveMaterialiser.STRAT_RECOMBINATION));
+		Optional<RecursiveMaterialiser.Result> r = improver.materialise(7, 7, 7);
+		assertThat(r).as("F2⟨7,7,7⟩ resolves by recombination").isPresent();
+		assertThat(r.get().alg().r).as("F2⟨7,7,7⟩ via Strassen over F₂ leaves (250 = the char-0 route)")
+				.isLessThanOrEqualTo(248);
+		assertThat(Verifier.passesRandomMatmulSpotCheckFp(r.get().alg(), 2)).as("valid mod 2").isTrue();
+	}
+
+	/**
+	 * Records of the 2026-12-30 leftover sweeps (F₂ recombination + its concat/Kron pass; ℚ
+	 * concat/Kron around the rational pins), read back from disk per field. Upper bounds (≤), never
+	 * equalities: each is a stub whose lineage the daily rank check replays.
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			"F2, 13, 13, 13, 1402", // Recombination(⟨4,4,4⟩:47 F₂ base), was 1426
+			"F2, 15, 16, 16, 2137", // Recombination(⟨4,4,4⟩:47 F₂ base), was 2265 (Q: 2172)
+			"F2, 30, 30, 30, 13957", // Recombination over F₂, the 17–32 band, was 14098
+			// F₂ had no scheme here: the build stands on a char-0 stub carrying F2 whose own leaves are
+			// ℚ-only, and the write-time corruption scan looked them up over F₂ ("DANGLING") and refused it.
+			"F2, 14, 23, 30, 5733",
+			"Q, 25, 27, 29, 9717",  // concat next to Sidebottom's rational ⟨25,27,27⟩:8743 pin, was 10161
+			"Q, 25, 27, 31, 10441", // idem, was 10864
+	})
+	public void leftover_sweep_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
+	}
+
 	private static List<Integer> sortedShape(BlockSplitSearch.NamedBase nb) {
 		return java.util.stream.Stream.of(nb.base().n, nb.base().m, nb.base().p).sorted().toList();
 	}
