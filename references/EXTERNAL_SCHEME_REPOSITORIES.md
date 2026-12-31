@@ -121,6 +121,22 @@ run:
   blob sha). The blob sha comes with the tree listing, so a refused file is skipped before
   its download; a fixed file has a new blob sha and is tried again. Network and disk errors
   are never recorded. To retry a refusal, delete its entry, or run with `--retry-refused`.
+  A file that later passes the gate clears every refusal of its path (`UpstreamRefusals.clear`):
+  until 2026-12-31 an accepted file kept its entry, and 668 Aviv Orly files ledgered for
+  *precision* (exact rational schemes with up to ~100-digit denominators, refused while
+  coefficients were doubles) stayed "refused" after the exact storage of #73 made them pass.
+- **The gate is exact, both legs.** The identity proof (`Verifier.isExactNonCubic`) and the
+  random spot-check (`Verifier.passesRandomMatmulSpotCheckExact`: random `A, B` mod a 31-bit
+  prime, every coefficient read as `num · den⁻¹`) read the exact coefficients; the rank-row and
+  dense-row readers pick the `W` orientation with the same exact check. The `double`
+  spot-check cannot tell `1/d` from `1/(d+1)` for a 100-digit `d`, and beyond `1e308` its
+  residual is NaN and it passes anything. The pin's class (`ZT` / `Z` / `Q`) is read from the exact
+  coefficients too: a `1e-9` test on doubles called `1 + 1/d` an integer (`TestImportGateExactCoefficients`).
+- **A new upstream directory is reported.** A file named like a repository's schemes (the last
+  segment of its pattern) but in a directory the pattern does not list is logged as `[layout]`
+  with a CI warning: Sidebottom's `oblique/` (2026-11-29, 168 stored records, FMM-Lille's
+  ⟨13,14,15⟩:1643 among them) went unseen for a month because the pattern named
+  `schemes|large|products` only.
 
 ## 4. Long-term management: forks, history, force-pushes, deletions
 

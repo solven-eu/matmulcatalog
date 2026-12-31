@@ -76,6 +76,13 @@ public final class UpstreamRefusals {
 		dirty = true;
 	}
 
+	/** Drop every refusal of {@code path} in {@code repo}, whatever its blob; true when one was dropped. */
+	public boolean clear(String repo, String path) {
+		boolean removed = byKey.values().removeIf(r -> r.repo().equals(repo) && r.path().equals(path));
+		dirty |= removed;
+		return removed;
+	}
+
 	public int size() {
 		return byKey.size();
 	}

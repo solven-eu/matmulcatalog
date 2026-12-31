@@ -785,4 +785,27 @@ public class TestSweepSpotsSota {
 	private static List<Integer> sortedShape(BlockSplitSearch.NamedBase nb) {
 		return java.util.stream.Stream.of(nb.base().n, nb.base().m, nb.base().p).sorted().toList();
 	}
+
+	/**
+	 * Records of the exact import gate (2026-12-31): 668 Aviv Orly files ledgered for precision (rational
+	 * coefficients with up to ~100-digit denominators) and Sidebottom's {@code oblique/} ⟨13,14,15⟩:1643,
+	 * outside the registry pattern for a month. All pinned stubs ({@code Upstream(…)} atoms), read back
+	 * through the lookup. Losing a pin, or the lookup no longer serving pins, brings each back to the prior
+	 * bound (shown). Upper bounds (≤).
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			"Q, 2, 13, 13, 245",   // Orly r12 (issue #73's denominators), was 254; FMM-Lille cites Orly 245
+			"Q, 13, 13, 2, 245",   // an orientation of the same pin
+			"Q, 2, 11, 16, 254",   // Orly r12, was 261
+			"Q, 4, 13, 14, 491",   // Orly r13, was 495
+			"Q, 4, 26, 31, 1945",  // Orly (rational: pinned class=Z by the double integer test, repaired), was 2022
+			"Q, 4, 25, 32, 1930",  // Orly, was 2003
+			"Q, 13, 14, 15, 1643", // Sidebottom oblique/, was He's 1644
+			"Q, 28, 29, 32, 12240", // concat on the new pins (cascade), was 12320
+	})
+	public void exact_import_gate_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
+	}
 }

@@ -7,6 +7,24 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-31 — exact import gate: 668 Aviv Orly files + Sidebottom ⟨13,14,15⟩:1643 pinned, 177 concat/Kron records (DIGESTED, PR pair `exact-import-gate`)
+
+**Claim.** The 668 Aviv Orly files ledgered in `upstream-refusals.json` for precision (exact rational
+schemes, denominators up to ~100 digits) all pass the exact gate and are pinned (Q⟨2,13,13⟩=245, was 254;
+Q⟨4,26,31⟩=1945, was 2022; Q⟨4,25,32⟩=1930, was 2003; …). Sidebottom's `oblique/` directory (2026-11-29)
+was outside the registry pattern; its Q⟨13,14,15⟩=1643 (FMM-Lille's `Sidebottom:2026aa`) is pinned, the rest
+of `oblique/` follows on the 3-hourly sync. A concat/Kron pass over the 513 shapes a DP on per-field bests
+predicted (`--field=Q`) wrote 177 stubs below the catalog (e.g. Q⟨28,29,32⟩ 12320 → 12240).
+
+**Repro.** `ImportUpstreamSchemeRepos --repo=aviv --pin-large --retry-refused` (and `aviv-stack`);
+`--repo=sidebottom --pin-large --max-dim=15`; `SchemeSweep --mode=materialize --field=Q
+--strategies=concat,kron --shape-file=…`. Discovery verdicts: `research/discovery-audits/` (TSV + generator),
+stamped by `StampDiscoveryVerdicts`: all 668 are firsts against the state at their commit dates.
+
+**Status.** Digested (schemes + code PR pair). Upper bounds, not optima.
+
+---
+
 ## 2026-12-30 — free records from mergeable products: ⟨20,23,30⟩ 7626 → 7608 and four more (OPEN — to register via `MergeShared`)
 
 **Claim.** Five held schemes lose products to a single exact shared-factor merge layer and land below

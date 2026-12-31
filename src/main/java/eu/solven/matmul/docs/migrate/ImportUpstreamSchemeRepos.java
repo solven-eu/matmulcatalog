@@ -179,6 +179,14 @@ public final class ImportUpstreamSchemeRepos {
 					: ", " + listedOnly + " above the explicit-import cap of " + cap
 							+ " (listed in " + UpstreamRepoRanks.FILE + ", not imported)");
 			digest.put(repo, paths);
+			List<String> unlisted = unlistedSchemeFiles(repo, parser, paths);
+			if (!unlisted.isEmpty()) {
+				log.warn("[layout] {}: {} files are named like its schemes but sit where the pattern does not look (e.g. {})"
+						+ " - a new directory upstream? Extend the registry pattern", repo.key(), unlisted.size(),
+						unlisted.subList(0, Math.min(3, unlisted.size())));
+				System.out.println("::warning title=" + repo.repo() + " unlisted schemes::" + unlisted.size()
+						+ " scheme files outside the registry pattern, e.g. " + unlisted.get(0));
+			}
 			if (upstream == 0) {
 				// The layout moved (renamed directory / branch / naming): say so, do not read it as "nothing new".
 				log.warn("[layout] no file under {} matches {} — the upstream layout changed; this importer is blind "
@@ -237,6 +245,32 @@ public final class ImportUpstreamSchemeRepos {
 			Optional<Candidate> x = extras.candidate(p);
 			return x.isPresent() ? x : repo.parse(p, idx);
 		};
+	}
+
+	/**
+	 * Files whose <b>name</b> matches the last path segment of the repository's pattern but whose path
+	 * the parser does not read: schemes published in a directory the pattern does not list. Sidebottom
+	 * added {@code oblique/} on 2026-11-29 (168 stored records, ⟨13,14,15⟩:1643 among them, cited by
+	 * FMM-Lille); the pattern named {@code schemes|large|products} only, so for a month the importer saw
+	 * nothing and said nothing. Pure.
+	 */
+	static List<String> unlistedSchemeFiles(UpstreamSchemeRepo repo, Function<String, Optional<Candidate>> parser,
+			List<String> paths) {
+		String pattern = repo.name().pattern();
+		int slash = pattern.lastIndexOf('/');
+		if (slash < 0) return List.of();
+		java.util.regex.Pattern leaf;
+		try {
+			leaf = java.util.regex.Pattern.compile("^" + pattern.substring(slash + 1));
+		} catch (java.util.regex.PatternSyntaxException e) {
+			return List.of();
+		}
+		List<String> out = new ArrayList<>();
+		for (String path : paths) {
+			String name = path.substring(path.lastIndexOf('/') + 1);
+			if (leaf.matcher(name).find() && parser.apply(path).isEmpty()) out.add(path);
+		}
+		return out;
 	}
 
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
@@ -362,6 +396,7 @@ public final class ImportUpstreamSchemeRepos {
 				}
 				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, actual, repo.source());
 				wrote++;
+				run.accepted(c);
 				log.info("[progress] {} {}/{} imported — {} r={} {}{} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, actual, program == null ? "" : " +" + program.additions() + " adds",
 						g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
@@ -453,6 +488,21 @@ public final class ImportUpstreamSchemeRepos {
 			ledger.refuse(repo.repo(), c.path(), blobs.get(c.path()), reason);
 			try {
 				ledger.save(); // now, not at the end: a killed run keeps what it learned
+			} catch (IOException e) {
+				log.warn("could not write {}: {}", UpstreamRefusals.FILE, e.toString());
+			}
+		}
+
+		/**
+		 * The file passed the gate and landed: every refusal of its path is void (an older version's,
+		 * or this one's from a gate that has since been fixed - the 668 Aviv Orly files ledgered for
+		 * precision before the gate read exact coefficients). Until 2026-12-31 an accepted file kept
+		 * its ledger entry, so {@code --retry-refused} resolved files the ledger still called refused.
+		 */
+		void accepted(Candidate c) {
+			if (!ledger.clear(repo.repo(), c.path())) return;
+			try {
+				ledger.save();
 			} catch (IOException e) {
 				log.warn("could not write {}: {}", UpstreamRefusals.FILE, e.toString());
 			}
@@ -624,8 +674,10 @@ public final class ImportUpstreamSchemeRepos {
 				}
 				if (KnownSchemeKeys.F2.equals(c.cls())) {
 					String indexUrl2 = extras.indexOf(c.path()).map(x -> rawAtCommit + x.path()).orElse(null);
-					if (pinF2(repo, commit, c, raw, sha, alg, indexUrl2, held, run)) wrote++;
-					else fail++;
+					if (pinF2(repo, commit, c, raw, sha, alg, indexUrl2, held, run)) {
+						wrote++;
+						run.accepted(c);
+					} else fail++;
 					if (limit > 0 && wrote >= limit) break;
 					continue;
 				}
@@ -671,7 +723,8 @@ public final class ImportUpstreamSchemeRepos {
 				meta.put("discovery", o.discovery());
 				meta.put("discovery_note", o.discoveryNote());
 				meta.put("verified", true);
-				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
+				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check mod a 31-bit prime on the exact"
+						+ " coefficients, run by "
 						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
 				meta.put("notes", "Held upstream, not here: " + (repo.explicitMaxDim(idx) == 0
 						? pinOnlyReason(repo, idx)
@@ -684,6 +737,7 @@ public final class ImportUpstreamSchemeRepos {
 				SchemeIO.addFields(out, meta, /* apply */ true);
 				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, cls, repo.source());
 				wrote++;
+				run.accepted(c);
 				log.info("[progress] {} {}/{} pinned — {} r={} {} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, cls, g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
 			} catch (RuntimeException e) {
