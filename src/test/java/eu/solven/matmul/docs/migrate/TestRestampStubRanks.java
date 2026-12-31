@@ -51,6 +51,37 @@ public class TestRestampStubRanks {
 				new int[] { 0 });
 	}
 
+	/**
+	 * An F₂-only stub stands on F₂-only leaves the ℚ lookup does not index: it is replayed over F₂
+	 * ({@code VerifySchemes.lookupFor}). Before 2026-12-31 every stub replayed over ℚ and a whole-catalog run
+	 * reported ~700 F₂-only stubs as "does not replay" — never checked, never restamped.
+	 */
+	@Test
+	public void an_f2_only_stub_is_replayed_in_the_f2_universe(@TempDir Path dir) throws Exception {
+		FieldAwareLookup f2 = lookup.forField(eu.solven.matmul.algebra.Field.F2);
+		Path base = f2.findFiles(3, 5, 5).stream().filter(p -> {
+			try {
+				JsonNode r = SchemeIO.parseJson(p.toFile());
+				return !SchemeIO.isStub(r) && SchemeIO.fieldTags(r).equals(List.of("F2"));
+			} catch (Exception e) {
+				return false;
+			}
+		}).findFirst().orElseThrow(() -> new AssertionError("an F2-only explicit ⟨3,5,5⟩ (AlphaTensor) in the catalog"));
+		Lineage.Node lineage = new Lineage.Atom("3x5x5@" + SchemeIO.contentHash(SchemeIO.read(base.toFile())));
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> replayer.replay(lineage))
+				.as("precondition: the Q universe does not hold the F2-only leaf");
+		NonCubicBilinearAlgorithm honest = eu.solven.matmul.docs.VerifySchemes.replayerFor(f2).replay(lineage);
+
+		Path stub = dir.resolve("3x5x5-r" + (honest.r + 1) + "-derived-0000000.json");
+		SchemeIO.writeStub(honest, stub.toFile(), lineage, List.of("F2"));
+		Files.writeString(stub, Files.readString(stub).replace("\"m\": " + honest.r + ",", "\"m\": " + (honest.r + 1) + ","));
+
+		Optional<RestampStubRanks.Drift> drift = RestampStubRanks.driftOf(stub, replayer);
+		assertThat(drift).isPresent();
+		assertThat(drift.get().replayed()).isEqualTo(honest.r);
+		assertThat(RestampStubRanks.drifts(List.of(stub), replayer)).hasSize(1);
+	}
+
 	@Test
 	public void an_over_claiming_stub_is_rewritten_at_its_replayed_rank(@TempDir Path dir) throws Exception {
 		Lineage.Node lineage = projectionOfStrassen();
