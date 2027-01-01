@@ -54,7 +54,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 
 - **Authors**: Cloudroom Math Campaign (Matyas Stoch) ([GitHub](https://github.com/matyasstoch))
 - **Citation**: Cloudroom Math Campaign, Cloudroom Math: new matrix multiplication algorithms found by AI agents, github.com/matyasstoch/cloudroom-math — licensed Apache-2.0
-- **Path pattern**: `^schemes/(\d+)x(\d+)x(\d+)_rank(\d+)\.json$`
+- **Path pattern**: `^schemes/(?:ties/)?(\d+)x(\d+)x(\d+)_rank(\d+)\.json$`
 - **Perminov mirror**: `schemes/known/cloudroom-math`
 - **Notes**: Contributed as issue #12. Perminov mirrors it under known/cloudroom-math.
 
@@ -209,7 +209,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 
 - **Authors**: Bartosz Paprzycki ([GitHub](https://github.com/compxed))
 - **Citation**: Bartosz Paprzycki, A 72-product algorithm for 4 x 4 by 4 x 6 matrix multiplication, 2026, github.com/compxed/fmm-4x4x6 — no licence (pinned only)
-- **Path pattern**: `(?!)` (index `matmulcatalog-index.json`)
+- **Path pattern**: `^(?!archive/|tests/)(?:[^/]+/)*(\d+)x(\d+)x(\d+)_m(\d+)_(ZT|Z|Q)\.json(?:\.gz)?$` (index `matmulcatalog-index.json`)
 - **Perminov mirror**: `schemes/known/compxed`
 - **Licence note**: No LICENSE file; the matmulcatalog index declares licence none and SOURCES.md says no repository-wide licence is granted. Perminov's 4x4x10:115 seed (construction/seeds/, used by the two derived schemes) keeps its MIT notice. Pinned, never copied.
 - **Notes**: Issue #120. Read through its matmulcatalog-index/1 file only (dense rows, column-major C, exact rationals as strings): Q<4,4,6>=72 (48 triangle products + 12 two-product correction blocks, exact over Z[1/2]) and its column concatenations with Perminov's Z<4,4,10>=115, Q<4,4,16>=187 and Q<4,4,26>=302, pinned at 52c6391. The repository grew after the issue: at d543d96 (2026-12-30) its index lists 849 formats (e.g. Q<4,4,16>=182, Q<4,4,26>=297), left to the budgeted 3-hourly sync. Perminov mirrors part of it under known/compxed (SKIP_FRESH_IMPORT).

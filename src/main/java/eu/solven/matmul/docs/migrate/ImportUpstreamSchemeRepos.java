@@ -594,11 +594,44 @@ public final class ImportUpstreamSchemeRepos {
 	 * (and the pattern alone is used) rather than read as "nothing new": the annotation surfaces it
 	 * in the sync job. Paths the index lists but the tree lacks are reported too.
 	 */
+	/**
+	 * The nested indexes of a repository read through {@code rootIndex}: every other file of the tree
+	 * named like it ({@code construction/balanced/matmulcatalog-index.json}), sorted, outside
+	 * {@code archive/}. A new per-release index is read on the next sync, with no registry change. Pure.
+	 */
+	static List<String> nestedIndexPaths(String rootIndex, List<String> paths) {
+		String leaf = rootIndex.substring(rootIndex.lastIndexOf('/') + 1);
+		return paths.stream().filter(p -> !p.equals(rootIndex) && p.endsWith("/" + leaf))
+				.filter(p -> !p.startsWith("archive/")).sorted().toList();
+	}
+
 	static SchemeRepositoryIndex loadIndex(UpstreamSchemeRepo repo, String url, List<String> paths)
 			throws InterruptedException {
 		if (url == null) return null;
 		try {
 			SchemeRepositoryIndex idx = SchemeRepositoryIndex.parse(MAPPER.readTree(download(url, false)));
+			String base = url.substring(0, url.length() - repo.index().length());
+			for (String nestedPath : nestedIndexPaths(repo.index(), paths)) {
+				try {
+					SchemeRepositoryIndex nested = SchemeRepositoryIndex.parse(MAPPER.readTree(download(base + nestedPath,
+							false)));
+					int before = idx.schemes().size();
+					SchemeRepositoryIndex merged = idx.withNested(nested);
+					if (merged == idx && !nested.schemes().isEmpty()) {
+						log.warn("{}: nested index {} declares licence {} (root: {}) - not read", repo.key(), nestedPath,
+								nested.licence(), idx.licence());
+						System.out.println("::warning title=" + repo.repo() + " nested index::" + nestedPath
+								+ " declares another licence; not read");
+					}
+					idx = merged;
+					log.info("{}: nested index {} — {} schemes, {} not in the indexes read before", repo.key(), nestedPath,
+							nested.schemes().size(), idx.schemes().size() - before);
+				} catch (IOException | RuntimeException e) {
+					log.warn("{}: unreadable nested index {}: {}", repo.key(), nestedPath, e.getMessage());
+					System.out.println("::warning title=" + repo.repo() + " nested index unreadable::" + nestedPath
+							+ ": " + e.getMessage());
+				}
+			}
 			Set<String> listed = new java.util.HashSet<>(paths);
 			List<String> missing = idx.schemes().keySet().stream().filter(p -> !listed.contains(p)).toList();
 			if (!missing.isEmpty()) {

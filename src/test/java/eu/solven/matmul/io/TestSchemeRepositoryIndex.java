@@ -197,4 +197,37 @@ public class TestSchemeRepositoryIndex {
 		assertThatThrownBy(() -> parse(withContribution("{\"found\": \"2026-12-02\", \"published\": \"2026-11-30\"}")))
 				.hasMessageContaining("before found");
 	}
+
+	/**
+	 * Paprzycki's repository lists one scheme per format in its root index and 1,200 more only in 18
+	 * per-release indexes ({@code construction/<release>/matmulcatalog-index.json}), unread until
+	 * 2027-01-01. A nested index adds the paths the root lacks, never replaces a root entry, and is
+	 * refused when it declares another licence.
+	 */
+	@Test
+	public void a_nested_index_adds_its_paths_and_keeps_root_entries() throws IOException {
+		SchemeRepositoryIndex root = parse(index("CC-BY-4.0", null));
+		String nestedJson = """
+				{
+				  "spec": "matmulcatalog-index/1",
+				  "licence": "CC-BY-4.0",
+				  "citation": "Jane Doe, release 2",
+				  "layout": "sparse-rows",
+				  "schemes": [
+				    {"path": "schemes/20x20x20_m6000_Q.json.gz", "format": [20, 20, 20], "rank": 5999, "class": "Q"},
+				    {"path": "schemes/balanced/20x20x20_m6000_Z.json.gz", "format": [20, 20, 20], "rank": 6000, "class": "Z"}
+				  ]
+				}
+				""";
+		SchemeRepositoryIndex merged = root.withNested(parse(nestedJson));
+		assertThat(merged.schemes()).hasSize(3);
+		assertThat(merged.entry("schemes/20x20x20_m6000_Q.json.gz").orElseThrow().rank()).isEqualTo(6000);
+		SchemeRepositoryIndex.Entry z = merged.entry("schemes/balanced/20x20x20_m6000_Z.json.gz").orElseThrow();
+		assertThat(z.cls()).isEqualTo("Z");
+		assertThat(z.layout()).isEqualTo("sparse-rows");
+		assertThat(merged.licence()).isEqualTo("CC-BY-4.0");
+
+		SchemeRepositoryIndex otherLicence = parse(nestedJson.replace("CC-BY-4.0", "none"));
+		assertThat(root.withNested(otherLicence)).isSameAs(root);
+	}
 }

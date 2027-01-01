@@ -68,6 +68,14 @@ want?".
   `format`, `field`): every declared index is read, and one that cannot be is a sync warning
   (`UpstreamExtraIndexes`). The only format so far is `shape-rank-field-tsv`
   (`shape rank field file sha256`), MetaFlip's GF(2) `index.tsv`.
+  **Nested indexes** need no declaration (2027-01-01): every other file of the tree named like
+  the root index (`construction/<release>/matmulcatalog-index.json`, outside `archive/`) is read
+  and merged, root entries winning; one declaring another licence is not read and is a sync
+  warning (`ImportUpstreamSchemeRepos.nestedIndexPaths`, `SchemeRepositoryIndex.withNested`).
+  Paprzycki's root index selects one scheme per format; 1,200 more were listed only in 18
+  per-release indexes, and about 1,300 scheme files in no index at all. An index repository
+  may keep a real `pathPattern` too (Paprzycki's matches every `NxMxP_mR_(ZT|Z|Q).json[.gz]`
+  outside `archive/` and `tests/`), so files no index lists are still pinned.
 - A SHA-256 manifest of the decompressed files (Zortex publishes one). We compute our own,
   but a published one lets a reader check our pin against the author's statement.
 - A provenance table per scheme: construction, outer scheme, block sizes, input files

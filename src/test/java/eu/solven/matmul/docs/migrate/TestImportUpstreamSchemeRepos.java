@@ -280,4 +280,43 @@ public class TestImportUpstreamSchemeRepos {
 		assertThat(ImportUpstreamSchemeRepos.unlistedSchemeFiles(sb, p -> sb.parse(p, null), listing))
 				.containsExactly("newdir/9x9x9_498_rational/9x9x9_m498_Q.json.gz");
 	}
+
+	/**
+	 * Every per-release index of an index-read repository is read, wherever a new release puts it, with
+	 * no registry change; the root index itself and {@code archive/} are not.
+	 */
+	@Test
+	public void nested_indexes_are_discovered_in_the_tree() {
+		List<String> tree = List.of("matmulcatalog-index.json", "construction/frames/matmulcatalog-index.json",
+				"construction/balanced/matmulcatalog-index.json", "archive/v1/matmulcatalog-index.json",
+				"schemes/4x4x4_m48_Q.json.gz", "construction/frames/notes-matmulcatalog-index.json");
+		assertThat(ImportUpstreamSchemeRepos.nestedIndexPaths("matmulcatalog-index.json", tree)).containsExactly(
+				"construction/balanced/matmulcatalog-index.json", "construction/frames/matmulcatalog-index.json");
+	}
+
+	/**
+	 * Paprzycki's tree holds scheme files that no index lists (integer alternatives, construction
+	 * inputs): 99 of them were below our catalog on 2027-01-01. Its registry pattern reads them, and
+	 * still skips {@code archive/} and non-scheme files.
+	 */
+	@Test
+	public void paprzycki_files_outside_every_index_are_read() {
+		UpstreamSchemeRepos.UpstreamSchemeRepo cx = UpstreamSchemeRepos.ALL.stream()
+				.filter(r -> r.key().equals("compxed")).findFirst().orElseThrow();
+		assertThat(cx.parse("schemes/16x18x20_m3294_Q.json", null)).hasValueSatisfying(
+				c -> assertThat(List.of(c.n(), c.m(), c.p(), c.rank())).containsExactly(16, 18, 20, 3294));
+		assertThat(cx.parse("construction/cyclic_families/blocks/4x6x25_m433_ZT.json.gz", null)).isPresent();
+		assertThat(cx.parse("archive/2026-12/schemes/4x4x4_m48_Q.json.gz", null)).isEmpty();
+		assertThat(cx.parse("catalogue/maple/10x10x20_rank1220_tensor.mpl", null)).isEmpty();
+		assertThat(cx.parse("construction/seeds/16x16x17_2385.txt", null)).isEmpty();
+	}
+
+	/** Cloudroom's {@code schemes/ties/} (same-rank alternatives) is read like {@code schemes/}. */
+	@Test
+	public void cloudroom_ties_are_read() {
+		UpstreamSchemeRepos.UpstreamSchemeRepo cr = UpstreamSchemeRepos.ALL.stream()
+				.filter(r -> r.key().equals("cloudroom")).findFirst().orElseThrow();
+		assertThat(cr.parse("schemes/ties/5x5x5_rank93.json", null)).isPresent();
+		assertThat(cr.parse("third_party/perminov/2x3x15_m75_85d2_ZT.json", null)).isEmpty();
+	}
 }
