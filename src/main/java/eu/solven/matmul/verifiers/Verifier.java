@@ -665,6 +665,122 @@ public class Verifier {
 		return passesRandomMatmulSpotCheck(alg, 5, eps);
 	}
 
+	/** 31-bit primes of {@link #passesRandomMatmulSpotCheckExact}: the next is tried when a denominator is a multiple of one. */
+	static final long[] EXACT_SPOT_CHECK_PRIMES = { 2_147_483_647L, 2_147_483_629L, 2_147_483_587L };
+
+	/** {@link #passesRandomMatmulSpotCheckExact(NonCubicBilinearAlgorithm, int)} with 3 samples. */
+	public static boolean passesRandomMatmulSpotCheckExact(NonCubicBilinearAlgorithm alg) {
+		return passesRandomMatmulSpotCheckExact(alg, 3);
+	}
+
+	/**
+	 * The random matmul spot-check on the EXACT coefficients: the scheme is evaluated on random
+	 * {@code A, B} with entries in {@code GF(q)} for a 31-bit prime {@code q}, every coefficient read as
+	 * its residue {@code num · den⁻¹ mod q}, and compared with the naive product mod {@code q}. No
+	 * {@code double} and no tolerance, so the verdict does not depend on how large a numerator or
+	 * denominator is.
+	 *
+	 * <p>Why not {@link #passesRandomMatmulSpotCheck}: its {@code double} view cannot separate a
+	 * coefficient {@code 1/d} from {@code 1/(d+1)} for a 100-digit {@code d} (Aviv Orly's ⟨2,13,13⟩:245),
+	 * and beyond {@code 1e308} the values are infinities: the residual is {@code NaN}, every comparison
+	 * with it is false, and the check passes whatever the scheme is (or picks a wrong orientation in a
+	 * reader that tries several). Here a scheme that is wrong over ℚ passes a sample with probability
+	 * at most {@code 2/q} (Schwartz–Zippel on the non-zero bilinear residual), unless {@code q} divides
+	 * every coefficient of that residual.</p>
+	 *
+	 * <p>Sparse: {@code O(samples · (nnz + n·m·p))}, no dense factor. A denominator divisible by the
+	 * prime moves to the next one; when all of {@link #EXACT_SPOT_CHECK_PRIMES} divide some denominator
+	 * the answer is {@code false} (no verdict is never a pass).</p>
+	 */
+	public static boolean passesRandomMatmulSpotCheckExact(NonCubicBilinearAlgorithm alg, int samples) {
+		for (long q : EXACT_SPOT_CHECK_PRIMES) {
+			long[][] u = residueColumns(alg.u(), q), v = residueColumns(alg.v(), q), w = residueColumns(alg.w(), q);
+			if (u == null || v == null || w == null) continue;
+			return spotCheckModQ(alg, q, samples, alg.u(), u, alg.v(), v, alg.w(), w);
+		}
+		return false; // every prime divides a denominator: no verdict, never a pass
+	}
+
+	/** Column rows of a factor (the order {@link #residueColumns} returns values in). */
+	private static int[] columnRowsOf(FactorMatrix f, int k) {
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s) return s.columnRows(k);
+		java.util.List<Integer> rows = new java.util.ArrayList<>();
+		f.forEachInColumn(k, (row, val) -> {
+			if (val != 0.0) rows.add(row);
+		});
+		return rows.stream().mapToInt(Integer::intValue).toArray();
+	}
+
+	/** Each column's non-zero coefficients mod {@code q} (in {@link #columnRowsOf} order), or null when a
+	 *  denominator is a multiple of {@code q}. */
+	private static long[][] residueColumns(FactorMatrix f, long q) {
+		long[][] out = new long[f.cols()][];
+		BigInteger bq = BigInteger.valueOf(q);
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s && !s.isBig()) {
+			long den = s.smallDenominator();
+			if (Math.floorMod(den, q) == 0) return null;
+			long inv = BigInteger.valueOf(den).modInverse(bq).longValueExact();
+			for (int k = 0; k < out.length; k++) {
+				long[] nums = s.columnNumerators(k);
+				long[] res = new long[nums.length];
+				for (int i = 0; i < nums.length; i++) res[i] = Math.floorMod(nums[i], q) * inv % q;
+				out[k] = res;
+			}
+			return out;
+		}
+		for (int k = 0; k < out.length; k++) {
+			java.util.List<eu.solven.matmul.Rational> vals = new java.util.ArrayList<>();
+			if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				s.forEachExactInColumn(k, (row, val) -> vals.add(val));
+			} else {
+				f.forEachInColumn(k, (row, val) -> {
+					if (val != 0.0) vals.add(eu.solven.matmul.Rational.ofDouble(val));
+				});
+			}
+			long[] res = new long[vals.size()];
+			for (int i = 0; i < res.length; i++) {
+				eu.solven.matmul.Rational r = vals.get(i);
+				if (r.den().mod(bq).signum() == 0) return null;
+				res[i] = r.num().multiply(r.den().modInverse(bq)).mod(bq).longValue();
+			}
+			out[k] = res;
+		}
+		return out;
+	}
+
+	private static boolean spotCheckModQ(NonCubicBilinearAlgorithm alg, long q, int samples, FactorMatrix uf, long[][] u,
+			FactorMatrix vf, long[][] v, FactorMatrix wf, long[][] w) {
+		int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
+		int[][] uRows = new int[r][], vRows = new int[r][], wRows = new int[r][];
+		for (int k = 0; k < r; k++) {
+			uRows[k] = columnRowsOf(uf, k);
+			vRows[k] = columnRowsOf(vf, k);
+			wRows[k] = columnRowsOf(wf, k);
+		}
+		java.util.Random rng = new java.util.Random(0xC0DE);
+		for (int trial = 0; trial < samples; trial++) {
+			long[] a = new long[n * m], b = new long[m * p];
+			for (int x = 0; x < a.length; x++) a[x] = Math.floorMod(rng.nextLong(), q);
+			for (int x = 0; x < b.length; x++) b[x] = Math.floorMod(rng.nextLong(), q);
+			long[] c = new long[n * p];
+			for (int k = 0; k < r; k++) {
+				long alpha = 0, beta = 0;
+				for (int i = 0; i < uRows[k].length; i++) alpha = (alpha + u[k][i] * a[uRows[k][i]]) % q;
+				for (int i = 0; i < vRows[k].length; i++) beta = (beta + v[k][i] * b[vRows[k][i]]) % q;
+				long g = alpha * beta % q;
+				for (int i = 0; i < wRows[k].length; i++) c[wRows[k][i]] = (c[wRows[k][i]] + w[k][i] * g) % q;
+			}
+			for (int i = 0; i < n; i++) {
+				for (int l = 0; l < p; l++) {
+					long want = 0;
+					for (int j = 0; j < m; j++) want = (want + a[i * m + j] * b[j * p + l]) % q;
+					if (want != c[i * p + l]) return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	/**
 	 * F_p analogue of {@link #passesRandomMatmulSpotCheck}: fast randomised
 	 * verification over the prime field GF({@code p}) — for F₂/F₃ schemes where the

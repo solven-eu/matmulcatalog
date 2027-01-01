@@ -24,6 +24,7 @@ import eu.solven.matmul.catalog.FieldAwareLookup;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.catalog.MatrixJsonFormatter;
 import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.docs.VerifySchemes;
 import eu.solven.matmul.search.LineageReplayer;
 import eu.solven.matmul.verifiers.Verifier;
 import lombok.extern.slf4j.Slf4j;
@@ -174,7 +175,7 @@ public final class RestampStubRanks {
 		List<Restamped> done = new ArrayList<>();
 		int duplicates = 0;
 		for (Staged s : ordered) {
-			Restamped r = place(s, lookup, false);
+			Restamped r = place(s, VerifySchemes.lookupFor(SchemeIO.parseJson(s.stub().toFile()), lookup), false);
 			done.add(r);
 			if (r.duplicate()) duplicates++;
 			log.info("  {} -> {}{}", root.relativize(s.stub()), root.relativize(r.newFile()),
@@ -228,7 +229,7 @@ public final class RestampStubRanks {
 			try {
 				JsonNode root = SchemeIO.parseJson(p.toFile());
 				int recorded = root.get("m").asInt();
-				NonCubicBilinearAlgorithm rep = replayer.replayFromFile(p.toFile());
+				NonCubicBilinearAlgorithm rep = replayerFor(root, replayer).replayFromFile(p.toFile());
 				String stamped = SchemeIO.readHash(root);
 				if (rep.r != recorded || hashDrift && stamped != null && !stamped.isBlank()
 						&& !SchemeIO.contentHash(rep).startsWith(stamped)) {
@@ -256,6 +257,9 @@ public final class RestampStubRanks {
 		JsonNode old = SchemeIO.parseJson(stub.toFile());
 		Lineage.Node lineage = SchemeIO.readLineage(old)
 				.orElseThrow(() -> new IllegalStateException(stub + " has no lineage"));
+		// The stub's own universe: an F2-only stub's leaves are not in the Q lookup.
+		if (lookup != null) lookup = VerifySchemes.lookupFor(old, lookup);
+		replayer = replayerFor(old, replayer);
 		NonCubicBilinearAlgorithm rep = replayer.replayFromFile(stub.toFile());
 		// The lineage operators are trusted (VerifyAllSchemes certifies them), but a stub
 		// that is about to become a catalog record gets the cheap independent check too.
@@ -433,8 +437,20 @@ public final class RestampStubRanks {
 
 	/** For tests: the drift of one stub, if any. */
 	static Optional<Drift> driftOf(Path stub, LineageReplayer replayer) throws IOException {
-		int recorded = SchemeIO.parseJson(stub.toFile()).get("m").asInt();
-		int replayed = replayer.replayFromFile(stub.toFile()).r;
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		int recorded = root.get("m").asInt();
+		int replayed = replayerFor(root, replayer).replayFromFile(stub.toFile()).r;
 		return replayed == recorded ? Optional.empty() : Optional.of(new Drift(stub, recorded, replayed));
+	}
+
+	/**
+	 * The replayer a stub is replayed with: {@code dflt} (the Q universe, which admits Z and Q leaves) unless the
+	 * stub claims only F2 / F3, whose leaves (AlphaTensor-F2, the F2 closure, …) the Q lookup does not index — those
+	 * replay over their own field ({@link VerifySchemes#lookupFor}). Before 2026-12-31 every stub replayed over Q, so
+	 * a whole-catalog run reported ~700 F2-only stubs as "does not replay" and never checked them.
+	 */
+	static LineageReplayer replayerFor(JsonNode root, LineageReplayer dflt) {
+		FieldAwareLookup l = VerifySchemes.lookupFor(root, dflt.lookup());
+		return l == dflt.lookup() ? dflt : VerifySchemes.replayerFor(l);
 	}
 }

@@ -58,6 +58,32 @@ class TestPerminovKnownAttribution {
 				.orElseThrow().source()).isEqualTo("Stapleton 2026");
 	}
 
+	/**
+	 * The six mirrors of 2026-12-20..30 the importer warned about (unmapped → the "FMM-Lille" fallback, a
+	 * misattribution, and nobody pulled them). Each now names its contributor and is pulled from its own
+	 * registry entry, never freshly imported from the mirror path.
+	 */
+	@Test
+	void mirrors_of_late_december_2026_name_their_contributors() {
+		var expected = java.util.Map.of(//
+				"schemes/known/DzialoC/Z/3x15x15_m498_Z.json", "DzialoC 2026",
+				"schemes/known/DzialoC/ZT/13x16x16_m2000_ZT.json", "DzialoC 2026",
+				"schemes/known/ganador1/9x11x12_m756_ZT.json", "Arangio 2026",
+				"schemes/known/hawktalktech/12x13x15_m1450_ZT.json", "hawktalktech 2026",
+				"schemes/known/paradigma/7x7x9_m313_Q.json", "Paradigma 2026",
+				"schemes/known/smrt-fmm-schemes/2x4x6_m39_cr123_cn231_ZT_reduced.json", "Clark 2026",
+				"schemes/known/taiwancapex/9x11x11_m716_ZT.json", "TaiwanCapex 2026");
+		expected.forEach((path, source) -> {
+			Attribution a = PerminovKnownAttribution.forPath(path).orElseThrow();
+			assertThat(a.source()).as(path).isEqualTo(source).doesNotContain("Perminov").doesNotContain("FMM");
+			assertThat(a.disposition()).as(path).isEqualTo(Disposition.SKIP_FRESH_IMPORT);
+		});
+		for (String sub : List.of("DzialoC", "ganador1", "hawktalktech", "paradigma", "smrt-fmm-schemes",
+				"taiwancapex")) {
+			assertThat(PerminovKnownAttribution.isMappedSubtree(sub)).as(sub).isTrue();
+		}
+	}
+
 	@Test
 	void classic_attributes_per_filename_author() {
 		assertThat(PerminovKnownAttribution.forPath("schemes/known/classic/Strassen-222-7-18.m")

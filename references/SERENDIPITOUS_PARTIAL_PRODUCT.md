@@ -343,3 +343,45 @@ per-row audit in `references/fmm-artifact-audit.md`, re-audit 2026-10-13).
 
 Tier: **bound** — an anytime walk; what it reports is a representative and the
 family's price for it, nothing about the best representative.
+
+## Recorded bud grouping in the lineage (2027-01-01)
+
+Until now a `SerendipitousProduct` node stored only its base and second shape (plus, since 2026-12-25,
+`innerPins`), and every replay re-derived the grouping: it priced every member of
+`SerendipitousBudProduct.candidateDecompositions` and built the cheapest. So a stub depended on that family
+and on its greedy tie-breaks. A new grid strategy, or a fix to the ordering like the one that recovered
+⟨8,9,9⟩=430, could change which grouping a stored lineage builds, and therefore its matrices.
+
+The node now carries the grouping its build used, under the key `grouping`, in build order (the order of
+the product's columns, so of its content hash, follows it):
+
+```json
+"grouping": {
+  "trivial": [2, 5],
+  "buds": [
+    ["U", 0, 1],
+    ["V", 3, 4]
+  ],
+  "grids": [
+    ["2x1x2", 6, 7, 8, 9]
+  ]
+}
+```
+
+- `trivial`: terms realised as plain `⟨n₂,m₂,p₂⟩` copies.
+- `buds`: single-type buds, each `[type, terms…]` (terms sharing their `U`/`V`/`W` factor up to scale).
+- `grids`: combined buds, each `["AxBxC", terms…]` for `⟨a,b,c⟩` (exactly one of `a,b,c` is 1), terms
+  row-major over `(i,j,k)`.
+- `"fused": false` marks the fallback that fuses nothing (no candidate was buildable). Empty lists are omitted.
+
+When present, the replay builds exactly that grouping (`SerendipitousBudProduct.productFromGrouping`), after
+checking that it is a bud decomposition of the base (`validate`: a partition of the terms, each bud inside
+one class, each grid a grid over its two factors' classes). When absent, the replay searches as before.
+`MatrixJsonFormatter.canonicalOrder` puts `grouping` after the operands and before `innerPins`.
+
+Producers record it at birth (`LineageReplayer.freezeSerendipitousInners`); `docs.migrate.RecordBudGroupings`
+backfills existing stubs, writing only when the stub's replay reproduces its stamped hash and the recorded
+lineage replays to the same content hash.
+
+The manifest's `buds` / `bud_score` are a different thing: the greedy bud summary of a scheme's *own*
+matrices (as a potential base), read from its coefficients, not from its lineage.

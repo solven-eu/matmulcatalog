@@ -252,6 +252,143 @@ public final class FlipObjectives {
 		return out;
 	}
 
+	/**
+	 * Rank first, then maximize {@link #kinPairs} — the kin-row merge room this base offers when
+	 * used as the OUTER base of an uneven block recombination ({@code KinRowReduction}). A bound-
+	 * producing heuristic score, not a price: the real currency is the planner's rank on a target
+	 * ({@code ProbeBudScoredFlips} measures how well this proxy tracks it).
+	 */
+	public static FlipObjective maxKinPairs() {
+		return new FlipObjective() {
+			@Override
+			public long cost(FlipScheme s) {
+				return s.rank() * SCALE - kinPairs(s);
+			}
+
+			@Override
+			public String describe() {
+				return "rank↓ then kinPairs↑";
+			}
+		};
+	}
+
+	/**
+	 * Kin-row merge room of a base, as a count. In an uneven recombination a leaf cell {@code (i,j)}
+	 * of a factor reads only the base blocks whose allocated extent covers it: on each axis those are
+	 * a PREFIX of the blocks sorted by decreasing size. Two base products {@code k, k'} can merge two
+	 * of their leaf instances when their factors, restricted to such a covered block set, are
+	 * proportional and nonzero on TWO of the three slots (the third factors add) — the agreement cells
+	 * of {@code KinRowReduction}. The allocation is a free choice of the search, so this score is the
+	 * max over the size orderings of the three axes of
+	 * {@code Σ_{k<k'} C(#slots where some prefix×prefix restriction agrees, 2)}.
+	 *
+	 * <p>It ignores whether the two instances land on the same leaf shape and whether the leaf has the
+	 * rank-one factors a placement needs, so it over-counts; it is a proxy whose correlation with the
+	 * planner's realized saving is measured, not assumed.</p>
+	 */
+	public static int kinPairs(FlipScheme s) {
+		int[][] ordN = permutations(s.n), ordM = permutations(s.m), ordP = permutations(s.p);
+		// per slot and per (row-order, col-order): bitset over pairs (k<k') that agree
+		long[][][] u = slotAgreement(s, FlipScheme.Slot.U, s.n, s.m, ordN, ordM);
+		long[][][] v = slotAgreement(s, FlipScheme.Slot.V, s.m, s.p, ordM, ordP);
+		long[][][] w = slotAgreement(s, FlipScheme.Slot.W, s.n, s.p, ordN, ordP);
+		int best = 0;
+		for (int a = 0; a < ordN.length; a++) {
+			for (int b = 0; b < ordM.length; b++) {
+				for (int c = 0; c < ordP.length; c++) {
+					long[] bu = u[a][b], bv = v[b][c], bw = w[a][c];
+					int tot = 0;
+					for (int q = 0; q < bu.length; q++) {
+						tot += Long.bitCount(bu[q] & bv[q]) + Long.bitCount(bu[q] & bw[q])
+								+ Long.bitCount(bv[q] & bw[q]);
+					}
+					best = Math.max(best, tot);
+				}
+			}
+		}
+		return best;
+	}
+
+	private static long[][][] slotAgreement(FlipScheme s, FlipScheme.Slot slot, int rows, int cols,
+			int[][] ordR, int[][] ordC) {
+		int r = s.rank();
+		int pairs = r * (r - 1) / 2;
+		int words = (pairs + 63) / 64;
+		long[][][] out = new long[ordR.length][ordC.length][words];
+		for (int a = 0; a < ordR.length; a++) {
+			for (int b = 0; b < ordC.length; b++) {
+				int q = 0;
+				for (int k = 0; k < r; k++) {
+					int[] x = s.vec(slot, k);
+					for (int k2 = k + 1; k2 < r; k2++, q++) {
+						if (agreesOnSomePrefix(x, s.vec(slot, k2), cols, ordR[a], ordC[b])) {
+							out[a][b][q >>> 6] |= 1L << (q & 63);
+						}
+					}
+				}
+			}
+		}
+		return out;
+	}
+
+	/** Whether {@code x} and {@code y} are proportional and nonzero on some prefix×prefix block set. */
+	static boolean agreesOnSomePrefix(int[] x, int[] y, int cols, int[] ordR, int[] ordC) {
+		for (int tr = 1; tr <= ordR.length; tr++) {
+			for (int tc = 1; tc <= ordC.length; tc++) {
+				if (proportionalOn(x, y, cols, ordR, tr, ordC, tc)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean proportionalOn(int[] x, int[] y, int cols, int[] ordR, int tr, int[] ordC, int tc) {
+		long x0 = 0, y0 = 0;
+		for (int i = 0; i < tr; i++) {
+			for (int j = 0; j < tc; j++) {
+				int idx = ordR[i] * cols + ordC[j];
+				if (x[idx] != 0 || y[idx] != 0) {
+					if (x[idx] == 0 || y[idx] == 0) {
+						return false;
+					}
+					if (x0 == 0) {
+						x0 = x[idx];
+						y0 = y[idx];
+					} else if ((long) x[idx] * y0 != (long) y[idx] * x0) {
+						return false;
+					}
+				}
+			}
+		}
+		return x0 != 0;
+	}
+
+	private static final Map<Integer, int[][]> PERMS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static int[][] permutations(int n) {
+		return PERMS.computeIfAbsent(n, k -> {
+			java.util.List<int[]> acc = new java.util.ArrayList<>();
+			permute(new int[k], new boolean[k], 0, acc);
+			return acc.toArray(new int[0][]);
+		});
+	}
+
+	private static void permute(int[] cur, boolean[] used, int pos, java.util.List<int[]> acc) {
+		if (pos == cur.length) {
+			acc.add(cur.clone());
+			return;
+		}
+		for (int i = 0; i < cur.length; i++) {
+			if (!used[i]) {
+				used[i] = true;
+				cur[pos] = i;
+				permute(cur, used, pos + 1, acc);
+				used[i] = false;
+			}
+		}
+	}
+
 	// ── native metric implementations ───────────────────────────────────────
 
 	/**

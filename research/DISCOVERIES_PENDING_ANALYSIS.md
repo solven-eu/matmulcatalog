@@ -7,6 +7,48 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2026-12-31 — exact import gate: 668 Aviv Orly files + Sidebottom ⟨13,14,15⟩:1643 pinned, 177 concat/Kron records (DIGESTED, PR pair `exact-import-gate`)
+
+**Claim.** The 668 Aviv Orly files ledgered in `upstream-refusals.json` for precision (exact rational
+schemes, denominators up to ~100 digits) all pass the exact gate and are pinned (Q⟨2,13,13⟩=245, was 254;
+Q⟨4,26,31⟩=1945, was 2022; Q⟨4,25,32⟩=1930, was 2003; …). Sidebottom's `oblique/` directory (2026-11-29)
+was outside the registry pattern; its Q⟨13,14,15⟩=1643 (FMM-Lille's `Sidebottom:2026aa`) is pinned, the rest
+of `oblique/` follows on the 3-hourly sync. A concat/Kron pass over the 513 shapes a DP on per-field bests
+predicted (`--field=Q`) wrote 177 stubs below the catalog (e.g. Q⟨28,29,32⟩ 12320 → 12240).
+
+**Repro.** `ImportUpstreamSchemeRepos --repo=aviv --pin-large --retry-refused` (and `aviv-stack`);
+`--repo=sidebottom --pin-large --max-dim=15`; `SchemeSweep --mode=materialize --field=Q
+--strategies=concat,kron --shape-file=…`. Discovery verdicts: `research/discovery-audits/` (TSV + generator),
+stamped by `StampDiscoveryVerdicts`: all 668 are firsts against the state at their commit dates.
+
+**Status.** Digested (schemes + code PR pair). Upper bounds, not optima.
+
+## 2026-12-31 — closure after the 2026-12-30 imports: F2 recombination 17–32 still open past rank 1500 (OPEN)
+
+**Claim.** Concat/Kron is at a fixpoint in Q, F3, Z and F2 for every shape with max dim ≤ 32. A DP
+over the per-field bests (sum over axis splits, product over factorisations) predicts 0 strict
+improvements in each field. That is optimal within that rule set, not a rank claim. F2 recombination
+over a directed pool (F2⟨4,4,4⟩:47, ⟨4,4,5⟩, ⟨4,4,8⟩ + small integer bases, `--stagnation=20000`) was
+still winning ~70% of shapes per 150-shape chunk when it was stopped for time at relative-gap rank 1500
+of the 3,957 shapes where F2 > Q. Ranks 1–300 had been swept on 2026-12-30.
+
+**Repro.** Shape lists come from the per-field bests read from scheme content (`fields[]`, `m`, `n`).
+They are sorted by (F2 − Q)/Q. Then run
+`SchemeSweep --mode=materialize --field=F2 --strategies=recomb --stagnation=20000
+--base=2x2x2,2x2x3,2x3x3,3x3x3,2x4x4,4x4x4,4x4x5,4x4x8 --shape-file=<chunk> --threads=2`.
+After each chunk, run concat/Kron on the shapes the DP predicts.
+
+**Breakdown (schemes PR `closure-2026-12-31`, 2,870 stubs).** Q 8 shapes (three below FMM-Lille by
+`SubstProject`: ⟨29,32,32⟩ 14053, ⟨31,31,32⟩ 14115, ⟨31,32,32⟩ 14147). F3 115. Z 1,686, of which
+1,252 shapes had no Z scheme. Two Z bugs had hidden them (`TestZClosure`). F2 1,081.
+
+**Status.** Open: F2 ranks 1501–3957. Z and F3 recombination gave 0 and 1 wins at dims ≤ 16 and 0 of
+13 on the worst F3 gaps above 16, with the directed pool. The Z > Q gaps look structural: Z has no
+⟨4,4,4⟩:48. FMM-Lille is still better (R, NC) on 10 shapes. They need reaction bases (serendipitous
+recipes) or are imported atoms.
+
+---
+
 ## 2026-12-30 — free records from mergeable products: ⟨20,23,30⟩ 7626 → 7608 and four more (OPEN — to register via `MergeShared`)
 
 **Claim.** Five held schemes lose products to a single exact shared-factor merge layer and land below

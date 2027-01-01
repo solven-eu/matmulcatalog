@@ -32,6 +32,12 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `compxed` | [compxed/fmm-4x4x6](https://github.com/compxed/fmm-4x4x6) `main` | index | none | 0 | rank rows | Paprzycki 2026 | [\[109\]](../REFERENCES.md#109-paprzycki-2026) | [solven-eu/fmm-4x4x6](https://github.com/solven-eu/fmm-4x4x6) |
 | `lyle-records` | [waydelyle/fmm-49-tensor-records-and-obstructions](https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions) `main` | direct | MIT | 0 | Perminov | Lyle 2026 | [\[110\]](../REFERENCES.md#110-lyle-2026) | [solven-eu/fmm-49-tensor-records-and-obstructions](https://github.com/solven-eu/fmm-49-tensor-records-and-obstructions) |
 | `lyle-ternary` | [waydelyle/fmm-ternary-records](https://github.com/waydelyle/fmm-ternary-records) `main` | direct | MIT | 0 | Perminov | Lyle 2026 | [\[110\]](../REFERENCES.md#110-lyle-2026) | [solven-eu/fmm-ternary-records](https://github.com/solven-eu/fmm-ternary-records) |
+| `dzialoc` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [DzialoC/fmm-schemes](https://github.com/DzialoC/fmm-schemes) | perminov-mirror | MIT | 0 | Perminov | DzialoC 2026 | [\[111\]](../REFERENCES.md#111-dzialoc-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
+| `ganador1` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [Ganador1/FastMatrixMultiplication](https://github.com/Ganador1/FastMatrixMultiplication) | perminov-mirror | MIT | 0 | Perminov | Arangio 2026 | [\[112\]](../REFERENCES.md#112-arangio-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
+| `hawktalktech` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [hawktalktech/FastMatrixMultiplication](https://github.com/hawktalktech/FastMatrixMultiplication) | perminov-mirror | MIT | 0 | Perminov | hawktalktech 2026 | [\[113\]](../REFERENCES.md#113-hawktalktech-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
+| `paradigma` | [paradigma-inc/matmul](https://github.com/paradigma-inc/matmul) `main` | direct | Apache-2.0 | 0 | Perminov | Paradigma 2026 | [\[114\]](../REFERENCES.md#114-paradigma-2026) | [solven-eu/matmul](https://github.com/solven-eu/matmul) |
+| `smrt` | [lclarko/smrt-fmm-schemes](https://github.com/lclarko/smrt-fmm-schemes) `main` | direct | MIT | 0 | Perminov + SLP | Clark 2026 | [\[115\]](../REFERENCES.md#115-clark-2026-smrt) | [solven-eu/smrt-fmm-schemes](https://github.com/solven-eu/smrt-fmm-schemes) |
+| `taiwancapex` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [taiwancapex/nullcline](https://github.com/taiwancapex/nullcline) | perminov-mirror | MIT | 0 | Perminov | TaiwanCapex 2026 | [\[116\]](../REFERENCES.md#116-taiwancapex-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 
 ## Entries
 
@@ -64,9 +70,9 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 
 - **Authors**: Greg Sidebottom ([GitHub](https://github.com/gsidebottom))
 - **Citation**: Greg Sidebottom, mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt format, with Lean 4 proofs, github.com/gsidebottom/mat_mul — licensed Apache-2.0
-- **Path pattern**: `^(?:schemes|large|products)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
+- **Path pattern**: `^(?:schemes|large|products|oblique)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
 - **Perminov mirror**: `schemes/known/gsidebottom`
-- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom.
+- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom. oblique/ (the oblique-deletion records of 2026-11-29) is read since 2026-12-31; constructions/ holds no scheme file (rebuilt on demand upstream).
 
 ### `he-oblique` — He 2026
 
@@ -223,6 +229,58 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 - **Path pattern**: `^witnesses/(\d+)x(\d+)x(\d+)_m(\d+)_(?:(ZT|Z|Q)|Z12)\.json(?:\.gz)?$`
 - **Perminov mirror**: `schemes/known/waydelyle`
 - **Notes**: Four ternary witnesses as dense-row JSON (io.DenseRowSchemeJson: dimension, rank, u/v/w, no convention key; W over C transposed as the README states): 7x7x14:462, 7x7x13:437, 3x7x15:234, 6x6x13:319, commit 6c40c11 (2026-12-29 15:06 UTC); SHA256SUMS published. No overlap with lyle-records. Perminov mirrors all four under known/waydelyle since 2026-12-29 (9ba3be61).
+
+### `dzialoc` — DzialoC 2026
+
+- **Authors**: DzialoC ([GitHub](https://github.com/DzialoC))
+- **Citation**: DzialoC, 108 verified rank-improving schemes (89 ZT, 19 Z), github.com/DzialoC/fmm-schemes release v1.0.0 (2026-12-23; Perminov's issues #38, #39), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/DzialoC) - origin without licence, pinned only
+- **Path pattern**: `^schemes/known/DzialoC/(?:Z|ZT)/(\d+)x(\d+)x(\d+)_m(\d+)_([A-Za-z0-9]+?)\.json$`
+- **Perminov mirror**: `schemes/known/DzialoC`
+- **Licence note**: MIT is the licence of Perminov's repository, which we read. The origin DzialoC/fmm-schemes has no licence file and publishes the schemes only as a release asset (fmm_108_verified_schemes.zip, sha256 b7134821083f46a2d9b27ea4521375d9213b1908f83ba8891cf50766ba32b68d), not in its tree. Pinned, never copied.
+- **Notes**: Perminov's issues #38 (Z<3,15,15>=498, gist) and #39 (108 schemes); mirrored by Perminov under known/DzialoC/{Z,ZT} on 2026-12-26 (09d2a1a2, afe84023).
+
+### `ganador1` — Arangio 2026
+
+- **Authors**: Giovanni Arangio (Ganador1) ([GitHub](https://github.com/Ganador1))
+- **Citation**: Giovanni Arangio (Ganador1), nine ternary (ZT) schemes closing the ZT-to-Z gap (Perminov's PR #35 / issue #36), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/ganador1)
+- **Path pattern**: `^schemes/known/ganador1/(\d+)x(\d+)x(\d+)_m(\d+)_([A-Za-z0-9]+?)\.json$`
+- **Perminov mirror**: `schemes/known/ganador1`
+- **Licence note**: MIT is the licence of Perminov's repository; the origin is a fork of it (branch zt-rank-improvements-2026-12), same licence
+- **Notes**: Nine ZT schemes obtained from existing Z schemes by unimodular de Groote sandwiches and integer flips (same ranks as the Z schemes they start from). Mirrored by Perminov under known/ganador1 on 2026-12-23 (441aea55).
+
+### `hawktalktech` — hawktalktech 2026
+
+- **Authors**: hawktalktech ([GitHub](https://github.com/hawktalktech))
+- **Citation**: hawktalktech, ternary (ZT) schemes (Perminov's PR #32), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/hawktalktech)
+- **Path pattern**: `^schemes/known/hawktalktech/(\d+)x(\d+)x(\d+)_m(\d+)_([A-Za-z0-9]+?)\.json$`
+- **Perminov mirror**: `schemes/known/hawktalktech`
+- **Licence note**: MIT is the licence of Perminov's repository; the origin is a fork of it (PR #32), same licence
+- **Notes**: PR #32 proposed 21 ZT schemes (8 Z-to-ZT decompositions, 13 direct sums); Perminov kept the eight decompositions under known/hawktalktech on 2026-12-20 (14c4ca62).
+
+### `paradigma` — Paradigma 2026
+
+- **Authors**: Alessio Morosini (Paradigma) ([GitHub](https://github.com/alemorosini), [Organisation](https://github.com/paradigma-inc))
+- **Citation**: Paradigma (Alessio Morosini), Q<7,7,9>=313 lifted 2-adically from a GF(2) flip-graph scheme, github.com/paradigma-inc/matmul (Perminov's issue #30) - licensed Apache-2.0
+- **Path pattern**: `^(\d+)x(\d+)x(\d+)_m(\d+)_(Q|Z|ZT|Z2)\.json$`
+- **Perminov mirror**: `schemes/known/paradigma`
+- **Notes**: Q<7,7,9>=313 (denominators 1, 3, 9) and the GF(2) scheme it was lifted from (7x7x9_m313_Z2.json, pinned as class F2: GF(2) rank 313 was already known, Perminov's 30ca877f, but this scheme is not equivalent to that one and lifts mod 4). Perminov mirrors the Q scheme under known/paradigma since 2026-12-20 (f60da43d).
+
+### `smrt` — Clark 2026
+
+- **Authors**: Lane Clark ([GitHub](https://github.com/lclarko))
+- **Citation**: Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50), github.com/lclarko/smrt-fmm-schemes — licensed MIT
+- **Path pattern**: `^(?:schemes(?:/[^/]+)?|examples/[^/]+)/(\d+)x(\d+)x(\d+)_m(\d+)(?:_cr\d+)?(?:_alt)?(?:_cn\d+)?_([A-Za-z0-9]+?)(_reduced)?\.json$`
+- **Perminov mirror**: `schemes/known/smrt-fmm-schemes`
+- **Notes**: Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks: releases under schemes/<version>/ (1.1-1.4), schemes/supplement/ and examples/. A SHA-256 object-format repository: its pins carry 64-hex commit ids (UpstreamPin.COMMIT_ID, since 2027-01). Until then it was read from Perminov's mirror (known/smrt-fmm-schemes, 161 of its programs, 2026-12-20, 12-23, 12-30), where no _reduced file was ever pinned. paths/ holds flip-graph paths (move sequences), not schemes: not read.
+
+### `taiwancapex` — TaiwanCapex 2026
+
+- **Authors**: TaiwanCapex (Nullcline) ([GitHub](https://github.com/taiwancapex))
+- **Citation**: TaiwanCapex (Nullcline), ternary (ZT) schemes (Perminov's issues #41, #44, #45), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/taiwancapex)
+- **Path pattern**: `^schemes/known/taiwancapex/(\d+)x(\d+)x(\d+)_m(\d+)_([A-Za-z0-9]+?)\.json$`
+- **Perminov mirror**: `schemes/known/taiwancapex`
+- **Licence note**: MIT is the licence of Perminov's repository; the origin project (taiwancapex/nullcline, MIT) serves the files from an API, not from its tree
+- **Notes**: ZT<9,11,11>=716 (projection of Arangio's ZT<9,11,12>=756 + ternary flip walk) and ZT<2,8,8>=97 (DzialoC's Z<2,8,8>=97 made ternary by shears and flips: the rank is DzialoC's). Mirrored by Perminov under known/taiwancapex (e44bf887 2026-12-26, d571ff97 2026-12-28).
 
 ## Perminov `schemes/known/<sub>` folders that are not registered repositories
 

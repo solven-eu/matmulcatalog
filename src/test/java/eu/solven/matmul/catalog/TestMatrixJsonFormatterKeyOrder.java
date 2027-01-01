@@ -51,6 +51,22 @@ public class TestMatrixJsonFormatterKeyOrder {
 	}
 
 	@Test
+	public void serendipitous_grouping_comes_after_the_operands_and_before_inner_pins() throws Exception {
+		// Lineage.toJson renders base, grouping, innerPins; RecordBudGroupings appends grouping after innerPins.
+		String rendered = """
+				{"op": "SerendipitousProduct", "n2": 2, "m2": 2, "p2": 1, "base": {"op": "Atom", "ref": "naive-1x1x2"},
+				  "grouping": {"trivial": [], "buds": [["U", 0, 1]]},
+				  "innerPins": {"2x2x2": {"op": "Atom", "ref": "2x2x2@1234567"}}}""";
+		String appended = """
+				{"op": "SerendipitousProduct", "n2": 2, "m2": 2, "p2": 1, "base": {"op": "Atom", "ref": "naive-1x1x2"},
+				  "innerPins": {"2x2x2": {"op": "Atom", "ref": "2x2x2@1234567"}},
+				  "grouping": {"trivial": [], "buds": [["U", 0, 1]]}}""";
+		assertThat(MatrixJsonFormatter.format(appended)).isEqualTo(MatrixJsonFormatter.format(rendered));
+		assertThat(MatrixJsonFormatter.format(rendered).indexOf("\"grouping\""))
+				.isLessThan(MatrixJsonFormatter.format(rendered).indexOf("\"innerPins\""));
+	}
+
+	@Test
 	public void format_is_idempotent_after_reordering() throws Exception {
 		String once = MatrixJsonFormatter.format(CHILD_FIRST);
 		assertThat(MatrixJsonFormatter.format(once)).isEqualTo(once);

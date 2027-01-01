@@ -53,7 +53,23 @@ public final class SerendipitousBudProduct {
 	public enum BudType { U, V, W }
 
 	/** A bud: a group of ≥2 term indices sharing one factor vector (up to scaling). */
-	public record Bud(BudType type, int[] terms) {}
+	public record Bud(BudType type, int[] terms) {
+		// Value equality (a record compares arrays by reference): a parsed lineage equals the one written.
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof Bud b && type == b.type && java.util.Arrays.equals(terms, b.terms);
+		}
+
+		@Override
+		public int hashCode() {
+			return 31 * type.hashCode() + java.util.Arrays.hashCode(terms);
+		}
+
+		@Override
+		public String toString() {
+			return type + java.util.Arrays.toString(terms);
+		}
+	}
 
 	/**
 	 * A combined bud (Perminov §2.6.4): terms that together form an embedded
@@ -80,6 +96,21 @@ public final class SerendipitousBudProduct {
 				throw new IllegalArgumentException("a combined bud is ⟨1,b,c⟩ / ⟨a,1,c⟩ / ⟨a,b,1⟩ with a·b·c terms, got ⟨"
 						+ a + "," + b + "," + c + "⟩ with " + terms.length);
 			}
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof GridBud g && a == g.a && b == g.b && c == g.c && java.util.Arrays.equals(terms, g.terms);
+		}
+
+		@Override
+		public int hashCode() {
+			return java.util.Objects.hash(a, b, c) * 31 + java.util.Arrays.hashCode(terms);
+		}
+
+		@Override
+		public String toString() {
+			return "⟨" + a + "," + b + "," + c + "⟩" + java.util.Arrays.toString(terms);
 		}
 	}
 
@@ -159,6 +190,22 @@ public final class SerendipitousBudProduct {
 			this(buds, List.of(), trivial);
 		}
 
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof BudDecomposition d && buds.equals(d.buds) && grids.equals(d.grids)
+					&& java.util.Arrays.equals(trivial, d.trivial);
+		}
+
+		@Override
+		public int hashCode() {
+			return (buds.hashCode() * 31 + grids.hashCode()) * 31 + java.util.Arrays.hashCode(trivial);
+		}
+
+		@Override
+		public String toString() {
+			return "BudDecomposition[buds=" + buds + ", grids=" + grids + ", trivial=" + java.util.Arrays.toString(trivial) + "]";
+		}
+
 		/** Any fusion at all (single-type or combined)? */
 		public boolean hasBuds() {
 			return !buds.isEmpty() || !grids.isEmpty();
@@ -170,6 +217,85 @@ public final class SerendipitousBudProduct {
 			for (Bud b : buds) if (b.type() == BudType.U) out.add(b.terms());
 			return out;
 		}
+	}
+
+	/**
+	 * The bud grouping a serendipitous build actually used, as a lineage records it
+	 * ({@code Lineage.SerendipitousProduct#grouping}): the decomposition of the base — trivial
+	 * terms, single-type buds and combined buds, each in build order, since the order of the
+	 * product's columns (and so its content hash) follows it — and whether its buds were fused.
+	 * {@code fused = false} is the fallback of {@link #productViaBudsBest} when no candidate was
+	 * buildable: every term, bud or not, becomes a plain {@code ⟨n₂,m₂,p₂⟩} copy.
+	 */
+	public record Grouping(BudDecomposition dec, boolean fused) {}
+
+	/**
+	 * Check that {@code dec} is a bud decomposition of {@code t1}: its trivial terms, bud terms and
+	 * grid terms partition {@code [0, r)}; every single-type bud has ≥ 2 terms sharing a class on its
+	 * factor; every combined bud is a grid over the classes of its two factors (same row ⇒ same class,
+	 * same column ⇒ same class). A recorded grouping is data read from a file: a wrong one would build
+	 * a wrong scheme in silence, so the replay refuses it instead.
+	 *
+	 * @throws IllegalArgumentException naming the first violation
+	 */
+	public static void validate(NonCubicBilinearAlgorithm t1, BudDecomposition dec) {
+		int r = t1.r;
+		int[][] ids = independentClassIds(t1);
+		int[] seen = new int[r];
+		java.util.function.IntConsumer mark = t -> {
+			if (t < 0 || t >= r) throw new IllegalArgumentException("bud grouping: term " + t + " outside [0," + r + ")");
+			if (seen[t]++ > 0) throw new IllegalArgumentException("bud grouping: term " + t + " used twice");
+		};
+		for (int t : dec.trivial()) mark.accept(t);
+		for (Bud bud : dec.buds()) {
+			if (bud.terms().length < 2) {
+				throw new IllegalArgumentException("bud grouping: a " + bud.type() + "-bud needs ≥ 2 terms, got "
+						+ java.util.Arrays.toString(bud.terms()));
+			}
+			int[] cls = ids[bud.type().ordinal()];
+			for (int t : bud.terms()) {
+				mark.accept(t);
+				if (cls[t] != cls[bud.terms()[0]]) {
+					throw new IllegalArgumentException("bud grouping: terms " + bud.terms()[0] + " and " + t
+							+ " do not share a " + bud.type() + " class");
+				}
+			}
+		}
+		for (GridBud g : dec.grids()) {
+			// (row factor, column factor) of the grid: ⟨1,b,c⟩ = U×W, ⟨a,1,c⟩ = U×V, ⟨a,b,1⟩ = W×V.
+			int[] rowIds, colIds;
+			int rows, cols;
+			if (g.a() == 1) {
+				rowIds = ids[BudType.U.ordinal()]; colIds = ids[BudType.W.ordinal()]; rows = g.b(); cols = g.c();
+			} else if (g.b() == 1) {
+				rowIds = ids[BudType.U.ordinal()]; colIds = ids[BudType.V.ordinal()]; rows = g.a(); cols = g.c();
+			} else {
+				rowIds = ids[BudType.W.ordinal()]; colIds = ids[BudType.V.ordinal()]; rows = g.a(); cols = g.b();
+			}
+			for (int x = 0; x < rows; x++) for (int y = 0; y < cols; y++) {
+				int t = g.terms()[x * cols + y];
+				mark.accept(t);
+				if (rowIds[t] != rowIds[g.terms()[x * cols]] || colIds[t] != colIds[g.terms()[y]]) {
+					throw new IllegalArgumentException("bud grouping: term " + t + " breaks the ⟨" + g.a() + "," + g.b()
+							+ "," + g.c() + "⟩ grid " + java.util.Arrays.toString(g.terms()));
+				}
+			}
+		}
+		for (int t = 0; t < r; t++) {
+			if (seen[t] == 0) throw new IllegalArgumentException("bud grouping: term " + t + " is missing");
+		}
+	}
+
+	/**
+	 * Build the serendipitous product from a RECORDED grouping — no search over
+	 * {@link #candidateDecompositions}, so the build does not move when that family or its greedy
+	 * changes (the ⟨8,9,9⟩=430 bud-ordering bug is the canonical why). Validates the grouping first.
+	 */
+	public static NonCubicBilinearAlgorithm productFromGrouping(NonCubicBilinearAlgorithm t1, Grouping grouping,
+			InnerResolver resolver, int n2, int m2, int p2) {
+		validate(t1, grouping.dec());
+		return productFromDecomposition(t1, grouping.dec(), resolver, n2, m2, p2,
+				grouping.fused() ? java.util.EnumSet.allOf(BudType.class) : java.util.EnumSet.noneOf(BudType.class));
 	}
 
 	/** Compact, JSON-friendly summary of a scheme's (greedy U→V→W) bud structure. */
@@ -742,6 +868,18 @@ public final class SerendipitousBudProduct {
 	 */
 	public static NonCubicBilinearAlgorithm productViaBudsBest(NonCubicBilinearAlgorithm t1, InnerResolver resolver,
 			int n2, int m2, int p2, java.util.Map<String, NonCubicBilinearAlgorithm> usedOut) {
+		return productViaBudsBest(t1, resolver, n2, m2, p2, usedOut, null);
+	}
+
+	/**
+	 * {@link #productViaBudsBest(NonCubicBilinearAlgorithm, InnerResolver, int, int, int, java.util.Map)},
+	 * also reporting the {@link Grouping} the returned build used, so a producer can record it.
+	 *
+	 * @param groupingOut receives the grouping of the returned build; may be null
+	 */
+	public static NonCubicBilinearAlgorithm productViaBudsBest(NonCubicBilinearAlgorithm t1, InnerResolver resolver,
+			int n2, int m2, int p2, java.util.Map<String, NonCubicBilinearAlgorithm> usedOut,
+			java.util.function.Consumer<Grouping> groupingOut) {
 		java.util.Set<BudType> allow = java.util.EnumSet.allOf(BudType.class);
 		// A built product's rank IS its priced cost (the parts' ranks add up), so price
 		// every candidate with what the resolver can build and build cheapest-first —
@@ -767,6 +905,7 @@ public final class SerendipitousBudProduct {
 				NonCubicBilinearAlgorithm built = productFromDecomposition(t1, dec, recording(resolver, used), n2, m2, p2,
 						allow);
 				if (usedOut != null) usedOut.putAll(used);
+				if (groupingOut != null) groupingOut.accept(new Grouping(dec, true));
 				return built;
 			} catch (RuntimeException e) {
 				// Priced but not buildable after all — fall through to the next cheapest.
@@ -774,9 +913,11 @@ public final class SerendipitousBudProduct {
 		}
 		// No candidate yielded a buildable bud decomposition → default (term-by-term Kron).
 		java.util.Map<String, NonCubicBilinearAlgorithm> used = new java.util.LinkedHashMap<>();
+		BudDecomposition fallback = findBuds(t1);
 		NonCubicBilinearAlgorithm built = productFromDecomposition(
-				t1, findBuds(t1), recording(resolver, used), n2, m2, p2, java.util.EnumSet.noneOf(BudType.class));
+				t1, fallback, recording(resolver, used), n2, m2, p2, java.util.EnumSet.noneOf(BudType.class));
 		if (usedOut != null) usedOut.putAll(used);
+		if (groupingOut != null) groupingOut.accept(new Grouping(fallback, false));
 		return built;
 	}
 

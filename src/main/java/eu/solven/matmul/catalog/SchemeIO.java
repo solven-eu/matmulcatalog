@@ -506,6 +506,17 @@ public final class SchemeIO {
 	}
 
 	private static boolean isTernary(eu.solven.matmul.FactorMatrix f) {
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+			// Exact: 1 + 1/d (a large d) is 1.0 as a double, and is not ternary.
+			if (!s.isIntegral()) return false;
+			boolean[] ok = { true };
+			for (int k = 0; k < s.cols() && ok[0]; k++) {
+				s.forEachExactInColumn(k, (row, q) -> {
+					if (q.num().abs().compareTo(java.math.BigInteger.ONE) > 0) ok[0] = false;
+				});
+			}
+			return ok[0];
+		}
 		boolean[] ok = { true };
 		f.forEachNonZero((row, col, c) -> {
 			double rounded = Math.rint(c);
@@ -884,6 +895,39 @@ public final class SchemeIO {
 	}
 
 	/** A parsed lineage and, for every JSON object of it, the node it parsed to (by identity). */
+	/**
+	 * A SerendipitousProduct's recorded bud grouping ({@code Lineage#groupingJson}); {@code null} when absent.
+	 * Only the shape of the JSON is checked here; the replay validates it against the base
+	 * ({@link SerendipitousBudProduct#validate}).
+	 */
+	static SerendipitousBudProduct.Grouping parseGrouping(JsonNode g) {
+		if (g == null || g.isNull()) return null;
+		if (!g.isObject()) throw new IllegalArgumentException("SerendipitousProduct: grouping must be an object, got " + g);
+		java.util.List<SerendipitousBudProduct.Bud> buds = new java.util.ArrayList<>();
+		for (JsonNode b : g.path("buds")) {
+			buds.add(new SerendipitousBudProduct.Bud(SerendipitousBudProduct.BudType.valueOf(b.path(0).asString("")),
+					tupleTerms(b)));
+		}
+		java.util.List<SerendipitousBudProduct.GridBud> grids = new java.util.ArrayList<>();
+		for (JsonNode gb : g.path("grids")) {
+			String[] parts = gb.path(0).asString("").split("x");
+			int[] abc = parts.length == 3 && java.util.Arrays.stream(parts).allMatch(x -> x.matches("\\d+"))
+					? java.util.Arrays.stream(parts).mapToInt(Integer::parseInt).toArray() : null;
+			if (abc == null) throw new IllegalArgumentException("SerendipitousProduct: grid must start with \"AxBxC\", got " + gb);
+			grids.add(new SerendipitousBudProduct.GridBud(abc[0], abc[1], abc[2], tupleTerms(gb)));
+		}
+		return new SerendipitousBudProduct.Grouping(
+				new SerendipitousBudProduct.BudDecomposition(buds, grids, parseIntArray(g.get("trivial"))),
+				g.path("fused").asBoolean(true));
+	}
+
+	/** The terms of a grouping tuple {@code [tag, t, t, …]}. */
+	private static int[] tupleTerms(JsonNode tuple) {
+		int[] out = new int[Math.max(0, tuple.size() - 1)];
+		for (int i = 1; i < tuple.size(); i++) out[i - 1] = tuple.get(i).asInt();
+		return out;
+	}
+
 	public record IndexedLineage(Lineage.Node root, java.util.IdentityHashMap<JsonNode, Lineage.Node> index) {}
 
 	/**
@@ -1072,7 +1116,8 @@ public final class SchemeIO {
 					for (var e : ip.properties()) pins.put(e.getKey(), parseLineageNode(e.getValue(), ctx));
 				}
 				yield new Lineage.SerendipitousProduct(base,
-						node.path("n2").asInt(0), node.path("m2").asInt(0), node.path("p2").asInt(0), pins);
+						node.path("n2").asInt(0), node.path("m2").asInt(0), node.path("p2").asInt(0), pins,
+						parseGrouping(node.get("grouping")));
 			}
 			case "Project" -> new Lineage.Project(
 					parseLineageNode(node.get("child"), ctx),
