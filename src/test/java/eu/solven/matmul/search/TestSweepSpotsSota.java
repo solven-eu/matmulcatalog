@@ -876,4 +876,26 @@ public class TestSweepSpotsSota {
 		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
 		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
 	}
+
+	/**
+	 * Records of the 2027-01 closure at dims ≤ 32 (concat/Kron DP to a fixpoint per field, projection of
+	 * monotonicity-dominated shapes, F2 recombination on the top gaps), on top of schemes#47 and #48. Read
+	 * back from disk per field. Upper bounds (≤): each is a stub whose lineage the daily rank check replays.
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			// Concat ⟨2,22,24⟩ + ⟨22,24,24⟩: the ⟨2,22,24⟩ block carries integers up to 3.8·10⁵³, which the
+			// double spot-check rejected on every pass until the Z/Q gate became exact. Was 7708.
+			"Z, 22, 24, 26, 7696",
+			"Z, 28, 28, 32, 12896", // ⟨2,4,4⟩ ⊗ a Paprzycki 2026 pin (compxed), was 13601
+			"Z, 21, 21, 31, 7403",  // projection of ⟨21,21,32⟩, was 7785
+			"F3, 19, 19, 19, 3854", // projection of ⟨19,19,20⟩, was 4016
+			"F3, 28, 28, 32, 12809", // concat on an Orly pin, was 12878
+			"Q, 27, 31, 32, 13220", // concat on an Orly pin, was 13247; FMM-Lille 13609
+			"F2, 9, 18, 23, 2252",  // projection of ⟨9,18,24⟩, was 2292
+	})
+	public void closure_2027_01_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
+	}
 }
