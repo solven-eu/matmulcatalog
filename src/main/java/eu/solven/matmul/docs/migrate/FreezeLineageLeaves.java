@@ -274,17 +274,27 @@ public final class FreezeLineageLeaves {
 				new IdentityHashMap<>();
 		IdentityHashMap<Lineage.RecombinationN, LineageReplayer.RecombUse> recombRec = new IdentityHashMap<>();
 		NonCubicBilinearAlgorithm before;
+		boolean keepRecordedLeaves = false;
 		try {
 			// The LEGACY replay (recombination leaves ignored): the semantics every file was stamped under.
 			before = replayer.replayRecordingLegacy(parsed.root(), rec, recombRec);
 		} catch (RuntimeException e) {
-			// The current lineage does not replay: nothing verified to lock in.
-			return new Result(explicit ? Outcome.NOT_REPRODUCIBLE : Outcome.FAILED, 0,
-					"current lineage does not replay: " + e);
+			// A lineage that only replays through its recorded recombination leaves: a MergeShared layer above a
+			// recombination names products of the leaf-built blocks, so the legacy (best-of-the-day) blocks
+			// throw ("drops product k, which is not zero"). Honour the recorded leaves when they rebuild what
+			// the file records (⟨7,11,29⟩:1431, ⟨5,11,31⟩:1136 of the 2026-12-31 closure).
+			NonCubicBilinearAlgorithm leafNow = recombs.isEmpty() ? null : replayRecordedLeaves(parsed.root(), replayer,
+					rec, explicit ? SchemeIO.contentHash(SchemeIO.read(root)) : SchemeIO.readHash(root));
+			if (leafNow == null) {
+				// The current lineage does not replay: nothing verified to lock in.
+				return new Result(explicit ? Outcome.NOT_REPRODUCIBLE : Outcome.FAILED, 0,
+						"current lineage does not replay: " + e);
+			}
+			before = leafNow;
+			keepRecordedLeaves = true;
 		}
 		String target;
 		String loose = null, stampNote = null;
-		boolean keepRecordedLeaves = false;
 		if (explicit) {
 			target = SchemeIO.contentHash(SchemeIO.read(root));
 		} else {
@@ -294,19 +304,10 @@ public final class FreezeLineageLeaves {
 			String stamped = SchemeIO.readHash(root);
 			boolean stampDrift = stamped != null && !stamped.isBlank() && !SchemeIO.contentHash(before).startsWith(stamped);
 			if (stampDrift && !recombs.isEmpty()) {
-				try {
-					// Record the serendipitous products the leaf replay builds (those inside recombination leaves
-					// too, which the legacy replay never builds), so their inner blocks are pinned below.
-					IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> recLeaf =
-							new IdentityHashMap<>();
-					NonCubicBilinearAlgorithm leafNow = replayer.replayRecordingInners(parsed.root(), recLeaf);
-					if (SchemeIO.contentHash(leafNow).startsWith(stamped)) {
-						before = leafNow;
-						keepRecordedLeaves = true;
-						rec.putAll(recLeaf);
-					}
-				} catch (RuntimeException e) {
-					// the recorded leaves do not replay: legacy it is
+				NonCubicBilinearAlgorithm leafNow = replayRecordedLeaves(parsed.root(), replayer, rec, stamped);
+				if (leafNow != null) {
+					before = leafNow;
+					keepRecordedLeaves = true;
 				}
 				if (!keepRecordedLeaves) stampNote = "neither the legacy replay nor the recorded leaves rebuild the stamped hash "
 						+ stamped.substring(0, Math.min(7, stamped.length()));
@@ -611,6 +612,28 @@ public final class FreezeLineageLeaves {
 	}
 
 	/** Every Recombination definition (op {@code Recombination}/legacy {@code RecombinationN}, not an {@code @ref}), in document order. */
+	/**
+	 * Replays {@code root} through its RECORDED recombination leaves; returns it only when it rebuilds
+	 * {@code expectedHash} (a prefix is enough), recording into {@code rec} the serendipitous products it built
+	 * (those inside recombination leaves too, which the legacy replay never builds) so their inner blocks are
+	 * pinned. {@code null} when the leaves do not replay or rebuild something else.
+	 */
+	static NonCubicBilinearAlgorithm replayRecordedLeaves(Lineage.Node root, LineageReplayer replayer,
+			IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> rec,
+			String expectedHash) {
+		if (expectedHash == null || expectedHash.isBlank()) return null;
+		try {
+			IdentityHashMap<Lineage.SerendipitousProduct, Map<String, LineageReplayer.ShapeResolution>> recLeaf =
+					new IdentityHashMap<>();
+			NonCubicBilinearAlgorithm leafNow = replayer.replayRecordingInners(root, recLeaf);
+			if (!SchemeIO.contentHash(leafNow).startsWith(expectedHash)) return null;
+			rec.putAll(recLeaf);
+			return leafNow;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
 	static void collectRecombinations(JsonNode node, List<JsonNode> out) {
 		if (node == null) return;
 		if (node.isObject()) {

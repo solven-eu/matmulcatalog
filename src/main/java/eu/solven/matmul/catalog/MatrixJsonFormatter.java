@@ -126,8 +126,9 @@ public final class MatrixJsonFormatter {
 	/**
 	 * Key order is part of the canonical format, not left to whichever writer built the
 	 * node. Lineage nodes (objects carrying a textual {@code "op"}) put {@code op} first
-	 * and {@code child} last ({@code innerPins}, a SerendipitousProduct's frozen inner blocks,
-	 * just before {@code child}, i.e. after the operands); every other key keeps its
+	 * and {@code child} last ({@code grouping} then {@code innerPins}, a SerendipitousProduct's
+	 * recorded bud grouping and frozen inner blocks, just before {@code child}, i.e. after the
+	 * operands); every other key keeps its
 	 * insertion order. Without this,
 	 * {@code AugmentOrientAsAxisMaps} (which appended {@code axisMap} after an existing
 	 * {@code child}) and the lineage serialiser ({@code axisMap} before {@code child})
@@ -141,15 +142,18 @@ public final class MatrixJsonFormatter {
 		JsonNode op = obj.get("op");
 		if (op == null || !op.isTextual()) return entries;
 		List<Map.Entry<String, JsonNode>> ordered = new ArrayList<>(entries.size());
-		Map.Entry<String, JsonNode> child = null, innerPins = null;
+		Map.Entry<String, JsonNode> child = null, innerPins = null, grouping = null;
 		for (Map.Entry<String, JsonNode> e : entries) {
 			if (e.getKey().equals("op")) ordered.add(0, e);
 			else if (e.getKey().equals("child")) child = e;
 			else if (e.getKey().equals("innerPins")) innerPins = e;
+			else if (e.getKey().equals("grouping")) grouping = e;
 			else ordered.add(e);
 		}
-		// A SerendipitousProduct's frozen inner blocks come after its operands (Lineage.toJson
-		// renders them after "base"; FreezeLineageLeaves appends them to an existing node).
+		// A SerendipitousProduct's recorded bud grouping, then its frozen inner blocks, come after its
+		// operands (Lineage.toJson renders them after "base"; FreezeLineageLeaves / RecordBudGroupings
+		// append them to an existing node).
+		if (grouping != null) ordered.add(grouping);
 		if (innerPins != null) ordered.add(innerPins);
 		if (child != null) ordered.add(child);
 		return ordered;

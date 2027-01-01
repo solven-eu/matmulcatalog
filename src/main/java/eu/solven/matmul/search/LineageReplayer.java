@@ -306,22 +306,19 @@ public final class LineageReplayer {
 				if (n == 1 || mm == 1 || p == 1) return Optional.of(naiveScheme(n, mm, p));
 				return Optional.ofNullable(pinned.get(n + "x" + mm + "x" + p));
 			};
-			return eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base, frozen, sp.n2(), sp.m2(),
-					sp.p2());
+			return buildSerendipitous(sp, base, frozen, null);
 		}
 		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> recorder = INNER_RECORDER.get();
 		if (recorder == null) {
-			return eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base, this::resolveInner, sp.n2(),
-					sp.m2(), sp.p2());
+			return buildSerendipitous(sp, base, this::resolveInner, null);
 		}
 		Map<String, ShapeResolution> seen = new java.util.HashMap<>();
 		Map<String, NonCubicBilinearAlgorithm> used = new java.util.LinkedHashMap<>();
-		NonCubicBilinearAlgorithm out = eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base,
-				(n, mm, p) -> {
-					Optional<ShapeResolution> r = resolveInnerWithSource(n, mm, p);
-					r.ifPresent(x -> seen.put(n + "x" + mm + "x" + p, x));
-					return r.map(ShapeResolution::alg);
-				}, sp.n2(), sp.m2(), sp.p2(), used);
+		NonCubicBilinearAlgorithm out = buildSerendipitous(sp, base, (n, mm, p) -> {
+			Optional<ShapeResolution> r = resolveInnerWithSource(n, mm, p);
+			r.ifPresent(x -> seen.put(n + "x" + mm + "x" + p, x));
+			return r.map(ShapeResolution::alg);
+		}, used);
 		Map<String, ShapeResolution> rec = new java.util.TreeMap<>();
 		for (String k : used.keySet()) {
 			ShapeResolution r = seen.get(k);
@@ -329,6 +326,55 @@ public final class LineageReplayer {
 		}
 		recorder.put(sp, rec);
 		return out;
+	}
+
+	/**
+	 * Per-thread recorder of the bud grouping each {@link Lineage.SerendipitousProduct} built with during a
+	 * {@link #replayRecordingGroupings} call (node by identity). {@code null} outside such a call.
+	 */
+	private static final ThreadLocal<IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping>> GROUPING_RECORDER =
+			new ThreadLocal<>();
+
+	/**
+	 * Build {@code sp} over {@code base}: from its recorded grouping when it has one (no search over the
+	 * candidate family), else the cheapest buildable candidate. Reports the grouping used to
+	 * {@link #GROUPING_RECORDER} and the inner blocks asked for to {@code used} (may be null).
+	 */
+	private NonCubicBilinearAlgorithm buildSerendipitous(Lineage.SerendipitousProduct sp, NonCubicBilinearAlgorithm base,
+			eu.solven.matmul.catalog.SerendipitousBudProduct.InnerResolver resolver, Map<String, NonCubicBilinearAlgorithm> used) {
+		IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping> groupings =
+				GROUPING_RECORDER.get();
+		if (sp.grouping() != null) {
+			eu.solven.matmul.catalog.SerendipitousBudProduct.InnerResolver r = used == null ? resolver : (n, mm, p) -> {
+				Optional<NonCubicBilinearAlgorithm> found = resolver.find(n, mm, p);
+				found.ifPresent(a -> used.put(n + "x" + mm + "x" + p, a));
+				return found;
+			};
+			NonCubicBilinearAlgorithm out = eu.solven.matmul.catalog.SerendipitousBudProduct.productFromGrouping(base,
+					sp.grouping(), r, sp.n2(), sp.m2(), sp.p2());
+			if (groupings != null) groupings.put(sp, sp.grouping());
+			return out;
+		}
+		return eu.solven.matmul.catalog.SerendipitousBudProduct.productViaBudsBest(base, resolver, sp.n2(), sp.m2(), sp.p2(),
+				used, groupings == null ? null : g -> groupings.put(sp, g));
+	}
+
+	/**
+	 * Replay {@code node} and report, for every {@link Lineage.SerendipitousProduct} it builds (nested replays of
+	 * other files' lineages included; key by the node of interest), the bud grouping the build used, so a caller
+	 * can record it ({@link Lineage.SerendipitousProduct#withGrouping}).
+	 */
+	public NonCubicBilinearAlgorithm replayRecordingGroupings(Lineage.Node node,
+			IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping> out) {
+		IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping> prev =
+				GROUPING_RECORDER.get();
+		GROUPING_RECORDER.set(out);
+		try {
+			return replay(node);
+		} finally {
+			if (prev == null) GROUPING_RECORDER.remove();
+			else GROUPING_RECORDER.set(prev);
+		}
 	}
 
 	/**
@@ -422,17 +468,31 @@ public final class LineageReplayer {
 
 	/**
 	 * {@code sp} with its inner blocks frozen to what they resolve to today — for a producer, so a new
-	 * {@code SerendipitousProduct} is born frozen. Already-pinned nodes are returned as is. The returned
+	 * {@code SerendipitousProduct} is born frozen, with the bud grouping its build used recorded too.
+	 * Nodes already carrying both are returned as is. The returned
 	 * node replays to the same scheme as {@code sp} does today (checked: content hash), or this throws.
 	 */
 	public Lineage.SerendipitousProduct freezeSerendipitousInners(Lineage.SerendipitousProduct sp) {
-		if (sp.innerPins() != null) return sp;
+		if (sp.innerPins() != null && sp.grouping() != null) return sp;
 		IdentityHashMap<Lineage.SerendipitousProduct, Map<String, ShapeResolution>> rec = new IdentityHashMap<>();
-		NonCubicBilinearAlgorithm before = replayRecordingInners(sp, rec);
-		Lineage.SerendipitousProduct frozen = sp.withInnerPins(pinsOf(rec.getOrDefault(sp, Map.of())));
+		IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping> groupings =
+				new IdentityHashMap<>();
+		NonCubicBilinearAlgorithm before;
+		IdentityHashMap<Lineage.SerendipitousProduct, eu.solven.matmul.catalog.SerendipitousBudProduct.Grouping> prevG =
+				GROUPING_RECORDER.get();
+		GROUPING_RECORDER.set(groupings);
+		try {
+			before = sp.innerPins() == null ? replayRecordingInners(sp, rec) : replay(sp);
+		} finally {
+			if (prevG == null) GROUPING_RECORDER.remove();
+			else GROUPING_RECORDER.set(prevG);
+		}
+		// Born with its grouping recorded too: the build then no longer depends on the candidate family.
+		Lineage.SerendipitousProduct frozen = (sp.innerPins() != null ? sp
+				: sp.withInnerPins(pinsOf(rec.getOrDefault(sp, Map.of())))).withGrouping(groupings.get(sp));
 		NonCubicBilinearAlgorithm after = replay(frozen);
 		if (!SchemeIO.contentHash(before).equals(SchemeIO.contentHash(after))) {
-			throw new IllegalStateException("SerendipitousProduct: freezing the inner blocks changed the replay ("
+			throw new IllegalStateException("SerendipitousProduct: freezing the inner blocks / grouping changed the replay ("
 					+ SchemeIO.contentHash(before).substring(0, 7) + " → " + SchemeIO.contentHash(after).substring(0, 7) + ")");
 		}
 		return frozen;
