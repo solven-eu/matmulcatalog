@@ -158,6 +158,22 @@ public record SchemeRepositoryIndex(String spec, String name, List<String> autho
 	}
 
 	/**
+	 * This index plus the entries of a <b>nested</b> index of the same repository (a per-release
+	 * {@code construction/<release>/matmulcatalog-index.json}), whose paths are relative to the
+	 * repository root like ours. An entry this index already lists wins. Each nested entry keeps the
+	 * layout and C order its own index resolved. Refused (this index returned unchanged) when the
+	 * nested index declares another licence: which terms would apply to its files is then not ours to
+	 * guess. Paprzycki's repository lists one scheme per format at its root and 1,200 more (integer
+	 * alternatives, release variants) only in 18 nested indexes, unread until 2027-01-01.
+	 */
+	public SchemeRepositoryIndex withNested(SchemeRepositoryIndex nested) {
+		if (nested == null || !java.util.Objects.equals(licence, nested.licence())) return this;
+		Map<String, Entry> merged = new LinkedHashMap<>(schemes);
+		nested.schemes().forEach(merged::putIfAbsent);
+		return new SchemeRepositoryIndex(spec, name, authors, licence, citation, paper, layout, cOrder, merged);
+	}
+
+	/**
 	 * Refuse bytes that differ from what the index publishes for {@code e}: {@code raw} is the
 	 * file as stored (what {@code sha256} covers), {@code json} its decompressed content
 	 * ({@code json_sha256}). A missing published hash is not checked.
