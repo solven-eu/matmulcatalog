@@ -197,10 +197,9 @@ public final class SchemeSweep {
 	/**
 	 * Materialize: a shape whose estimated factor size (current best rank × (nm + mp + np) cells) reaches
 	 * this is HEAVY and runs on the heavy lane ({@code --heavy-cells=N}). Calibrated on the 2027-01-01
-	 * 33..40 pilot: every shape that ran out of an 8 GB heap three-at-a-time was ≥ 60 M cells, every
-	 * light-sample shape that passed ≤ 56 M.
+	 * 33..40 sweeps: at 60 M the light lanes still ran out of a 10 GB heap (from ~43 M up); at 30 M none did.
 	 */
-	static volatile long HEAVY_CELLS = 40_000_000L;
+	static volatile long HEAVY_CELLS = 30_000_000L;
 
 	/** Threads of the heavy lane ({@code --heavy-lanes=N}); null = one per 8 GB of heap, at least one. */
 	static volatile Integer HEAVY_LANES = null;
@@ -811,6 +810,31 @@ public final class SchemeSweep {
 		return lookup.findRank(n, m, p);
 	}
 
+	/**
+	 * {@code work}, run again once after an OutOfMemoryError with the in-memory matrix caches released first.
+	 * Every cache is sized as a share of the heap, so a full heap stays full: the 2027-01-01 33..40 sweep then
+	 * failed every following heavy shape in a row, each a few seconds after the last (275 of 2,915 shapes).
+	 * A second OutOfMemoryError propagates.
+	 */
+	static <T> T withOomRetry(String what, java.util.function.Supplier<T> work, Runnable release) {
+		try {
+			return work.get();
+		} catch (OutOfMemoryError e) {
+			log.warn("{}: out of memory; releasing the matrix caches and retrying once", what);
+			release.run();
+			return work.get();
+		}
+	}
+
+	/** Every in-memory cache of matrices a sweep can rebuild: parsed/replayed files, decoded pins, replays, cubes. */
+	static void releaseMemoryCaches() {
+		FieldAwareLookup.releaseMatrixCaches();
+		eu.solven.matmul.io.UpstreamPin.invalidateDecoded();
+		eu.solven.matmul.search.LineageReplayer.releaseCaches();
+		eu.solven.matmul.catalog.LeafReadCache.clear();
+		RecursiveMaterialiser.releaseCaches();
+	}
+
 	/** Estimated factor cells of {@code ⟨n,m,p⟩}: its current best rank (naïve when absent) × (nm + mp + np). */
 	static long estimatedCells(FieldAwareLookup lookup, int n, int m, int p) {
 		long r = lookup.findRank(n, m, p);
@@ -833,7 +857,8 @@ public final class SchemeSweep {
 		String shape = String.format("⟨%d,%d,%d⟩", n, m, p);
 		int catalogRank = catalogBaseline(lookup, n, m, p);
 		try {
-			Optional<RecursiveMaterialiser.Result> r = mat.materialise(n, m, p);
+			Optional<RecursiveMaterialiser.Result> r = withOomRetry(shape, () -> mat.materialise(n, m, p),
+					SchemeSweep::releaseMemoryCaches);
 			if (r.isEmpty()) {
 				results.incrementAndGet(3);
 			} else {

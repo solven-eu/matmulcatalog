@@ -1342,6 +1342,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		return FILE_LOOKUPS.computeIfAbsent(rootKey + "#" + f, k -> new FieldAwareLookup(f, rootKey));
 	}
 
+	/**
+	 * Drop the parsed and replayed matrices held in memory, keeping the index: what a sweep releases to recover
+	 * from an OutOfMemoryError. Every entry is rebuilt on demand (disk replay cache, pins, files).
+	 */
+	public static void releaseMatrixCaches() {
+		PARSE_CACHE.invalidateAll();
+	}
+
 	private static void rememberReplayed(Path path, NonCubicBilinearAlgorithm alg) {
 		REPLAYED_PATHS.add(path);
 		PARSE_CACHE.put(path, CompactScheme.of(alg));

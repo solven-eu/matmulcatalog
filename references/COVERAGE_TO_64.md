@@ -193,11 +193,18 @@ leaf re-hashed per pool build.
 - `SharedProductCensus` groups columns of ints led by ±1 without `Rational` arithmetic
   (`TestSharedProductCensusIntegerFastPath`: same census as the general path on 100 random schemes).
 - Pin stubs: the lookup keeps path → pin (`FieldAwareLookup.PIN_STUBS`) and serves the matrices from
-  `UpstreamPin.buildCached`, no longer a second compacted copy in the parse cache; that cache, now the
-  only holder of decoded pins, goes from 1/8 to 1/4 of the heap.
+  `UpstreamPin.buildCached`, no longer a second compacted copy in the parse cache. (Raising that cache
+  to 1/4 of the heap was tried and reverted, see below.)
 - Memory admission: `SchemeSweep --mode=materialize` splits shapes into a light and a heavy lane.
-  Heavy = current rank (naive when absent) × (nm + mp + np) ≥ 40 M cells (`--heavy-cells`); the heavy
+  Heavy = current rank (naive when absent) × (nm + mp + np) ≥ 30 M cells (`--heavy-cells`); the heavy
   lane has one thread per 8 GB of heap (`--heavy-lanes`), the light lane the other threads.
+- Memory recovery. The first full 33–40 pass (10 GB, 4 threads) still ran out of memory: at 60 M cells
+  in the light lanes, then, once the heap was full, on every heavy shape in a row (275 of 2,915, a few
+  seconds apart). A class histogram showed 115 M `BigInteger`s (9.6 GB), the sparse factors of
+  rational schemes with a large shared denominator, held by caches each sized as a share of the heap
+  (parse 1/8, pins 1/4, stub replays heap/32 *dense cells*). Now: pins 1/8; the replayer's stub caches
+  are weighed in retained bytes (1/8 and 1/16); and `SchemeSweep.withOomRetry` releases every
+  in-memory matrix cache and retries a shape once after an `OutOfMemoryError` (`TestSchemeSweepOomRetry`).
 
 **Measured** (same shapes, same machine, fresh replay cache per run, files written then removed):
 

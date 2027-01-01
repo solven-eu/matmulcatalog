@@ -1400,6 +1400,11 @@ public final class RecursiveMaterialiser {
 	private static final Map<Integer, Optional<NonCubicBilinearAlgorithm>> pantaCache =
 			new java.util.concurrent.ConcurrentHashMap<>();
 
+	/** Drop the cached PanTA cubes (a sweep recovering from an OutOfMemoryError); rebuilt on demand. */
+	public static void releaseCaches() {
+		pantaCache.clear();
+	}
+
 	private NonCubicBilinearAlgorithm pantaCube(int dim) {
 		if (dim < 2 || dim > eu.solven.matmul.catalog.CatalogLimits.MAX_CUBIC_DIM) {
 			return null;

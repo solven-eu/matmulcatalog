@@ -101,32 +101,36 @@ public final class LineageReplayer {
 	private static final Pattern TA_SZ = Pattern.compile("TA_sz\\(n=(\\d+)\\)");
 
 	/**
-	 * Cross-call cache of canonical-path → materialised algorithm for stub
-	 * replays, bounded by total <strong>weight</strong> (dense {@code double}-cell
-	 * count ≈ memory footprint), NOT entry count. A flat entry cap is wrong here
-	 * because instances differ in size by orders of magnitude: a small ⟨2,2,2⟩ alg
-	 * is a few hundred cells while a ⟨30,32,32⟩ alg is ~40M cells (~330&nbsp;MB), so
-	 * 64 of the latter is ~21&nbsp;GB → OOM. The weigher counts
-	 * {@code r·(nm+mp+np)} cells; the budget is ~¼ of the heap, so it auto-scales
-	 * with {@code -Xmx} and bounds peak retention regardless of shape mix.
-	 * (The real fix is a sparse backing for {@link NonCubicBilinearAlgorithm} —
-	 * these tensors are ~98% zero, ternary — which would cut this ~50×.)
+	 * Byte budget of {@link #STUB_CACHE}: an eighth of the heap, weighed by the retained bytes of the sparse factors
+	 * ({@link eu.solven.matmul.catalog.CompactScheme#approxBytes}): a cross-call cache of canonical path → replayed
+	 * scheme, whose entries differ in size by orders of magnitude. It used to weigh dense cells (a budget of
+	 * heap/32 cells), which a sparse scheme with a large shared denominator (a BigInteger per
+	 * non-zero, ~100 bytes) outweighs: at 33..40 the replay caches, the pin cache and the parse cache together held
+	 * ~10 GB of BigIntegers and every heavy shape of a sweep ran out of memory (2027-01-01).
 	 */
-	private static final long STUB_CACHE_CELL_BUDGET = Math.max(8_000_000L,
-			Runtime.getRuntime().maxMemory() / 8 / 4);  // doubles are 8 bytes; cap at ¼ heap
+	static final long STUB_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
+
+	private static int weighBytes(Path k, NonCubicBilinearAlgorithm a) {
+		return (int) Math.min(Integer.MAX_VALUE, eu.solven.matmul.catalog.CompactScheme.approxBytes(a));
+	}
+
+	/** Drop every replayed stub held in memory (a sweep recovering from an OutOfMemoryError). */
+	public static void releaseCaches() {
+		STUB_CACHE.invalidateAll();
+		LEGACY_STUB_CACHE.invalidateAll();
+	}
+
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> STUB_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
-					.maximumWeight(STUB_CACHE_CELL_BUDGET)
-					.weigher((Path k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
-							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
+					.maximumWeight(STUB_CACHE_BYTE_BUDGET)
+					.weigher(LineageReplayer::weighBytes)
 					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
 					.build();
 	/** {@link #STUB_CACHE} for {@link #replayRecordingLegacy} replays. */
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> LEGACY_STUB_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
-					.maximumWeight(STUB_CACHE_CELL_BUDGET / 2)
-					.weigher((Path k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
-							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
+					.maximumWeight(STUB_CACHE_BYTE_BUDGET / 2)
+					.weigher(LineageReplayer::weighBytes)
 					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
 					.build();
 
