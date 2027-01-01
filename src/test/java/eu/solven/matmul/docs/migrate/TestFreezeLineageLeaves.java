@@ -194,6 +194,50 @@ public class TestFreezeLineageLeaves {
 		assertThat(rewritten.toString()).doesNotContain("@ref");
 	}
 
+	/**
+	 * The ⟨7,11,5⟩ block of the 2026-12-31 closure's ⟨7,11,29⟩:1431 (and ⟨5,11,31⟩:1136): a MergeShared layer
+	 * above a recombination names products of the blocks its RECORDED leaves build. The freezer replayed the
+	 * legacy way (leaves ignored, best-of-the-day blocks), which threw "MergeShared drops product 14, which is not
+	 * zero", and reported the stub FAILED although it replays cold to its stamped hash.
+	 */
+	static final String MERGE_OVER_RECOMBINATION = "{\"op\":\"OrientAs\",\"n\":7,\"m\":11,\"p\":5,\"axisMap\":\"mpn\","
+			+ "\"child\":{\"op\":\"MergeShared\",\"drop\":[],\"groups\":[{\"axis\":\"U\",\"products\":[31,219],\"scale\":[1,1],"
+			+ "\"basisV\":[31],\"basisW\":[31,219],\"coefV\":[[1]],\"coefW\":[[1,1]]}],"
+			+ "\"child\":{\"op\":\"MergeShared\",\"drop\":[14],\"groups\":[],"
+			+ "\"child\":{\"op\":\"Recombination\",\"base\":{\"op\":\"OrientAs\",\"n\":2,\"m\":2,\"p\":2,\"axisMap\":\"mpn\","
+			+ "\"child\":{\"op\":\"Atom\",\"ref\":\"2x2x2@511df05a3ffd9cf84f7ee974aeef13b93dd09878bccf8186f5323563ced1804a\"}},"
+			+ "\"allocA\":[2,3],\"allocB\":[3,4],\"allocC\":[6,5],\"leaves\":["
+			+ "{\"op\":\"Isotropy\",\"P\":[[0,0,2],[1,0,0],[0,1,0]],\"Q\":[[1,0,0,1],[0,-1,-1,-1],[0,1,0,0],[0,0,1,-1]],"
+			+ "\"R\":[[1,0,0,0,0,0],[0,1,0,0,0,0],[0,0,0,0,0,1],[0,0,1,0,0,0],[0,0,0,1,0,0],[0,0,0,0,1,0]],"
+			+ "\"child\":{\"op\":\"Atom\",\"ref\":\"3x4x6@c1978684ff0f1dfec470f9b9e468e0874af004bc698ade1ebde8ecd21a160447\"}},"
+			+ "{\"op\":\"Atom\",\"ref\":\"2x3x6@f1f8d6e0874463e6243e62a6cd3a0c9c4dd5724bbfd51de20f449e74c5077cd6\"},"
+			+ "{\"op\":\"Atom\",\"ref\":\"3x3x6@d2461919580707709f0b8fde0e5196043bce1a1acc790e71fb6be353928206f6\"},"
+			+ "{\"op\":\"Atom\",\"ref\":\"2x4x5@6216e1524c45656324cbdfd4107eab950cdff4a85a8c97d03d92c1adf609a69f\"},"
+			+ "{\"op\":\"Atom\",\"ref\":\"3x3x5@7a05540a011915789650158180d9f9642ce6dc258759d6b2fd412fa0d89d5bfe\"}]}}}}";
+
+	@Test
+	public void a_merge_over_recorded_recombination_leaves_is_not_reported_failed(@TempDir Path dir) throws Exception {
+		tools.jackson.databind.json.JsonMapper m = tools.jackson.databind.json.JsonMapper.builder().build();
+		Lineage.Node lineage = SchemeIO.parseLineageIndexed(m.readTree(MERGE_OVER_RECOMBINATION)).root();
+		NonCubicBilinearAlgorithm alg = replayer.replay(lineage);
+		Path stub = dir.resolve(alg.n + "x" + alg.m + "x" + alg.p + "-r" + alg.r + "-derived-0000000.json");
+		SchemeIO.writeStub(alg, stub.toFile(), lineage, List.of("Q", "R", "C"));
+		String stamped = SchemeIO.readHash(SchemeIO.parseJson(stub.toFile()));
+
+		// The trigger: the legacy replay cannot rebuild the blocks the merge step names.
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> replayer.replayRecordingLegacy(lineage,
+				new java.util.IdentityHashMap<>(), new java.util.IdentityHashMap<>()))
+				.hasMessageContaining("MergeShared");
+
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freeze(stub, lookup, replayer, true);
+		assertThat(r.outcome()).as(String.valueOf(r.detail()))
+				.isIn(FreezeLineageLeaves.Outcome.ALREADY_FROZEN, FreezeLineageLeaves.Outcome.FROZEN);
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		assertThat(SchemeIO.readHash(root)).isEqualTo(stamped);
+		assertThat(SchemeIO.contentHash(replayer.replay(SchemeIO.parseLineageIndexed(root.get("lineage")).root())))
+				.startsWith(stamped);
+	}
+
 	/** Freezing rewrites the file with the replay in hand: the fields it proves are stamped (ProvenFields). */
 	@Test
 	public void a_frozen_stub_gets_the_fields_its_content_proves(@TempDir Path dir) throws Exception {
@@ -205,5 +249,32 @@ public class TestFreezeLineageLeaves {
 		JsonNode root = SchemeIO.parseJson(stub.toFile());
 		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
+	}
+
+	/**
+	 * An F2-only stub over a bare ⟨4,4,4⟩ leaf: over F2 it is AlphaTensor's 47, over Q another scheme. Frozen
+	 * under one Q lookup it replayed to other content than its stamp and was skipped (HASH_DRIFT), so no F2-only
+	 * stub was ever frozen (2026-12-31). Under the lookup of its own fields it is pinned to the F2 leaf.
+	 */
+	@Test
+	public void an_f2_only_stub_is_frozen_under_the_f2_lookup(@TempDir Path dir) throws Exception {
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		LineageReplayer f2Replayer = LineageReplayer.withDefaultPool(f2);
+		Lineage.Node lineage = new Lineage.Project(new Lineage.Atom("4x4x4"), new int[] { 0, 1, 2, 3 },
+				new int[] { 0, 1, 2, 3 }, new int[] { 0, 1, 2 });
+		NonCubicBilinearAlgorithm alg = f2Replayer.replay(lineage);
+		assertThat(alg.r).as("F2⟨4,4,3⟩ from AlphaTensor's F2⟨4,4,4⟩:47").isLessThanOrEqualTo(47);
+		Path stub = dir.resolve("4x4x3-r" + alg.r + "-derived-0000000.json");
+		SchemeIO.writeStub(alg, stub.toFile(), lineage, List.of("F2"));
+
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freezeUnderOwnLookup(stub, lookup, replayer, true);
+
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		List<String> refs = new ArrayList<>();
+		FreezeLineageLeaves.collectAtomRefs(root.get("lineage"), refs);
+		assertThat(refs).hasSize(1).allSatisfy(ref -> assertThat(ref).startsWith("4x4x4@"));
+		assertThat(SchemeIO.contentHash(f2Replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
+				.as("bit-exact replay over F2 after the freeze").isEqualTo(SchemeIO.contentHash(alg));
 	}
 }

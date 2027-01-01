@@ -1636,6 +1636,17 @@ function render() {
             || a.__s[1] - b.__s[1]
             || a.rank - b.rank;
       }
+      case "shared_savings_desc": {
+        // Products saved by the shared-factor merges (MergeShared) of the scheme's own lineage,
+        // descending; rows without any (the field is absent when 0) sort to the END.
+        const as = a.shared_savings || 0;
+        const bs = b.shared_savings || 0;
+        return (bs - as)
+            || a.__s[2] - b.__s[2]
+            || a.__s[0] - b.__s[0]
+            || a.__s[1] - b.__s[1]
+            || a.rank - b.rank;
+      }
       case "year":
       case "year_asc": {
         // Rows with unknown year always sort to the END (both directions).
@@ -1801,6 +1812,7 @@ function render() {
     } else {
       rankCell = `×${s.rank}`;
     }
+    rankCell += sharedSavingsBadge(s);
     // commutative_rank is now split into a separate row at load time —
     // no longer rendered inline.
     // Omega cell with heatmap (6-decimal precision).
@@ -1905,6 +1917,14 @@ function externalCatalogLinks(format, rank) {
     ` &nbsp;·&nbsp; ` +
     `<a href="${perminovUrl}" target="_blank" rel="noopener" title="Search Perminov FastMatrixMultiplication for this shape">Perminov ↗</a>`
   );
+}
+
+// Shared-factor merge badge: `shared_savings` = products the MergeShared layers of the scheme's own
+// lineage saved (rank before the merges − rank after). The manifest omits it when 0, so no badge then.
+function sharedSavingsBadge(s) {
+  const k = s.shared_savings;
+  if (!k) return "";
+  return ` <small class="field-fallback" title="shared-factor merges in this scheme's lineage saved ${k} product(s): rank ${s.rank + k} before the merges, ${s.rank} after">−${k} shared</small>`;
 }
 
 // Bud-structure table cell: compact `bud_score` + certainty badge + a ★ when

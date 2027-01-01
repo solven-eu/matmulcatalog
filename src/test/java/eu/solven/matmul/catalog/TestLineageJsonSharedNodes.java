@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,5 +57,29 @@ public class TestLineageJsonSharedNodes {
 		assertThat(pi.base()).as("the nested base is the very same node as the outer base").isSameAs(po.base());
 		assertThat(((Lineage.Atom) pi.base()).ref()).isEqualTo("2x2x2@db11bcc");
 		assertThat(Lineage.toJson(parsed)).as("writing the parsed DAG again is stable").isEqualTo(json);
+	}
+
+	/**
+	 * No catalog file stores the lossy placeholder. The last one, ⟨17,19,20⟩:3780, carried a self-referencing
+	 * shared base ({@code "id":"L0"} whose child was {@code Atom("@ref?:L0")}) from 2026-06 until 2027-01-01:
+	 * its replay tolerated it, but {@code AuditLineageRefs} reported it UNRESOLVABLE and the recorded
+	 * construction named no base at all. Fast: a text scan, nothing is parsed.
+	 */
+	@Tag("catalog-iterating")
+	@Test
+	public void no_catalog_file_stores_an_unresolved_back_reference() throws Exception {
+		Path root = Path.of("src/main/resources/catalog/schemes");
+		assertThat(root).isDirectory();
+		List<Path> offenders;
+		try (var files = Files.walk(root)) {
+			offenders = files.filter(p -> p.toString().endsWith(".json")).filter(p -> {
+				try {
+					return Files.readString(p).contains("@ref?:");
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
+			}).toList();
+		}
+		assertThat(offenders).isEmpty();
 	}
 }
