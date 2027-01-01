@@ -188,6 +188,34 @@ public final class PerminovKnownAttribution {
 			// ternary witnesses; b7f1a231, eleven of the 51 certificates). Pulled from the origins, pinned:
 			// UpstreamSchemeRepos.LYLE_RECORDS / LYLE_TERNARY; REFERENCES [110].
 			return Optional.of(new Attribution("Lyle 2026", Disposition.SKIP_FRESH_IMPORT));
+		// Six mirrors of 2026-12-20..30, warned about by the importer until mapped (2026-12-31). Each is
+		// pulled by its own registry entry (pinned only); none is Perminov's work.
+		case "DzialoC":
+			// DzialoC's 108 schemes (issues #38, #39; origin DzialoC/fmm-schemes, no licence, release zip
+			// only), mirrored 2026-12-26 (09d2a1a2, afe84023). UpstreamSchemeRepos "dzialoc"; REFERENCES [111].
+			return Optional.of(new Attribution("DzialoC 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "ganador1":
+			// Giovanni Arangio's nine ZT schemes (PR #35 / issue #36), mirrored 2026-12-23 (441aea55).
+			// UpstreamSchemeRepos "ganador1"; REFERENCES [112].
+			return Optional.of(new Attribution("Arangio 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "hawktalktech":
+			// hawktalktech's eight Z-to-ZT decompositions (PR #32), mirrored 2026-12-20 (14c4ca62).
+			// UpstreamSchemeRepos "hawktalktech"; REFERENCES [113].
+			return Optional.of(new Attribution("hawktalktech 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "paradigma":
+			// Paradigma's Q<7,7,9>=313 (issue #30; origin paradigma-inc/matmul, Apache-2.0), mirrored
+			// 2026-12-20 (f60da43d). Pulled from the origin: UpstreamSchemeRepos "paradigma"; REFERENCES [114].
+			return Optional.of(new Attribution("Paradigma 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "smrt-fmm-schemes":
+			// Lane Clark's SMRT addition-reduced programs (issues #33, #34, #50; origin
+			// lclarko/smrt-fmm-schemes, MIT), mirrored 2026-12-20..30. Pulled from the origin:
+			// UpstreamSchemeRepos "smrt"; REFERENCES [115].
+			return Optional.of(new Attribution("Clark 2026", Disposition.SKIP_FRESH_IMPORT));
+		case "taiwancapex":
+			// TaiwanCapex's two ZT schemes (issues #41, #44/#45; the Nullcline project serves them from an
+			// API, no repository holds them), mirrored 2026-12-26/28. UpstreamSchemeRepos "taiwancapex";
+			// REFERENCES [116].
+			return Optional.of(new Attribution("TaiwanCapex 2026", Disposition.SKIP_FRESH_IMPORT));
 		default:
 			// An unseen known/<sub>: still NOT Perminov's. Fall back to the aggregator
 			// label so it is at least not miscredited to Perminov.
@@ -209,7 +237,8 @@ public final class PerminovKnownAttribution {
 			"a_60_addition", "jakobmoosbauer_flips", "jakobmoosbauer_symmetric_flips", "fmm_add_reduction",
 			"classic", "tensor", "matmulcatalog", "MerlijnW70_fmm_schemes", "lita", "cloudroom-math", "mizopl",
 			"gsidebottom", "arhancanli", "stapleton", "avivorly", "aviv-stack", "fmm-oblique-records", "minimumnz",
-			"mizar-107", "viftode4", "weihaoyang", "compxed", "waydelyle");
+			"mizar-107", "viftode4", "weihaoyang", "compxed", "waydelyle", "DzialoC", "ganador1", "hawktalktech",
+			"paradigma", "smrt-fmm-schemes", "taiwancapex");
 
 	public static boolean isMappedSubtree(String sub) {
 		return MAPPED_SUBTREES.contains(sub);

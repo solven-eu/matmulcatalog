@@ -28,6 +28,19 @@ import tools.jackson.databind.json.JsonMapper;
 public class TestRestampContributedProvenance {
 
 	@Test
+	public void per_scheme_overrides_are_keyed_by_original_source_path() throws Exception {
+		// DzialoC 2026: one source, two verdicts (a rank record vs a ternary re-encoding of a known rank).
+		JsonNode meta = JsonMapper.builder().build().readTree("{\"source\":\"X 2026\",\"discovery\":\"TBD\","
+				+ "\"notes\":\"m\",\"by_original_source_path\":{\"a/2x8x8_m97_Z.json\":{\"discovery\":\"true\"},"
+				+ "\"a/2x8x8_m98_ZT.json\":{\"discovery\":\"false\",\"attribution_for_rank\":\"Y 2026\"}}}");
+		assertThat(RestampContributedProvenance.provenanceFor(meta, "a/2x8x8_m97_Z.json"))
+				.containsEntry("discovery", Boolean.TRUE).containsEntry("notes", "m").doesNotContainKey("attribution_for_rank");
+		assertThat(RestampContributedProvenance.provenanceFor(meta, "a/2x8x8_m98_ZT.json"))
+				.containsEntry("discovery", Boolean.FALSE).containsEntry("attribution_for_rank", "Y 2026");
+		assertThat(RestampContributedProvenance.provenanceFor(meta, "elsewhere.json")).containsEntry("discovery", "TBD");
+	}
+
+	@Test
 	public void provenance_is_read_from_the_meta_with_typed_discovery() throws Exception {
 		JsonNode meta = JsonMapper.builder().build().readTree(
 				"{\"source\":\"X 2026\",\"year\":2026,\"source_url\":\"https://x\",\"discovery\":\"true\","
