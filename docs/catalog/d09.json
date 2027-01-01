@@ -3388,7 +3388,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 30,
-      "used_as_base": {"by_sum": 6, "by_concat": 12, "by_recombination": 37, "by_kronecker": 5, "by_serendipitous": 19, "total": 79}
+      "used_as_base": {"by_sum": 6, "by_concat": 12, "by_recombination": 38, "by_kronecker": 5, "by_serendipitous": 19, "total": 80}
     },
     {
       "format": [5, 5, 9],
@@ -3477,7 +3477,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 44,
-      "used_as_base": {"by_recombination": 29, "by_sum": 4, "by_serendipitous": 10, "by_concat": 2, "by_kronecker": 1, "total": 46}
+      "used_as_base": {"by_recombination": 32, "by_sum": 4, "by_serendipitous": 10, "by_concat": 2, "by_kronecker": 1, "total": 49}
     },
     {
       "format": [5, 6, 9],
@@ -4014,8 +4014,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 4,
-      "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 1, "total": 1}
+      "used_as_base": {"by_concat": 3, "total": 3}
     },
     {
       "format": [2, 9, 9],
@@ -5246,7 +5245,7 @@
       "external_cited": false,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 8, "by_serendipitous": 3, "total": 11}
+      "used_as_base": {"by_recombination": 11, "by_serendipitous": 3, "total": 14}
     },
     {
       "format": [6, 7, 9],
@@ -5492,6 +5491,12 @@
         "F2"
       ],
       "rank": 381,
+      "additions": 9025,
+      "has_buds": true,
+      "buds": "12×U⟨1,1,2⟩ + 2×V⟨2,1,1⟩ + 8×V⟨3,1,1⟩ + 329×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 22,
+      "buds_certainty": "exact",
       "source": "unknown",
       "verified": true,
       "atom": false,
@@ -5508,7 +5513,7 @@
       ],
       "explicitable": true,
       "fmm_lille": {"best_rank": 388, "details_url": "https://fmm.univ-lille.fr/8x8x9.html"},
-      "bud_score": 0,
+      "bud_score": 52,
       "pareto_rank_buds": true
     },
     {
@@ -5545,7 +5550,7 @@
       "external_cited": false,
       "bud_score": 24,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 10, "total": 10}
+      "used_as_base": {"by_recombination": 14, "total": 14}
     },
     {
       "format": [8, 9, 9],
@@ -8362,6 +8367,50 @@
         "C"
       ],
       "zt": true,
+      "rank": 109,
+      "additions": 1701,
+      "has_buds": true,
+      "buds": "5×U⟨1,1,2⟩ + 99×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 37,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/ZT/2x8x9_m109_ZT.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/ZT/2x8x9_m109_ZT.json,sha256=8dae927b7fe6126b4e10c2247329dd4668c3d4b2b500c3367a334246905df6fe)",
+      "file": "known/section9/2x8x9-r109-dzialoc_2026-d34b75f.json",
+      "hash7": "d34b75f",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 108,
+        "details_url": "https://fmm.univ-lille.fr/2x8x9.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 108,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 10,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 8, 9],
+      "max_dim": 9,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
       "rank": 113,
       "additions": 1162,
       "min_additions": 532,
@@ -8392,8 +8441,7 @@
       "external_best_rank": 108,
       "external_best_source": "fmm-lille",
       "external_cited": true,
-      "bud_score": 4,
-      "pareto_rank_buds": true
+      "bud_score": 4
     },
     {
       "format": [2, 8, 9],
@@ -8573,6 +8621,50 @@
       "bud_score": 0,
       "pareto_rank_buds": true,
       "used_as_base": {"by_sum": 38, "by_concat": 91, "by_recombination": 3, "by_serendipitous": 6, "total": 138}
+    },
+    {
+      "format": [2, 9, 9],
+      "max_dim": 9,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 123,
+      "additions": 2267,
+      "has_buds": true,
+      "buds": "2×U⟨1,1,2⟩ + 2×W⟨1,2,1⟩ + 115×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 41,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/ZT/2x9x9_m123_ZT.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/ZT/2x9x9_m123_ZT.json,sha256=f909470f9e745a2ab190b43cafa0170520eeaab40390f98e0009f8b8a1ebcc31)",
+      "file": "known/section9/2x9x9-r123-dzialoc_2026-7662534.json",
+      "hash7": "7662534",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 121,
+        "details_url": "https://fmm.univ-lille.fr/2x9x9.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 121,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 8,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 9, 9],
@@ -10552,7 +10644,7 @@
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 22, "by_sum": 4, "by_recombination": 58, "by_serendipitous": 35, "by_kronecker": 31, "total": 150}
+      "used_as_base": {"by_concat": 23, "by_sum": 4, "by_recombination": 60, "by_serendipitous": 35, "by_kronecker": 31, "total": 153}
     },
     {
       "format": [4, 4, 9],
@@ -12543,7 +12635,7 @@
       "external_cited": true,
       "bud_score": 32,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 23, "by_serendipitous": 5, "total": 28}
+      "used_as_base": {"by_recombination": 24, "by_serendipitous": 5, "total": 29}
     },
     {
       "format": [6, 9, 9],
@@ -12767,6 +12859,93 @@
       "format": [7, 7, 9],
       "max_dim": 9,
       "fields": [
+        "F2"
+      ],
+      "rank": 313,
+      "additions": 5739,
+      "has_buds": true,
+      "buds": "11×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 1×U⟨1,1,4⟩ + 7×V⟨2,1,1⟩ + 8×W⟨1,2,1⟩ + 254×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 35,
+      "buds_certainty": "exact",
+      "source": "Paradigma 2026",
+      "source_scheme_url": "https://github.com/paradigma-inc/matmul/blob/64a363965b91d48f08ff06a4f8d22a6feb3768c1/7x7x9_m313_Z2.json",
+      "source_paper_url": "https://github.com/paradigma-inc/matmul",
+      "source_url": "https://github.com/paradigma-inc/matmul",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=paradigma-inc/matmul,class=F2,commit=64a363965b91d48f08ff06a4f8d22a6feb3768c1,path=7x7x9_m313_Z2.json,sha256=16001e4c679f8e2546ba433eb64babcc7be41442393986c1d7c6a4cecda5bfcd)",
+      "file": "known/section9/7x7x9-r313-paradigma_2026-95b2b2a.json",
+      "hash7": "95b2b2a",
+      "fields_not": [
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 314,
+        "details_url": "https://fmm.univ-lille.fr/7x7x9.html",
+        "references": [
+          "Witteveen:2026aa"
+        ]
+      },
+      "bud_score": 59,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [7, 7, 9],
+      "max_dim": 9,
+      "fields": [
+        "F2",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 313,
+      "additions": 9234,
+      "has_buds": true,
+      "buds": "6×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 1×U⟨1,1,4⟩ + 7×V⟨2,1,1⟩ + 16×W⟨1,2,1⟩ + 248×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 30,
+      "buds_certainty": "exact",
+      "source": "Paradigma 2026",
+      "source_scheme_url": "https://github.com/paradigma-inc/matmul/blob/64a363965b91d48f08ff06a4f8d22a6feb3768c1/7x7x9_m313_Q.json",
+      "source_paper_url": "https://github.com/paradigma-inc/matmul",
+      "source_url": "https://github.com/paradigma-inc/matmul",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=paradigma-inc/matmul,class=Q,commit=64a363965b91d48f08ff06a4f8d22a6feb3768c1,path=7x7x9_m313_Q.json,sha256=4bdc625fef884f2482ab077787e9ebb4f5cba2eee77f1631fd43a18e9d92ef9a)",
+      "file": "known/section9/7x7x9-r313-paradigma_2026-d28a50b.json",
+      "hash7": "d28a50b",
+      "fields_not": [
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 314,
+        "details_url": "https://fmm.univ-lille.fr/7x7x9.html",
+        "references": [
+          "Witteveen:2026aa"
+        ]
+      },
+      "external_best_rank": 313,
+      "external_best_source": "perminov",
+      "external_cited": true,
+      "bud_score": 65,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [7, 7, 9],
+      "max_dim": 9,
+      "fields": [
         "F2",
         "F3",
         "Z",
@@ -12803,7 +12982,7 @@
       "external_cited": true,
       "bud_score": 64,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 1, "by_concat": 1, "by_kronecker": 1, "total": 3}
+      "used_as_base": {"by_recombination": 1, "by_concat": 1, "by_kronecker": 2, "total": 4}
     },
     {
       "format": [7, 7, 9],
@@ -13729,7 +13908,7 @@
       "external_cited": true,
       "bud_score": 81,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 19, "by_serendipitous": 1, "total": 20}
+      "used_as_base": {"by_recombination": 20, "by_serendipitous": 1, "total": 21}
     },
     {
       "format": [9, 9, 9],

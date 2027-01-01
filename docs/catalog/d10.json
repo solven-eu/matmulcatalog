@@ -2819,7 +2819,7 @@
       "external_cited": true,
       "bud_score": 30,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 54, "by_sum": 11, "by_recombination": 64, "by_serendipitous": 68, "by_kronecker": 24, "total": 221}
+      "used_as_base": {"by_concat": 55, "by_sum": 11, "by_recombination": 64, "by_serendipitous": 68, "by_kronecker": 24, "total": 222}
     },
     {
       "format": [4, 4, 10],
@@ -3122,8 +3122,7 @@
       "external_best_rank": 148,
       "external_best_source": "fmm-lille",
       "external_cited": true,
-      "bud_score": 0,
-      "pareto_rank_buds": true
+      "bud_score": 0
     },
     {
       "format": [2, 2, 10],
@@ -5309,6 +5308,12 @@
         "F2"
       ],
       "rank": 344,
+      "additions": 6624,
+      "has_buds": true,
+      "buds": "21×U⟨1,1,2⟩ + 3×V⟨2,1,1⟩ + 4×V⟨3,1,1⟩ + 2×W⟨1,2,1⟩ + 280×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 26,
+      "buds_certainty": "exact",
       "source": "unknown",
       "verified": true,
       "atom": false,
@@ -5331,7 +5336,7 @@
           "Perminov:2026aa"
         ]
       },
-      "bud_score": 0,
+      "bud_score": 64,
       "pareto_rank_buds": true
     },
     {
@@ -5917,6 +5922,94 @@
       "format": [2, 10, 10],
       "max_dim": 10,
       "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": false,
+      "rank": 151,
+      "additions": 3569,
+      "has_buds": true,
+      "buds": "3×U⟨1,1,2⟩ + 3×W⟨1,2,1⟩ + 139×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 51,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/Z/2x10x10_m151_Z.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=Z,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/Z/2x10x10_m151_Z.json,sha256=20718ea8ffc4bfb290c72092b529195fe2c4bb19aca86abdf72af3b4a9445a5d)",
+      "file": "known/section10/2x10x10-r151-dzialoc_2026-89481dc.json",
+      "hash7": "89481dc",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 148,
+        "details_url": "https://fmm.univ-lille.fr/2x10x10.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 148,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 12,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 10, 10],
+      "max_dim": 10,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 154,
+      "additions": 2210,
+      "has_buds": true,
+      "buds": "4×U⟨1,1,2⟩ + 1×V⟨2,1,1⟩ + 8×W⟨1,2,1⟩ + 128×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 53,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/ZT/2x10x10_m154_ZT.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/ZT/2x10x10_m154_ZT.json,sha256=85656ea9d731c5317396b21f65ef3022cbb70a30ba2bdf404e23dae74189bb84)",
+      "file": "known/section10/2x10x10-r154-dzialoc_2026-1541a8e.json",
+      "hash7": "1541a8e",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 148,
+        "details_url": "https://fmm.univ-lille.fr/2x10x10.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 148,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 26,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 10, 10],
+      "max_dim": 10,
+      "fields": [
         "Q",
         "R",
         "C"
@@ -5998,7 +6091,6 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 0,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 4, "total": 4}
     },
     {
@@ -8412,6 +8504,50 @@
       "format": [2, 7, 10],
       "max_dim": 10,
       "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 109,
+      "additions": 1293,
+      "has_buds": true,
+      "buds": "6×U⟨1,1,2⟩ + 2×U⟨1,1,3⟩ + 4×W⟨1,2,1⟩ + 3×W⟨1,3,1⟩ + 74×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 39,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/ZT/2x7x10_m109_ZT.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/ZT/2x7x10_m109_ZT.json,sha256=f852362289a548b30aff80cf2319f7bef247c05eaa678e772117f233b907a9cd)",
+      "file": "known/section10/2x7x10-r109-dzialoc_2026-6cba167.json",
+      "hash7": "6cba167",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 107,
+        "details_url": "https://fmm.univ-lille.fr/2x7x10.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 107,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 35,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [2, 7, 10],
+      "max_dim": 10,
+      "fields": [
         "Q",
         "R",
         "C"
@@ -8849,6 +8985,50 @@
       "bud_score": 4,
       "pareto_rank_buds": true,
       "used_as_base": {"by_concat": 14, "by_sum": 3, "by_serendipitous": 4, "total": 21}
+    },
+    {
+      "format": [2, 9, 10],
+      "max_dim": 10,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": false,
+      "rank": 136,
+      "additions": 2484,
+      "has_buds": true,
+      "buds": "2×U⟨1,1,2⟩ + 132×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 46,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/Z/2x9x10_m136_Z.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=Z,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/Z/2x9x10_m136_Z.json,sha256=566b0274752dbddde0b1e91400df4e041da142d2868f2d0071697d91186c66f2)",
+      "file": "known/section10/2x9x10-r136-dzialoc_2026-c9b052a.json",
+      "hash7": "c9b052a",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 134,
+        "details_url": "https://fmm.univ-lille.fr/2x9x10.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 134,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 4,
+      "pareto_rank_buds": true
     },
     {
       "format": [2, 9, 10],
@@ -12244,6 +12424,44 @@
         "C"
       ],
       "zt": true,
+      "rank": 224,
+      "additions": 4522,
+      "has_buds": false,
+      "buds": "224×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 28,
+      "buds_certainty": "exact",
+      "source": "DzialoC 2026",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/known/DzialoC/ZT/4x8x10_m224_ZT.json",
+      "source_paper_url": "https://github.com/dronperminov/FastMatrixMultiplication",
+      "source_url": "https://github.com/DzialoC/fmm-schemes",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/known/DzialoC/ZT/4x8x10_m224_ZT.json,sha256=83ee41bbf64ac4bf537d02906ee2bb60ab371f7a4e34c9779076f39b5ec6094a)",
+      "file": "known/section10/4x8x10-r224-dzialoc_2026-d1028f2.json",
+      "hash7": "d1028f2",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 224, "details_url": "https://fmm.univ-lille.fr/4x8x10.html"},
+      "external_best_rank": 224,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "bud_score": 0,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [4, 8, 10],
+      "max_dim": 10,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
       "rank": 229,
       "additions": 2940,
       "has_buds": true,
@@ -14464,7 +14682,7 @@
       "external_cited": true,
       "bud_score": 88,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 16, "by_serendipitous": 4, "by_concat": 1, "total": 21}
+      "used_as_base": {"by_recombination": 18, "by_serendipitous": 4, "by_concat": 1, "total": 23}
     },
     {
       "format": [8, 10, 10],
