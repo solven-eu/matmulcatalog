@@ -179,6 +179,14 @@ public final class ImportUpstreamSchemeRepos {
 					: ", " + listedOnly + " above the explicit-import cap of " + cap
 							+ " (listed in " + UpstreamRepoRanks.FILE + ", not imported)");
 			digest.put(repo, paths);
+			List<String> unlisted = unlistedSchemeFiles(repo, parser, paths);
+			if (!unlisted.isEmpty()) {
+				log.warn("[layout] {}: {} files are named like its schemes but sit where the pattern does not look (e.g. {})"
+						+ " - a new directory upstream? Extend the registry pattern", repo.key(), unlisted.size(),
+						unlisted.subList(0, Math.min(3, unlisted.size())));
+				System.out.println("::warning title=" + repo.repo() + " unlisted schemes::" + unlisted.size()
+						+ " scheme files outside the registry pattern, e.g. " + unlisted.get(0));
+			}
 			if (upstream == 0) {
 				// The layout moved (renamed directory / branch / naming): say so, do not read it as "nothing new".
 				log.warn("[layout] no file under {} matches {} — the upstream layout changed; this importer is blind "
@@ -186,7 +194,7 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, minDim, maxDim));
+				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, slpHave, minDim, maxDim));
 				if (lookup == null && !large.isEmpty()) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
 				large = prioritise(large, lookup);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
@@ -199,7 +207,7 @@ public final class ImportUpstreamSchemeRepos {
 					dryRunSummary(repo, "pin", large, have, held, hashes, dryRunContent ? rawAtRef(repo, commit) : null);
 					continue;
 				}
-				int[] counts = pinAll(repo, commit, large, held, hashes, lookup, limit, idx, indexUrl, extras, run);
+				int[] counts = pinAll(repo, commit, large, held, hashes, slpHave, lookup, limit, idx, indexUrl, extras, run);
 				totalWrote += counts[0];
 				totalFail += counts[1];
 				continue;
@@ -237,6 +245,32 @@ public final class ImportUpstreamSchemeRepos {
 			Optional<Candidate> x = extras.candidate(p);
 			return x.isPresent() ? x : repo.parse(p, idx);
 		};
+	}
+
+	/**
+	 * Files whose <b>name</b> matches the last path segment of the repository's pattern but whose path
+	 * the parser does not read: schemes published in a directory the pattern does not list. Sidebottom
+	 * added {@code oblique/} on 2026-11-29 (168 stored records, ⟨13,14,15⟩:1643 among them, cited by
+	 * FMM-Lille); the pattern named {@code schemes|large|products} only, so for a month the importer saw
+	 * nothing and said nothing. Pure.
+	 */
+	static List<String> unlistedSchemeFiles(UpstreamSchemeRepo repo, Function<String, Optional<Candidate>> parser,
+			List<String> paths) {
+		String pattern = repo.name().pattern();
+		int slash = pattern.lastIndexOf('/');
+		if (slash < 0) return List.of();
+		java.util.regex.Pattern leaf;
+		try {
+			leaf = java.util.regex.Pattern.compile("^" + pattern.substring(slash + 1));
+		} catch (java.util.regex.PatternSyntaxException e) {
+			return List.of();
+		}
+		List<String> out = new ArrayList<>();
+		for (String path : paths) {
+			String name = path.substring(path.lastIndexOf('/') + 1);
+			if (leaf.matcher(name).find() && parser.apply(path).isEmpty()) out.add(path);
+		}
+		return out;
 	}
 
 	/** Download, gate and write each candidate; returns {@code {written-or-attached, failed}}. */
@@ -362,6 +396,7 @@ public final class ImportUpstreamSchemeRepos {
 				}
 				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, actual, repo.source());
 				wrote++;
+				run.accepted(c);
 				log.info("[progress] {} {}/{} imported — {} r={} {}{} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, actual, program == null ? "" : " +" + program.additions() + " adds",
 						g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
@@ -458,6 +493,21 @@ public final class ImportUpstreamSchemeRepos {
 			}
 		}
 
+		/**
+		 * The file passed the gate and landed: every refusal of its path is void (an older version's,
+		 * or this one's from a gate that has since been fixed - the 668 Aviv Orly files ledgered for
+		 * precision before the gate read exact coefficients). Until 2026-12-31 an accepted file kept
+		 * its ledger entry, so {@code --retry-refused} resolved files the ledger still called refused.
+		 */
+		void accepted(Candidate c) {
+			if (!ledger.clear(repo.repo(), c.path())) return;
+			try {
+				ledger.save();
+			} catch (IOException e) {
+				log.warn("could not write {}: {}", UpstreamRefusals.FILE, e.toString());
+			}
+		}
+
 		boolean outOfTime() {
 			return System.nanoTime() >= deadlineNanos;
 		}
@@ -479,19 +529,27 @@ public final class ImportUpstreamSchemeRepos {
 		List<Candidate> out = new ArrayList<>(cands);
 		out.sort(java.util.Comparator.<Candidate>comparingLong(gain::get)
 				.thenComparingLong(c -> (long) c.n() * c.m() * c.p())
+				// Same key: the program with the fewest declared additions first (the rest are then kept out).
+				.thenComparingInt(c -> c.reduced() ? declaredReducedAdditions(c.path()) : 0)
 				.thenComparing(Candidate::path));
 		return out;
 	}
 
 	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
 			int maxDim) {
-		return planLarge(repo::parse, repo.explicitMaxDim(), repo.source(), upstreamPaths, have, maxDim);
+		return planLarge(repo::parse, repo.explicitMaxDim(), repo.source(), upstreamPaths, have, null, maxDim);
+	}
+
+	/** {@link #planLarge}, addition-reduced files included ({@code slpHave}: see the full overload). */
+	public static List<Candidate> planLarge(UpstreamSchemeRepo repo, List<String> upstreamPaths, Set<String> have,
+			Map<String, Set<String>> slpHave, int maxDim) {
+		return planLarge(repo::parse, repo.explicitMaxDim(), repo.source(), upstreamPaths, have, slpHave, maxDim);
 	}
 
 	/** {@link #planLarge} with an explicit path parser (pattern and/or index) and explicit-import cap. */
 	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, int maxDim) {
-		return planLarge(parser, cap, source, upstreamPaths, have, 2, maxDim);
+		return planLarge(parser, cap, source, upstreamPaths, have, null, 2, maxDim);
 	}
 
 	/**
@@ -501,16 +559,50 @@ public final class ImportUpstreamSchemeRepos {
 	 */
 	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, int minDim, int maxDim) {
+		return planLarge(parser, cap, source, upstreamPaths, have, null, minDim, maxDim);
+	}
+
+	/** {@link #planLarge(Function, int, String, List, Set, Map, int, int)} with no lower dimension bound. */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, Map<String, Set<String>> slpHave, int maxDim) {
+		return planLarge(parser, cap, source, upstreamPaths, have, slpHave, 2, maxDim);
+	}
+
+	/**
+	 * Candidates above the explicit-import cap, with the largest dimension in {@code [minDim, maxDim]}, not held.
+	 * With {@code slpHave} (the (shape, rank, class) keys that already carry a program, by source:
+	 * {@link KnownSchemeKeys#scanSlpSources}) an <b>addition-reduced</b> file is a candidate too, unless a program
+	 * from this source is already attached at its key; same-key programs come fewest declared additions first
+	 * ({@code _cr<N>}), so the best one is pinned and the rest are {@code [slp-kept]}. {@code null} leaves them out,
+	 * as before 2027-01: at {@code explicitMaxDim = 0} no addition-reduced file was ever pulled (Stapleton,
+	 * minimumnz, viftode4, weihaoyang, Clark's SMRT), because only the explicit path read them.
+	 */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, Map<String, Set<String>> slpHave, int minDim, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
 			Candidate c = parser.apply(path).orElse(null);
-			if (c == null || c.reduced()) continue;
+			if (c == null) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
 			if (maxd <= cap || maxd < minDim || maxd > maxDim) continue;
-			if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), source)) continue;
+			if (c.reduced()) {
+				if (slpHave == null) continue;
+				Set<String> sources = slpHave.get(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), c.cls()));
+				if (sources != null && sources.contains(source)) continue;
+			} else if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), source)) {
+				continue;
+			}
 			out.add(c);
 		}
 		return out;
+	}
+
+	private static final java.util.regex.Pattern DECLARED_REDUCED = java.util.regex.Pattern.compile("_cr(\\d+)");
+
+	/** The addition count an addition-reduced file's name declares ({@code _cr<N>}), else {@code Integer.MAX_VALUE}. */
+	static int declaredReducedAdditions(String path) {
+		java.util.regex.Matcher m = DECLARED_REDUCED.matcher(path.substring(path.lastIndexOf('/') + 1));
+		return m.find() ? Integer.parseInt(m.group(1)) : Integer.MAX_VALUE;
 	}
 
 	/**
@@ -560,7 +652,7 @@ public final class ImportUpstreamSchemeRepos {
 						.fetch("https://api.github.com/repos/" + repo.repo() + "/commits/" + ref));
 				String sha = c.path("sha").asString("");
 				String date = c.path("commit").path("committer").path("date").asString("");
-				if (sha.matches("[0-9a-f]{40}") && date.length() >= 10) {
+				if (UpstreamPin.isCommitId(sha) && date.length() >= 10) {
 					Map<String, Object> seen = new LinkedHashMap<>();
 					seen.put("no_later_than", date.substring(0, 10));
 					seen.put("commit", sha);
@@ -579,7 +671,7 @@ public final class ImportUpstreamSchemeRepos {
 	static String headCommit(UpstreamSchemeRepo repo) throws IOException, InterruptedException {
 		String sha = MAPPER.readTree(ImportPerminovSchemes.fetch(
 				"https://api.github.com/repos/" + repo.repo() + "/commits/" + repo.branch())).path("sha").asString("");
-		if (!sha.matches("[0-9a-f]{40}")) throw new IOException("cannot resolve " + repo.repo() + "@" + repo.branch());
+		if (!UpstreamPin.isCommitId(sha)) throw new IOException("cannot resolve " + repo.repo() + "@" + repo.branch());
 		return sha;
 	}
 
@@ -591,8 +683,21 @@ public final class ImportUpstreamSchemeRepos {
 	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, KnownSchemeKeys.Held held,
 			Map<Path, String> hashes, FieldAwareLookup lookup, int limit, SchemeRepositoryIndex idx, String indexUrl,
 			UpstreamExtraIndexes extras, Run run) throws IOException, InterruptedException {
+		return pinAll(repo, commit, todo, held, hashes, new java.util.HashMap<>(), lookup, limit, idx, indexUrl, extras,
+				run);
+	}
+
+	/**
+	 * {@link #pinAll}, addition-reduced candidates included: each is pinned by {@link #pinReduced} — its
+	 * program attached by reference to the held scheme with the same matrices, or to a new stub on the
+	 * reduced file's own pin. {@code slpHave} is updated as programs land.
+	 */
+	static int[] pinAll(UpstreamSchemeRepo repo, String commit, List<Candidate> todo, KnownSchemeKeys.Held held,
+			Map<Path, String> hashes, Map<String, Set<String>> slpHave, FieldAwareLookup lookup, int limit,
+			SchemeRepositoryIndex idx, String indexUrl, UpstreamExtraIndexes extras, Run run)
+			throws IOException, InterruptedException {
 		Set<String> have = held.keys();
-		int wrote = 0, fail = 0, already = 0, sameContent = 0;
+		int wrote = 0, fail = 0, already = 0, sameContent = 0, attached = 0, kept = 0;
 		long t0 = System.nanoTime();
 		String rawAtCommit = "https://raw.githubusercontent.com/" + repo.repo() + "/" + commit + "/";
 		for (Candidate c : todo) {
@@ -600,7 +705,14 @@ public final class ImportUpstreamSchemeRepos {
 				log.info("{}: --budget-minutes reached, stopping; the rest waits for the next run", repo.key());
 				break;
 			}
-			if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), repo.source())) {
+			if (c.reduced()) {
+				Set<String> sources = slpHave.get(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), c.cls()));
+				if (sources != null && sources.contains(repo.source())) {
+					// A program of this source landed at the key earlier in this run (fewest additions first).
+					already++;
+					continue;
+				}
+			} else if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), repo.source())) {
 				already++;
 				continue;
 			}
@@ -621,6 +733,16 @@ public final class ImportUpstreamSchemeRepos {
 					fail++;
 					continue;
 				}
+				if (c.reduced()) {
+					switch (pinReduced(repo, commit, c, raw, sha, alg, held, hashes, slpHave, lookup, idx, indexUrl, entry, run)) {
+					case PINNED -> wrote++;
+					case ATTACHED -> attached++;
+					case KEPT -> kept++;
+					case FAILED -> fail++;
+					}
+					if (limit > 0 && wrote + attached >= limit) break;
+					continue;
+				}
 				Path twin = sameContentAsAnotherSource(repo, c, alg, held, hashes);
 				if (twin == null && KnownSchemeKeys.F2.equals(c.cls())) {
 					// A GF(2) certificate keys its own class: compare with every held file at its
@@ -634,8 +756,10 @@ public final class ImportUpstreamSchemeRepos {
 				}
 				if (KnownSchemeKeys.F2.equals(c.cls())) {
 					String indexUrl2 = extras.indexOf(c.path()).map(x -> rawAtCommit + x.path()).orElse(null);
-					if (pinF2(repo, commit, c, raw, sha, alg, indexUrl2, held, run)) wrote++;
-					else fail++;
+					if (pinF2(repo, commit, c, raw, sha, alg, indexUrl2, held, run)) {
+						wrote++;
+						run.accepted(c);
+					} else fail++;
 					if (limit > 0 && wrote >= limit) break;
 					continue;
 				}
@@ -647,53 +771,16 @@ public final class ImportUpstreamSchemeRepos {
 					fail++;
 					continue;
 				}
-				String cls = g.ternary() ? KnownSchemeKeys.ZT : g.integer() ? KnownSchemeKeys.Z : KnownSchemeKeys.Q;
+				String cls = classOf(g);
 				UpstreamPin pin = new UpstreamPin(repo.repo(), cls, commit, c.path(), sha);
-				// Seed the cache: the replay checks below (and the next sweep) need no second download.
-				Files.createDirectories(UpstreamPin.cacheDir());
-				Files.write(UpstreamPin.cacheDir().resolve(sha), raw);
-				// A stub claims what its lineage proves (the PR field check): the verified fields
-				// of these bytes, capped by what the atom's class proves as a formula leaf on the
-				// characteristic-0 side; the gate's exact F2/F3 residuals stand (a Q scheme with
-				// denominators coprime to 3 reduces mod 3 — UpstreamPin.stubFields).
-				List<String> fields = pin.stubFields(g.fields());
-				int maxd = Math.max(alg.n, Math.max(alg.m, alg.p));
-				Path dir = KNOWN.resolve("section" + maxd);
-				Files.createDirectories(dir);
-				File out = dir.resolve(SchemeIO.canonicalName(alg, repo.note())).toFile();
-				if (out.isFile()) {
+				File out = writePinStub(repo, commit, c, raw, alg, g, pin, idx, indexUrl, entry);
+				if (out == null) {
 					already++;
 					continue;
 				}
-				SchemeIO.writeStub(alg, out, new Lineage.Atom(pin.ref()), fields);
-				ImportContributedSchemes.Options o = options(repo, g);
-				Map<String, Object> meta = new LinkedHashMap<>();
-				meta.put("fields", fields);
-				meta.put("commutative", false);
-				// zt, additions, buds, bud_classes, projection_margin, mergeable_products: stamped by writeStub
-				// from the matrices in hand (ProvenMetrics) — the manifest never decodes a pin to learn them.
-				meta.put("source", o.source());
-				meta.put("year", o.year());
-				meta.put("source_paper_url", o.sourceUrl());
-				meta.put("source_scheme_url", pin.blobUrl());
-				meta.put("original_source_path", c.path());
-				meta.put("upstream_mirror", "https://github.com/" + pin.mirror());
-				meta.put("discovery", o.discovery());
-				meta.put("discovery_note", o.discoveryNote());
-				meta.put("verified", true);
-				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check, run by "
-						+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + sha + ")");
-				meta.put("notes", "Held upstream, not here: " + (repo.explicitMaxDim(idx) == 0
-						? pinOnlyReason(repo, idx)
-						: "above the repository's explicit-import cap of " + repo.explicitMaxDim(idx))
-						+ ". The lineage atom pins commit " + commit + " and the sha256 of the"
-						+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
-						+ " other bytes. " + repo.citation() + ".");
-				if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
-				if (entry == null || entry.contribution() == null) meta.putAll(seenStamp(repo, commit));
-				SchemeIO.addFields(out, meta, /* apply */ true);
 				held.add(out.toPath(), alg.n, alg.m, alg.p, alg.r, cls, repo.source());
 				wrote++;
+				run.accepted(c);
 				log.info("[progress] {} {}/{} pinned — {} r={} {} catalog(Q): {} ({}ms elapsed)", repo.key(), wrote,
 						todo.size(), out.getName(), alg.r, cls, g.vsCatalog(), (System.nanoTime() - t0) / 1_000_000L);
 			} catch (RuntimeException e) {
@@ -716,9 +803,189 @@ public final class ImportUpstreamSchemeRepos {
 			}
 			if (limit > 0 && wrote >= limit) break;
 		}
-		log.info("{}: {} pinned, {} already held, {} identical to another source's file, {} failed ({}ms)",
-				repo.key(), wrote, already, sameContent, fail, (System.nanoTime() - t0) / 1_000_000L);
-		return new int[] { wrote, fail };
+		log.info("{}: {} pinned, {} programs attached by reference, {} programs not better than what we hold, {} already"
+				+ " held, {} identical to another source's file, {} failed ({}ms)", repo.key(), wrote, attached, kept, already,
+				sameContent, fail, (System.nanoTime() - t0) / 1_000_000L);
+		return new int[] { wrote + attached, fail };
+	}
+
+	/** What {@link #pinReduced} did with one addition-reduced file. */
+	enum ReducedOutcome {
+		/** No held scheme has its matrices: a new stub on the reduced file's pin, its program attached. */
+		PINNED,
+		/** Its program, by reference, now backs the held scheme with the same matrices. */
+		ATTACHED,
+		/** The held scheme already carries a program at most as costly: nothing written. */
+		KEPT,
+		/** Refused (no program, a program that does not replay, a failed gate). */
+		FAILED
+	}
+
+	/**
+	 * Pin one <b>addition-reduced</b> file (Perminov's {@code _reduced} layout: fresh variables + the rows
+	 * that use them). Its matrices ({@code alg}, decoded from the pinned bytes) pass the exact gate; its
+	 * program ({@link SlpJson#fromFreshVars}) must replay to exactly those matrices. Then:
+	 * <ul>
+	 *   <li>a held file (any source) with the same matrices gets the program <b>by reference</b>
+	 *       ({@link #attachProgramRef}): {@code min_additions} + an {@code slp} whose {@code upstream} is
+	 *       this file's pin, unless it already holds a program at most as costly;</li>
+	 *   <li>otherwise a stub on this file's pin is written ({@link #writePinStub}) and the program attached
+	 *       to it by reference.</li>
+	 * </ul>
+	 * The program's operations are never copied: only its counts and the pin that holds it (the pin-only
+	 * rule of 2026-12-22, for programs as for coefficients). Until 2027-01 no addition-reduced file was
+	 * read at {@code explicitMaxDim = 0}: only the explicit path handled them, and it copied the program.
+	 */
+	static ReducedOutcome pinReduced(UpstreamSchemeRepo repo, String commit, Candidate c, byte[] raw, String sha,
+			NonCubicBilinearAlgorithm alg, KnownSchemeKeys.Held held, Map<Path, String> hashes,
+			Map<String, Set<String>> slpHave, FieldAwareLookup lookup, SchemeRepositoryIndex idx, String indexUrl,
+			SchemeRepositoryIndex.Entry entry, Run run) throws IOException, InterruptedException {
+		JsonNode root = MAPPER.readTree(UpstreamPin.decompress(raw, c.path()));
+		if (!SlpJson.isFreshVarLayout(root)) {
+			log.warn("[SKIP] {} is named as an addition-reduced file but carries no fresh variables", c.path());
+			run.refuse(c, "named addition-reduced but carries no fresh variables");
+			return ReducedOutcome.FAILED;
+		}
+		SchemeSlp program = SlpJson.fromFreshVars(root);
+		if (!program.reconstructs(alg)) {
+			log.warn("[FAIL] {}: the program does not replay to its own matrices — refused", c.path());
+			run.refuse(c, "the program does not replay to its own matrices");
+			return ReducedOutcome.FAILED;
+		}
+		int declared = root.path("complexity").path("reduced").asInt(-1);
+		if (declared >= 0 && declared != program.additions()) {
+			log.warn("{}: declared complexity.reduced={} but the program costs {} additions — using the replay",
+					c.path(), declared, program.additions());
+		}
+		ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(alg, lookup);
+		if (!g.passed()) {
+			log.warn("[FAIL] {} did not pass the gate (exact={}, spot-check={})", c.path(), g.exactSymbolic(),
+					g.spotCheck());
+			run.refuse(c, "gate: exact=" + g.exactSymbolic() + ", spot-check=" + g.spotCheck());
+			return ReducedOutcome.FAILED;
+		}
+		String cls = classOf(g);
+		UpstreamPin pin = new UpstreamPin(repo.repo(), cls, commit, c.path(), sha);
+		Path holder = KnownSchemeKeys.sameContent(held, alg, hashes);
+		ReducedOutcome outcome;
+		File target;
+		if (holder != null) {
+			target = holder.toFile();
+			outcome = attachProgramRef(target, alg, program, pin, programMethod(repo), repo.source())
+					? ReducedOutcome.ATTACHED
+					: ReducedOutcome.KEPT;
+		} else {
+			target = writePinStub(repo, commit, c, raw, alg, g, pin, idx, indexUrl, entry);
+			if (target == null) {
+				// A file of that canonical name with other matrices: not ours to overwrite.
+				log.warn("[SKIP] {}: {} exists with other matrices", c.path(), SchemeIO.canonicalName(alg, repo.note()));
+				return ReducedOutcome.FAILED;
+			}
+			attachProgramRef(target, alg, program, pin, programMethod(repo), repo.source());
+			held.add(target.toPath(), alg.n, alg.m, alg.p, alg.r, cls, repo.source());
+			hashes.put(target.toPath(), SchemeIO.contentHash(alg));
+			outcome = ReducedOutcome.PINNED;
+		}
+		slpHave.computeIfAbsent(KnownSchemeKeys.key(alg.n, alg.m, alg.p, alg.r, cls), k -> new java.util.HashSet<>())
+				.add(repo.source());
+		if (outcome == ReducedOutcome.KEPT) {
+			// Ledgered by blob: the next sync does not download it again to learn the same thing.
+			run.refuse(c, "program at " + program.additions() + " additions, not fewer than what "
+					+ target.getName() + " holds");
+		} else {
+			run.accepted(c);
+		}
+		log.info("[progress] {} {} {} ({} additions, {}) {} {}", repo.key(), outcome, c.path(), program.additions(),
+				cls, outcome == ReducedOutcome.PINNED ? "as" : "on", target.getName());
+		return outcome;
+	}
+
+	/**
+	 * {@link #attachProgram} for a program that stays upstream: {@code min_additions} + an {@code slp}
+	 * holding the counts and {@code upstream} = the pin of the contributor's file
+	 * ({@link SlpJson#toPinnedJson}), never the operations. Kept out when the file already holds a program
+	 * or schedule at most as costly. Returns whether the file was written.
+	 */
+	static boolean attachProgramRef(File f, NonCubicBilinearAlgorithm alg, SchemeSlp program, UpstreamPin pin,
+			String method, String source) throws IOException {
+		ObjectNode root = (ObjectNode) SchemeIO.parseJson(f);
+		int current = root.path("min_additions").asInt(Integer.MAX_VALUE);
+		JsonNode slp = root.get("slp");
+		if (slp != null && slp.isObject() && slp.path("additions").isInt()) {
+			current = Math.min(current, slp.get("additions").asInt());
+		}
+		if (root.path("scheduled_additions").isInt()) {
+			current = Math.min(current, root.get("scheduled_additions").asInt());
+		}
+		if (program.additions() >= current) {
+			log.info("[slp-kept] {} already holds a program at {} ≤ {} additions ({})", f.getName(), current,
+					program.additions(), source);
+			return false;
+		}
+		if (!root.path("additions").isInt()) {
+			root.put("additions", Verifier.additionCount(alg));
+		}
+		root.put("min_additions", program.additions());
+		root.put("additions_optimal", false);
+		root.set("slp", SlpJson.toPinnedJson(MAPPER, program, SlpJson.OPTIMALITY_BOUND, method, source, pin.ref()));
+		MatrixJsonFormatter.write(f, root);
+		return true;
+	}
+
+	/** The coefficient class the exact gate proved: {@code ZT}, {@code Z} or {@code Q}. */
+	static String classOf(ImportContributedSchemes.Gate g) {
+		return g.ternary() ? KnownSchemeKeys.ZT : g.integer() ? KnownSchemeKeys.Z : KnownSchemeKeys.Q;
+	}
+
+	/**
+	 * Write the stub of a gated upstream file on its pin ({@code pin}), with its provenance; null (nothing
+	 * written) when a file of that canonical name exists already.
+	 */
+	static File writePinStub(UpstreamSchemeRepo repo, String commit, Candidate c, byte[] raw,
+			NonCubicBilinearAlgorithm alg, ImportContributedSchemes.Gate g, UpstreamPin pin, SchemeRepositoryIndex idx,
+			String indexUrl, SchemeRepositoryIndex.Entry entry) throws IOException, InterruptedException {
+		// Seed the cache: the replay checks below (and the next sweep) need no second download.
+		Files.createDirectories(UpstreamPin.cacheDir());
+		Files.write(UpstreamPin.cacheDir().resolve(pin.sha256()), raw);
+		// A stub claims what its lineage proves (the PR field check): the verified fields
+		// of these bytes, capped by what the atom's class proves as a formula leaf on the
+		// characteristic-0 side; the gate's exact F2/F3 residuals stand (a Q scheme with
+		// denominators coprime to 3 reduces mod 3 — UpstreamPin.stubFields).
+		List<String> fields = pin.stubFields(g.fields());
+		int maxd = Math.max(alg.n, Math.max(alg.m, alg.p));
+		Path dir = KNOWN.resolve("section" + maxd);
+		Files.createDirectories(dir);
+		File out = dir.resolve(SchemeIO.canonicalName(alg, repo.note())).toFile();
+		if (out.isFile()) return null;
+		SchemeIO.writeStub(alg, out, new Lineage.Atom(pin.ref()), fields);
+		ImportContributedSchemes.Options o = options(repo, g);
+		Map<String, Object> meta = new LinkedHashMap<>();
+		meta.put("fields", fields);
+		meta.put("commutative", false);
+		// zt, additions, buds, bud_classes, projection_margin, mergeable_products: stamped by writeStub
+		// from the matrices in hand (ProvenMetrics) — the manifest never decodes a pin to learn them.
+		meta.put("source", o.source());
+		meta.put("year", o.year());
+		meta.put("source_paper_url", o.sourceUrl());
+		meta.put("source_scheme_url", pin.blobUrl());
+		meta.put("original_source_path", c.path());
+		meta.put("upstream_mirror", "https://github.com/" + pin.mirror());
+		meta.put("discovery", o.discovery());
+		meta.put("discovery_note", o.discoveryNote());
+		meta.put("verified", true);
+		meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check mod a 31-bit prime on the exact"
+				+ " coefficients, run by "
+				+ "ImportUpstreamSchemeRepos --pin-large on the pinned bytes (sha256 " + pin.sha256() + ")");
+		meta.put("notes", "Held upstream, not here: " + (repo.explicitMaxDim(idx) == 0
+				? pinOnlyReason(repo, idx)
+				: "above the repository's explicit-import cap of " + repo.explicitMaxDim(idx))
+				+ ". The lineage atom pins commit " + commit + " and the sha256 of the"
+				+ " raw file; replay fetches it from the origin or the solven-eu mirror fork and refuses any"
+				+ " other bytes. " + repo.citation() + ".");
+		if (entry != null) meta.putAll(entry.stamp(idx, indexUrl));
+		if (entry == null || entry.contribution() == null) meta.putAll(seenStamp(repo, commit));
+		SchemeIO.addFields(out, meta, /* apply */ true);
+		return out;
 	}
 
 	/**

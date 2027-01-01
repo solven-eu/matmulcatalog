@@ -129,7 +129,7 @@
       "constant": "SIDEBOTTOM",
       "repo": "gsidebottom/mat_mul",
       "branch": "main",
-      "pathPattern": "^(?:schemes|large|products)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$",
+      "pathPattern": "^(?:schemes|large|products|oblique)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$",
       "note": "sidebottom_2026",
       "source": "Sidebottom 2026",
       "year": 2026,
@@ -161,7 +161,7 @@
           ]
         }
       ],
-      "notes": "Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom."
+      "notes": "Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom. oblique/ (the oblique-deletion records of 2026-11-29) is read since 2026-12-31; constructions/ holds no scheme file (rebuilt on demand upstream)."
     },
     {
       "key": "he-oblique",
@@ -1082,29 +1082,29 @@
     {
       "key": "smrt",
       "constant": "SMRT",
-      "repo": "dronperminov/FastMatrixMultiplication",
-      "branch": "master",
-      "pathPattern": "^schemes/known/smrt-fmm-schemes/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+)?(?:_alt)?(?:_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "repo": "lclarko/smrt-fmm-schemes",
+      "branch": "main",
+      "pathPattern": "^(?:schemes(?:/[^/]+)?|examples/[^/]+)/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+)?(?:_alt)?(?:_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
       "note": "clark_2026_smrt",
       "source": "Clark 2026",
       "year": 2026,
-      "citation": "Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50; origin github.com/lclarko/smrt-fmm-schemes, MIT), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/smrt-fmm-schemes)",
+      "citation": "Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50), github.com/lclarko/smrt-fmm-schemes — licensed MIT",
       "explicitMaxDim": 0,
       "rankRows": false,
       "slpGroup": 6,
       "index": null,
       "extraIndexes": [],
-      "readVia": "perminov-mirror",
-      "origin": "lclarko/smrt-fmm-schemes",
+      "readVia": "direct",
+      "origin": null,
       "perminovMirror": "smrt-fmm-schemes",
-      "mirror": "solven-eu/FastMatrixMultiplication",
+      "mirror": "solven-eu/smrt-fmm-schemes",
       "sameNetworkAs": null,
       "reference": {
         "number": 115,
         "anchor": "115-clark-2026-smrt"
       },
       "licence": "MIT",
-      "licenceNote": "MIT is the licence of Perminov's repository and of the origin lclarko/smrt-fmm-schemes",
+      "licenceNote": null,
       "authors": [
         {
           "name": "Lane Clark",
@@ -1116,7 +1116,7 @@
           ]
         }
       ],
-      "notes": "Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks. The origin holds more (196 programs, releases 1.1-1.4 under schemes/<version>/) but is a SHA-256 object-format repository (64-hex commit ids), which an Upstream(...) pin (commit=<40 hex>) cannot name yet: read from Perminov's mirror (2026-12-20, 12-23, 12-30) until UpstreamPin accepts SHA-256 commits. solven-eu/smrt-fmm-schemes (a fork of the origin) exists for that day."
+      "notes": "Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks: releases under schemes/<version>/ (1.1-1.4), schemes/supplement/ and examples/. A SHA-256 object-format repository: its pins carry 64-hex commit ids (UpstreamPin.COMMIT_ID, since 2027-01). Until then it was read from Perminov's mirror (known/smrt-fmm-schemes, 161 of its programs, 2026-12-20, 12-23, 12-30), where no _reduced file was ever pinned. paths/ holds flip-graph paths (move sequences), not schemes: not read."
     },
     {
       "key": "taiwancapex",

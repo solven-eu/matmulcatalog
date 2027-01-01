@@ -67,7 +67,7 @@ public final class RankRowSchemeJson {
 		Rational[][] v = rows(root, "v", rank, m * p);
 		Rational[][] wRaw = rows(root, "w", rank, n * p);
 		NonCubicBilinearAlgorithm rowMajor = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, wRaw);
-		if (Verifier.passesRandomMatmulSpotCheck(rowMajor)) return rowMajor;
+		if (Verifier.passesRandomMatmulSpotCheckExact(rowMajor)) return rowMajor;
 		// Perminov's flatten: position j·n + i holds the coefficient of C[i][j].
 		Rational[][] w = new Rational[n * p][];
 		for (int i = 0; i < n; i++) {
@@ -76,7 +76,7 @@ public final class RankRowSchemeJson {
 			}
 		}
 		NonCubicBilinearAlgorithm transposed = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, w);
-		if (Verifier.passesRandomMatmulSpotCheck(transposed)) return transposed;
+		if (Verifier.passesRandomMatmulSpotCheckExact(transposed)) return transposed;
 		throw new IOException("rank-row scheme <" + n + "," + m + "," + p + ":" + rank + ">: computes the matrix product"
 				+ " under neither output index convention (i*p+j, j*n+i) - not a scheme we can read");
 	}

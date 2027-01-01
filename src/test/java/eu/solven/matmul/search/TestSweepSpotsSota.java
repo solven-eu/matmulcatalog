@@ -247,6 +247,24 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Disk-presence guards for the full dims 17–32 stub post-pass (2026-12-31, {@code ApplyMergePlanToStubs
+	 * --all-stubs}): one row per mechanism. A re-planned recombination (leaf changes of basis, merges + kills):
+	 * Q⟨17,23,27⟩ 5932 → 5917 (FMM 5946); free merges on a projection stub: Q⟨27,31,31⟩ 12610 → 12596 and
+	 * Z⟨9,22,30⟩ 3522 → 3505 (integer merges, still valid over F₂); the uneven ⟨2,2,2⟩ tiling the gap run found:
+	 * Q⟨7,8,17⟩ 636 → 632 (FMM 635). None is re-derivable by the closure (it prices by rank arithmetic, it cannot see
+	 * merges). Bounds, ≤.
+	 */
+	@Test
+	public void retains_kin_row_full_pass_wins() {
+		assertThat(lookup.findRank(17, 23, 27)).as("Q⟨17,23,27⟩ re-planned recombination").isLessThanOrEqualTo(5917);
+		assertThat(lookup.findRank(27, 31, 31)).as("Q⟨27,31,31⟩ free merges of a projection stub")
+				.isLessThanOrEqualTo(12596);
+		assertThat(lookup.findRank(7, 8, 17)).as("Q⟨7,8,17⟩ merge-priced uneven tiling").isLessThanOrEqualTo(632);
+		assertThat(new FieldAwareLookup("Z").findRank(9, 22, 30)).as("Z⟨9,22,30⟩ integer free merges")
+				.isLessThanOrEqualTo(3505);
+	}
+
+	/**
 	 * Disk-presence guards for the fmm-gap 2026-07-07 dim-7-outer-base wins
 	 * (`Recombination(base=⟨3,4,7⟩:63 DPS, deficient block)`). The default pool
 	 * caps non-cubic bases at maxBaseDim=5, so the COMPUTE pipeline cannot
@@ -834,5 +852,28 @@ public class TestSweepSpotsSota {
 
 	private static List<Integer> sortedShape(BlockSplitSearch.NamedBase nb) {
 		return java.util.stream.Stream.of(nb.base().n, nb.base().m, nb.base().p).sorted().toList();
+	}
+
+	/**
+	 * Records of the exact import gate (2026-12-31): 668 Aviv Orly files ledgered for precision (rational
+	 * coefficients with up to ~100-digit denominators) and Sidebottom's {@code oblique/} ⟨13,14,15⟩:1643,
+	 * outside the registry pattern for a month. All pinned stubs ({@code Upstream(…)} atoms), read back
+	 * through the lookup. Losing a pin, or the lookup no longer serving pins, brings each back to the prior
+	 * bound (shown). Upper bounds (≤).
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			"Q, 2, 13, 13, 245",   // Orly r12 (issue #73's denominators), was 254; FMM-Lille cites Orly 245
+			"Q, 13, 13, 2, 245",   // an orientation of the same pin
+			"Q, 2, 11, 16, 254",   // Orly r12, was 261
+			"Q, 4, 13, 14, 491",   // Orly r13, was 495
+			"Q, 4, 26, 31, 1945",  // Orly (rational: pinned class=Z by the double integer test, repaired), was 2022
+			"Q, 4, 25, 32, 1930",  // Orly, was 2003
+			"Q, 13, 14, 15, 1643", // Sidebottom oblique/, was He's 1644
+			"Q, 28, 29, 32, 12240", // concat on the new pins (cascade), was 12320
+	})
+	public void exact_import_gate_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
 	}
 }

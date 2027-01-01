@@ -226,3 +226,20 @@ artifact on 2026-07-09) or the printed accounting is the generator's, not a buil
 scheme's — the artifact is a placeholder, so this cannot be settled from public data.
 With seven pairs and one triple priced honestly the recipe would give
 `87·48 + 7·95 + ⟨4,4,12⟩:141 = 4982`, above our 4960.
+
+## Re-audit 2027-01-01 — four rows left, one new (⟨4,18,21⟩)
+
+After schemes#38–#41 (and the open closure PR schemes#39), counted from scheme content, FMM's
+index beats our R/Q best on four formats. Three are the audited rows above, unchanged at their
+audited index values (⟨8,27,30⟩ `artifact_invalid`, ⟨16,20,28⟩ and ⟨20,24,25⟩ `placeholder`; the
+tensor files were re-downloaded today: still 3736 triads / no data / no data). The fourth is new:
+
+| shape | FMM index | ours | what FMM publishes | reading |
+| --- | ---: | ---: | --- | --- |
+| ⟨4,18,21⟩ | 974 | 975 | page recipe `(⟨2,6,7⟩:65 − 2) ⊗ ⟨2,3,3⟩:15 + ⟨4,3,3⟩:29`; artifact **989** triads | `index_only`: 989 matches the recipe built on FMM's own ⟨2,6,7⟩ file, which has 66 triads and one B-side pair (64·15 + 29 = 989; the pair makes ⟨4,3,3⟩ an n-axis enlargement). The index re-prices it with Orly's ⟨2,6,7⟩:65, whose only pair is on the A side (it fuses into ⟨2,3,6⟩:30 = 2·15, σ = 0), so no published scheme reaches 974. Ours, 975 = ⟨2,3,3⟩ ⊗ Orly's 65, beats the artifact by 14. |
+
+FMM's own ⟨2,6,7⟩ artifact has 66 triads (its index shows Orly's 65): one more page/index
+disagreement worth reporting upstream. Flip walks from Orly's 65 under the direct serendipitous
+objective (inner ⟨2,3,3⟩, up to 4 × 2 M steps with rank excursions) found no representative with a
+B-side pair; see `research/DISCOVERIES_PENDING_ANALYSIS.md` 2027-01-01.
+
