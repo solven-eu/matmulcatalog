@@ -2989,6 +2989,42 @@
       "format": [5, 9, 12],
       "max_dim": 12,
       "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 372,
+      "additions": 4708,
+      "has_buds": true,
+      "buds": "36×U⟨1,1,2⟩ + 300×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 33,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/4x5x12_m168_Q.json.gz,sha256=9aac3a1223681b4660c72aaf0fcb7518efb6798a33a0776b69f2bd7f9127bc07)→⟨5,4,12⟩ +m Upstream(repo=lclarko/smrt-fmm-schemes,class=ZT,commit=71209681273ca968e1b0903e82f3a3829d11242cbd3ef2d2ba0bde9ed706ec9c,path=schemes/1.2/5x5x12_m204_cr781_cn2496_ZT_reduced.json,sha256=0c8a3a00f3ed90e87ec9a27ed320c9bc8d1d60585601c9f4623880738bc2b167)",
+      "file": "derived/section12/5x9x12-r372-derived-69841f8.json",
+      "hash7": "69841f8",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 377, "details_url": "https://fmm.univ-lille.fr/5x9x12.html"},
+      "external_best_rank": 377,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 72,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 9, 12],
+      "max_dim": 12,
+      "fields": [
         "F3",
         "Q",
         "R",

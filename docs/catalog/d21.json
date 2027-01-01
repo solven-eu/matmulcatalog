@@ -8577,6 +8577,42 @@
         "R",
         "C"
       ],
+      "rank": 3781,
+      "additions": 297656,
+      "has_buds": true,
+      "buds": "230×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 55×V⟨2,1,1⟩ + 20×V⟨8,1,1⟩ + 73×W⟨1,2,1⟩ + 2902×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 136,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x17x19-r459.json,sha256=b78465a41d0d25513b6c775ed25abde693e47299ff52e11a0eaba6fdfc6a6372)→⟨17,19,2⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/balanced/17x19x19_m3322_Q.json.gz,sha256=d532995ceb0b1334e4752ec580d8559b9ff16dad913f57840ff9e8bdd7c35826)",
+      "file": "derived/section21/17x19x21-r3781-derived-1390cf8.json",
+      "hash7": "1390cf8",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 3936, "details_url": "https://fmm.univ-lille.fr/17x19x21.html"},
+      "external_best_rank": 3936,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 879,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [17, 19, 21],
+      "max_dim": 21,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
       "rank": 3782,
       "additions": 308736,
       "has_buds": true,
@@ -14825,6 +14861,42 @@
       "bud_score": 167,
       "pareto_rank_buds": true,
       "used_as_base": {"by_sum": 1, "total": 1}
+    },
+    {
+      "format": [3, 5, 21],
+      "max_dim": 21,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 233,
+      "additions": 2214,
+      "has_buds": true,
+      "buds": "8×U⟨1,1,2⟩ + 217×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 34,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "3x5x6 +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/balanced/3x5x15_m165_Q.json.gz,sha256=eb0fcda1babdaa352b1c30055d55e21df764b90c8709e32e964f512dd80fa5d3)",
+      "file": "derived/section21/3x5x21-r233-derived-e342fdb.json",
+      "hash7": "e342fdb",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 236, "details_url": "https://fmm.univ-lille.fr/3x5x21.html"},
+      "external_best_rank": 236,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 16,
+      "pareto_rank_buds": true
     },
     {
       "format": [3, 6, 21],
