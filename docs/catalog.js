@@ -2227,7 +2227,7 @@ document.addEventListener("keydown", (e) => {
 // (2026-12-26). Guard: TestSpaRendersEveryDerivedRow reads this regex from this file.
 function isComposedLineage(compact) {
   if (!compact) return false;
-  return /[⊗◊⊕↓]|[∖⊖]\[|\^[ABC]{3}->[ABC]{3}|\^J<|\^π\(|[+]p\b|[+]n\b|[+]m\b|^R\[|^Rta\[|^R\*\[|^TA\[|^AS\(|^Kron\[|^Derived\[|^Composed\[|AxisFlip|AxisPermute|DisjointSum|->NPM|->PMN|->NMP/.test(compact);
+  return /[⊗◊⊕↓]|[∖⊖]\[|\^[ABC]{3}->[ABC]{3}|\^J<|\^π\(|[+]p\b|[+]n\b|[+]m\b|^R\[|^Rta\[|^R\*\[|^TA\[|^AS\(|^Kron\[|^Derived\[|^Composed\[|AxisFlip|AxisPermute|DisjointSum|->NPM|->PMN|->NMP|\^merge\b/.test(compact);
 }
 
 // A formula-DERIVED lineage: a single parametric closed-form constructor call

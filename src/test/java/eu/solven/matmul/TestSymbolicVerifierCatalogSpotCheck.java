@@ -54,20 +54,22 @@ public class TestSymbolicVerifierCatalogSpotCheck {
 	@Test
 	public void smallCatalogSlice_verifies_in_declared_algebra() throws IOException {
 		List<Path> slice = new ArrayList<>();
-		// Slice limited to sections 2..10 (small-shape, all non-stub).
-		// Wider sweep is delegated to {@code VerifyAllSchemes --strict}
-		// which has shape-weighted parallel iteration.
-		for (String section : new String[]{
-				"section2", "section3", "section4", "section5", "section6",
-				"section7", "section8", "section9", "section10"}) {
-			Path dir = Path.of("src/main/resources/catalog/schemes", section);
-			if (!Files.isDirectory(dir)) continue;
-			try (Stream<Path> walk = Files.list(dir)) {
-				walk.filter(p -> p.toString().endsWith(".json")).forEach(slice::add);
-			}
+		// Slice limited to sections 2..10 (small shapes). Wider sweep is delegated to
+		// {@code VerifyAllSchemes --strict} which has shape-weighted parallel iteration.
+		// The sections sit at several depths since the known/derived/curated split
+		// (schemes/sectionN, schemes/known/sectionN, schemes/derived/sectionN, …): walk them
+		// all. Looking only at schemes/sectionN found nothing there and failed the emptiness
+		// assertion (2027-01-01).
+		java.util.Set<String> sections = new java.util.HashSet<>();
+		for (int n = 2; n <= 10; n++) sections.add("section" + n);
+		try (Stream<Path> walk = Files.walk(Path.of("src/main/resources/catalog/schemes"))) {
+			walk.filter(p -> p.toString().endsWith(".json"))
+					.filter(p -> p.getParent() != null && sections.contains(p.getParent().getFileName().toString()))
+					.forEach(slice::add);
 		}
 		assertThat(slice).as("expected catalog files in section2..section10").isNotEmpty();
 
+		List<String> numerical = new ArrayList<>();
 		List<String> unknownFailures = new ArrayList<>();
 		List<String> knownFailures = new ArrayList<>();
 		for (Path p : slice) {
@@ -75,6 +77,13 @@ public class TestSymbolicVerifierCatalogSpotCheck {
 			JsonNode root = SchemeIO.parseJson(f);
 			if (SchemeIO.isStub(root)) continue;
 			if (SchemeIO.isNonBilinear(root)) continue;
+			// A numerical scheme (non-integral floats, e.g. Kaporin 2024's complex ⟨4,4,4⟩:48,
+			// residual ~1e-15) has no exact coefficients to verify symbolically: out of scope,
+			// listed, not failed.
+			if (hasFloatingCoefficient(root)) {
+				numerical.add(p.getFileName().toString());
+				continue;
+			}
 			SymbolicVerifier.Result r = SymbolicVerifier.verify(root, f.getName());
 			if (!r.verified()) {
 				String line = p.getFileName() + " : " + r;
@@ -94,10 +103,32 @@ public class TestSymbolicVerifierCatalogSpotCheck {
 					+ knownFailures.size() + "):");
 			knownFailures.forEach(System.out::println);
 		}
+		if (!numerical.isEmpty()) {
+			System.out.println("[catalog-audit] numerical schemes skipped (" + numerical.size() + "): " + numerical);
+		}
 		// Anything else is a regression and must be investigated.
 		assertThat(unknownFailures)
 				.as("Unknown field-discipline failures (besides the tracked "
 						+ KNOWN_MISTAGS.size() + " derived-strassen-recombine files)")
 				.isEmpty();
+	}
+
+	/** True iff any u/v/w coefficient is a JSON number with a fractional part (a numerical, not exact, scheme). */
+	static boolean hasFloatingCoefficient(JsonNode root) {
+		for (String k : new String[] { "u", "v", "w", "U", "V", "W" }) {
+			if (hasFloat(root.get(k))) return true;
+		}
+		return false;
+	}
+
+	private static boolean hasFloat(JsonNode n) {
+		if (n == null) return false;
+		if (n.isNumber()) return n.isFloatingPointNumber() && n.asDouble() != Math.rint(n.asDouble());
+		if (n.isArray()) {
+			for (JsonNode c : n) {
+				if (hasFloat(c)) return true;
+			}
+		}
+		return false;
 	}
 }
