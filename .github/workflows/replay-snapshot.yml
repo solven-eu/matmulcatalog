@@ -79,6 +79,12 @@ jobs:
           - { name: d25-32-4, min: 25, max: 32, shard: 4/6 }
           - { name: d25-32-5, min: 25, max: 32, shard: 5/6 }
           - { name: d25-32-6, min: 25, max: 32, shard: 6/6 }
+          # 33..64 (coverage since 2027-01): every pin and explicit file, plus the quarter's 1/12
+          # rotation of the composites (ReplaySnapshot --sample-composites-above=32, default).
+          - { name: d33-64-1, min: 33, max: 64, shard: 1/4 }
+          - { name: d33-64-2, min: 33, max: 64, shard: 2/4 }
+          - { name: d33-64-3, min: 33, max: 64, shard: 3/4 }
+          - { name: d33-64-4, min: 33, max: 64, shard: 4/4 }
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -130,7 +136,7 @@ jobs:
             set +e
             MAVEN_OPTS="-Xmx${mem_mb}m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=target/oom-dumps/ -Dmatmul.upstream.cache=$PWD/target/offline-empty-cache -Dmatmul.upstream.converted=$PWD/target/replay-snapshot/bundle/pins -Dmatmul.upstream.sources= -Dmatmul.replay.cache=" \
               mvn -B -ntp -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.ReplaySnapshot \
-              -Dexec.args="--schemes-root=target/replay-snapshot/bundle/schemes --min-dim=1 --max-dim=32 --threads=${threads} --out=target/bundle-check"
+              -Dexec.args="--schemes-root=target/replay-snapshot/bundle/schemes --min-dim=1 --max-dim=64 --sample-composites-above=64 --threads=${threads} --out=target/bundle-check"
             bundle_rc=$?
             set -e
             cp target/bundle-check/failures.txt target/replay-snapshot/bundle-check-failures.txt 2>/dev/null || true
@@ -200,7 +206,7 @@ jobs:
         id: merge
         run: |
           mkdir -p out
-          expected="d01-16 d17-24-1 d17-24-2 d25-32-1 d25-32-2 d25-32-3 d25-32-4 d25-32-5 d25-32-6"
+          expected="d01-16 d17-24-1 d17-24-2 d25-32-1 d25-32-2 d25-32-3 d25-32-4 d25-32-5 d25-32-6 d33-64-1 d33-64-2 d33-64-3 d33-64-4"
           : > out/missing-shards.txt
           for s in $expected; do
             [ -f "shards/replay-$s/summary.json" ] || echo "$s" >> out/missing-shards.txt

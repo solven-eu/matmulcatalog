@@ -316,4 +316,22 @@ public class TestVerifySchemes {
 		assertThat(VerifySchemes.matchesDims(root, 0, 21)).isFalse();
 		assertThat(VerifySchemes.matchesDims(root, 0, Integer.MAX_VALUE)).isTrue();
 	}
+	@Test
+	void rank_check_samples_only_derived_stubs_above_the_threshold() throws Exception {
+		tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
+		JsonNode stub40 = json.readTree("{\"n\":[40,40,40],\"m\":1,\"scheme_type\":\"stub\",\"lineage\":\"2x2x2\"}");
+		JsonNode stub20 = json.readTree("{\"n\":[20,20,20],\"m\":1,\"scheme_type\":\"stub\",\"lineage\":\"2x2x2\"}");
+		JsonNode explicit40 = json.readTree("{\"n\":[40,40,40],\"m\":1}");
+		int inSample = 0;
+		for (int i = 0; i < 70; i++) {
+			Path f = Path.of("s" + i + ".json");
+			assertThat(VerifySchemes.inRankSample(f, stub20, 32, 0, 7)).as("≤ 32: always").isTrue();
+			assertThat(VerifySchemes.inRankSample(f, explicit40, 32, 0, 7)).as("explicit: always").isTrue();
+			int slots = 0;
+			for (int slot = 0; slot < 7; slot++) if (VerifySchemes.inRankSample(f, stub40, 32, slot, 7)) slots++;
+			assertThat(slots).as("a stub above 32 is replayed in exactly one slot of the week").isEqualTo(1);
+			if (VerifySchemes.inRankSample(f, stub40, 32, 0, 7)) inSample++;
+		}
+		assertThat(inSample).as("slot 0 takes a share, not all, of the stubs above 32").isBetween(1, 69);
+	}
 }

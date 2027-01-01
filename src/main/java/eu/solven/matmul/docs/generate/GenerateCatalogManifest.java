@@ -1046,6 +1046,26 @@ public class GenerateCatalogManifest {
 	}
 
 	/**
+	 * Keys a manifest row above {@link eu.solven.matmul.catalog.CatalogLimits#FMM_MAX_DIM} does not carry: the
+	 * bud structure (human forms, scores, the (rank, buds) frontier) and the FMM-Lille cross-reference, which
+	 * has no entry there. The coverage-to-64 bands add ~38k rows; at ~1 KB a row each regeneration would
+	 * rewrite tens of MB of the code repository's history (references/COVERAGE_TO_64.md §3). The SPA shows
+	 * "—" for a row without buds.
+	 */
+	static final java.util.Set<String> SLIM_ABOVE_32_DROPPED = java.util.Set.of("buds", "has_buds", "buds_certainty",
+			"bud_score", "pareto_rank_buds", "bud_classes", "fmm_lille");
+
+	/** {@code e} itself at max dim ≤ 32; above, without {@link #SLIM_ABOVE_32_DROPPED}. */
+	static ObjectNode slimAbove32(ObjectNode e) {
+		if (eu.solven.matmul.catalog.CatalogManifest.maxDimOf(e) <= eu.solven.matmul.catalog.CatalogLimits.FMM_MAX_DIM) {
+			return e;
+		}
+		ObjectNode slim = e.deepCopy();
+		slim.remove(SLIM_ABOVE_32_DROPPED);
+		return slim;
+	}
+
+	/**
 	 * Write {@code entries} as one shard per {@code max_dim} under {@code <index dir>/catalog/dNN.json} plus the
 	 * index at {@code indexPath}: {@code index}'s keys, then {@code shards} = one row
 	 * {@code {max_dim, file, entries, bytes, sha256}} per shard. Each shard keeps the entries in the order given
@@ -1068,7 +1088,7 @@ public class GenerateCatalogManifest {
 			ObjectNode shard = mapper.createObjectNode();
 			shard.put("max_dim", en.getKey());
 			ArrayNode arr = mapper.createArrayNode();
-			en.getValue().forEach(arr::add);
+			en.getValue().forEach(e -> arr.add(slimAbove32(e)));
 			shard.set("schemes", arr);
 			// MatrixJsonFormatter (not Jackson's default pretty printer, whose
 			// array indenter is INLINE → multiplications/elements render as one

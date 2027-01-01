@@ -107,6 +107,10 @@ jobs:
       # replayed coefficients (43 F2/F3 over-claims went unseen until 2026-12-22: the
       # coefficients check reads raw tokens, and a stub has none). Replays every stub →
       # scheduled/manual runs only.
+      # Above dim 32 (the coverage-to-64 bands, ~20k stubs whose replays are 10-100x a ≤32 one) the daily
+      # run replays one seventh of the derived stubs (by file-name hash, ISO day of the week), so every
+      # stub is replayed once a week; pins, explicit files and everything ≤ 32 every day. A manual run
+      # with rotation 1/1 replays everything.
       - name: Verify rank claims (stub replay vs recorded m)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
@@ -118,7 +122,25 @@ jobs:
           mkdir -p target/oom-dumps
           mvn -B -ntp -q exec:java \
             -Dexec.mainClass=eu.solven.matmul.docs.VerifySchemes \
-            -Dexec.args="--check=rank"
+            -Dexec.args="--check=rank --sample-above=32"
+
+      # A pull request replays the stubs it changes: all of them up to dim 16 (cheap, replay-cached),
+      # a fixed tenth above (a closure or band pull request changes thousands; the daily run covers
+      # the rest within a week). This step did not exist before 2027-01: a PR replayed nothing.
+      - name: Verify rank claims of the changed schemes (sampled above 16)
+        if: github.event_name == 'pull_request'
+        env:
+          MAVEN_OPTS: >-
+            -Xmx3g
+            -XX:+HeapDumpOnOutOfMemoryError
+            -XX:HeapDumpPath=target/oom-dumps/
+        run: |
+          mkdir -p target/oom-dumps
+          if [ -s changed-schemes.txt ]; then
+            mvn -B -ntp -q exec:java \
+              -Dexec.mainClass=eu.solven.matmul.docs.VerifySchemes \
+              -Dexec.args="--check=rank --files=@changed-schemes.txt --sample-above=16 --rotation=1/10"
+          fi
 
       - name: Verify every scheme on disk
         env:

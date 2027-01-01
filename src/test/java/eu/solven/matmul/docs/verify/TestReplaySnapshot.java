@@ -269,4 +269,38 @@ class TestReplaySnapshot {
 		ObjectNode viaQ = ReplaySnapshot.replayOne(sel, q, LineageReplayer.withDefaultPool(q), UpstreamRepositoryRegistry.get(), 16, null);
 		assertThat(viaQ.path("status").asString()).isEqualTo("replay-error");
 	}
+	@Test
+	void rotation_samples_only_derived_stubs_above_the_threshold_and_every_slot_covers_them_once() {
+		List<ReplaySnapshot.Selected> all = new ArrayList<>();
+		for (int i = 0; i < 60; i++) {
+			int d = i % 3 == 0 ? 20 : 40;
+			int storage = i % 5 == 0 ? 1 : 0; // a pin every fifth file
+			all.add(new ReplaySnapshot.Selected(root.resolve("f" + i), "s/f" + i, new int[] { d, d, d }, 10 + i,
+					List.of("Q"), List.of("Q"), storage));
+		}
+		Set<String> sampledAcrossSlots = new HashSet<>();
+		for (int slot = 0; slot < 4; slot++) {
+			List<ReplaySnapshot.Selected> kept = ReplaySnapshot.sampleComposites(all, 32, slot, 4);
+			for (ReplaySnapshot.Selected s : all) {
+				boolean always = s.maxDim() <= 32 || s.storage() != 0;
+				if (always) assertThat(kept).as("dim ≤ 32 and pins are always replayed").contains(s);
+			}
+			kept.stream().filter(s -> s.maxDim() > 32 && s.storage() == 0).forEach(s ->
+					assertThat(sampledAcrossSlots.add(s.rel())).as("a stub falls in exactly one slot").isTrue());
+		}
+		long stubsAbove = all.stream().filter(s -> s.maxDim() > 32 && s.storage() == 0).count();
+		assertThat(sampledAcrossSlots).as("the slots together cover every stub above 32").hasSize((int) stubsAbove);
+		assertThat(ReplaySnapshot.sampleComposites(all, 32, 0, 1)).as("one bucket = full replay").isEqualTo(all);
+	}
+
+	@Test
+	void rotation_defaults_to_the_calendar_quarter_and_parses_k_of_n() {
+		int[] q1 = ReplaySnapshot.parseRotation(null, java.time.LocalDate.of(2027, 1, 15));
+		int[] q2 = ReplaySnapshot.parseRotation(null, java.time.LocalDate.of(2027, 4, 1));
+		assertThat(q1[1]).isEqualTo(12);
+		assertThat(Math.floorMod(q2[0] - q1[0], 12)).as("consecutive quarters take consecutive slots").isEqualTo(1);
+		assertThat(ReplaySnapshot.parseRotation("3/7", java.time.LocalDate.now())).containsExactly(2, 7);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> ReplaySnapshot.parseRotation("0/4", java.time.LocalDate.now()))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
 }
