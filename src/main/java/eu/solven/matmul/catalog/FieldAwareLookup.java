@@ -1092,7 +1092,28 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * <p>Explicit-only callers ({@link #findExplicitWithSource}, the replayer's own stub-descent
 	 * decision) pass {@code serveDerivedStubs = false}: they need the old "matrices on disk" view.</p>
 	 */
+	/**
+	 * Pin stubs already read: path → its pin (and the file version it was read from). A pin's matrices live
+	 * in {@link eu.solven.matmul.io.UpstreamPin#buildCached} (one shared instance per sha256), never in
+	 * {@link #PARSE_CACHE}: holding them in both kept every large pin twice, so neither cache held the
+	 * working set of a 33..64 sweep and the same Orly / Paprzycki pins were decoded again and again
+	 * (28 % of the 2027-01-01 pilot).
+	 */
+	private record PinRef(long lastModified, long length, eu.solven.matmul.io.UpstreamPin pin) {
+	}
+
+	private static final java.util.concurrent.ConcurrentHashMap<Path, PinRef> PIN_STUBS =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
 	private NonCubicBilinearAlgorithm parseCached(Path path, boolean serveDerivedStubs) {
+		PinRef known = PIN_STUBS.get(path);
+		if (known != null) {
+			File pf = path.toFile();
+			if (pf.lastModified() == known.lastModified() && pf.length() == known.length()) {
+				return eu.solven.matmul.io.UpstreamPinStubs.decode(known.pin()).orElse(null);
+			}
+			PIN_STUBS.remove(path);
+		}
 		CompactScheme hit = PARSE_CACHE.getIfPresent(path);
 		if (hit != null) {
 			if (serveDerivedStubs || !REPLAYED_PATHS.contains(path)) {
@@ -1110,19 +1131,18 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 				// A pinned upstream scheme IS explicit content, only stored elsewhere: decode it, so
 				// turning a copy into a pin never silently drops it from find()/findWithSource (the
 				// sub-block resolver of every search).
-				alg = eu.solven.matmul.io.UpstreamPinStubs.decode(root).orElse(null);
-				if (alg == null && eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) {
-					// A pin stub that does not decode here (pins off, a cache miss in "cached" mode, an
+				Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPinStubs.pinOf(root);
+				if (pin.isPresent()) {
+					PIN_STUBS.put(path, new PinRef(f.lastModified(), f.length(), pin.get()));
+					// Empty when it does not decode here (pins off, a cache miss in "cached" mode, an
 					// undecodable pin): no matrices - pins off means pins are invisible. Never handed
 					// to the derived-stub replay, which would rebuild it from its Upstream atom anyway
 					// (a download) and, for a root-pool base, re-entered the pool build (2026-12-25).
-					return null;
+					return eu.solven.matmul.io.UpstreamPinStubs.decode(pin.get()).orElse(null);
 				}
-				if (alg == null) {
-					// A derived stub: its matrices are a cache, rebuilt from the lineage on demand up to
-					// the cap (user decision 2026-12-25 — a scheme with a lineage is stored as a stub).
-					return serveDerivedStubs ? replayDerivedStub(path, root) : null;
-				}
+				// A derived stub: its matrices are a cache, rebuilt from the lineage on demand up to
+				// the cap (user decision 2026-12-25 — a scheme with a lineage is stored as a stub).
+				return serveDerivedStubs ? replayDerivedStub(path, root) : null;
 			} else {
 				alg = SchemeIO.isReduced(root) ? SchemeIO.readReduced(root) : SchemeIO.read(root);
 			}
@@ -1322,6 +1342,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		return FILE_LOOKUPS.computeIfAbsent(rootKey + "#" + f, k -> new FieldAwareLookup(f, rootKey));
 	}
 
+	/**
+	 * Drop the parsed and replayed matrices held in memory, keeping the index: what a sweep releases to recover
+	 * from an OutOfMemoryError. Every entry is rebuilt on demand (disk replay cache, pins, files).
+	 */
+	public static void releaseMatrixCaches() {
+		PARSE_CACHE.invalidateAll();
+	}
+
 	private static void rememberReplayed(Path path, NonCubicBilinearAlgorithm alg) {
 		REPLAYED_PATHS.add(path);
 		PARSE_CACHE.put(path, CompactScheme.of(alg));
@@ -1447,7 +1475,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 *  a non-degenerate IN-range miss is a real gap worth surfacing once. */
 	private static int naiveRank(int a, int b, int c) {
 		long naive = (long) a * b * c;
-		if (a >= 2 && c <= CatalogLimits.MAX_DIM && WARNED_MISSES.size() < WARN_CAP
+		if (a >= 2 && c <= CatalogLimits.CATALOG_MAX_DIM && WARNED_MISSES.size() < WARN_CAP
 				&& WARNED_MISSES.add(a + "x" + b + "x" + c)) {
 			LOG.warn("findRank: no scheme for ⟨{},{},{}⟩ (in range) — returning naïve {} (thin catalog)",
 					a, b, c, naive);
@@ -1876,6 +1904,7 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	public static void invalidateCache() {
 		INDEX_CACHE.clear();
 		PARSE_CACHE.invalidateAll();
+		PIN_STUBS.clear();
 		stampMemo.clear();
 		eu.solven.matmul.io.UpstreamPin.invalidateDecoded();
 		REPLAYED_PATHS.clear();
@@ -1909,6 +1938,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// (in case it was loaded before the overwrite).
 		PARSE_CACHE.invalidate(file.toPath());
 		PARSE_CACHE.invalidate(file.toPath().toAbsolutePath());
+		PIN_STUBS.remove(file.toPath());
+		PIN_STUBS.remove(file.toPath().toAbsolutePath());
 		stampMemo.remove(file.toPath());
 		stampMemo.remove(file.toPath().toAbsolutePath());
 		REPLAYED_PATHS.remove(file.toPath());

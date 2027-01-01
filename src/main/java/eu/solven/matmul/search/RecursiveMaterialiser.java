@@ -630,8 +630,10 @@ public final class RecursiveMaterialiser {
 					built = cube;
 				}
 				// KGP-2026 LITA cube (n≥19): strictly beats dis09 + catalog for odd n
-				// and large even n.
-				Result lita = tryLitaCube(n);
+				// and large even n. Its rank is known in closed form, so it is only BUILT when it
+				// can win: above dim ~44 a Kronecker product already beats it, and building the
+				// dense even-n cube at ⟨64,64,64⟩ ran out of an 8 GB heap (2027-01-01).
+				Result lita = litaCubeCanWin(n, built == null ? Long.MAX_VALUE : built.alg.r) ? tryLitaCube(n) : null;
 				if (lita != null && (built == null || lita.alg.r < built.alg.r)) {
 					built = lita;
 				}
@@ -1398,6 +1400,11 @@ public final class RecursiveMaterialiser {
 	private static final Map<Integer, Optional<NonCubicBilinearAlgorithm>> pantaCache =
 			new java.util.concurrent.ConcurrentHashMap<>();
 
+	/** Drop the cached PanTA cubes (a sweep recovering from an OutOfMemoryError); rebuilt on demand. */
+	public static void releaseCaches() {
+		pantaCache.clear();
+	}
+
 	private NonCubicBilinearAlgorithm pantaCube(int dim) {
 		if (dim < 2 || dim > eu.solven.matmul.catalog.CatalogLimits.MAX_CUBIC_DIM) {
 			return null;
@@ -1452,6 +1459,17 @@ public final class RecursiveMaterialiser {
 	 * how the catalog verifiers ({@code VerifyScheme}/{@code VerifyAllSchemes})
 	 * spot-check char-0 schemes.</p>
 	 */
+	/**
+	 * Whether the LITA cube {@code ⟨n,n,n⟩} can strictly beat {@code bestRank}: its rank is
+	 * {@link eu.solven.matmul.papers.khoruzhii2026.LitaTrilinearAggregation#cubicRank} (closed form), so the
+	 * cube, whose exact construction costs minutes and gigabytes at large {@code n}, is skipped
+	 * when it cannot win.
+	 */
+	static boolean litaCubeCanWin(int n, long bestRank) {
+		if (n < eu.solven.matmul.papers.khoruzhii2026.LitaTrilinearAggregation.MIN_N) return false;
+		return eu.solven.matmul.papers.khoruzhii2026.LitaTrilinearAggregation.cubicRank(n) < bestRank;
+	}
+
 	private Result tryLitaCube(int n) {
 		if (n < eu.solven.matmul.papers.khoruzhii2026.LitaTrilinearAggregation.MIN_N) {
 			return null;

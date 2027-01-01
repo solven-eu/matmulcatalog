@@ -55,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 public final class FmmSearchComparison {
 
-	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.MAX_DIM;
+	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.FMM_MAX_DIM;
 	/**
 	 * Non-cubic shapes only walked up to this dim; cubic ⟨n,n,n⟩ goes to {@link #MAX_DIM}.
 	 * Slightly wider than {@link eu.solven.matmul.catalog.CatalogLimits#MAX_NONCUBIC_DIM} = 8

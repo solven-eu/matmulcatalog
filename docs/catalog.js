@@ -181,7 +181,11 @@ let catalogIndex = null;
 const shardEntries = new Map();   // max_dim → entries (fetched shards only)
 const shardPromises = new Map();  // max_dim → in-flight/settled fetch
 let catalogComplete = false;
-let catalogCompletePromise = null; // resolves once every shard is in
+let catalogCompletePromise = null; // resolves once every eager shard is in
+// Shards above this max dim (the 33–64 coverage, 2027-01) are fetched only when the "max dim"
+// filter (or a deep link, or the URL hash) asks for them: they would otherwise triple the page's
+// download for rows most readers never look at.
+const EAGER_MAX_DIM = 32;
 let boundsRaw = { lower: [], derived: [], cited: [] };
 let _modalOpenedPartial = false;  // a modal opened before the full load: re-render it after
 
@@ -229,6 +233,19 @@ async function fetchJsonWithRetry(url, attempts = 4) {
 function ensureMaxDims(dims) {
   const want = new Set(dims);
   return Promise.all(shardRows().filter((r) => want.has(r.max_dim)).map(fetchShard));
+}
+
+// Fetch every shard up to max dim {@code d} not loaded yet (the lazy 33–64 rows), then rebuild.
+function loadUpToMaxDim(d) {
+  const missing = shardRows().filter((r) => r.max_dim <= d && !shardEntries.has(r.max_dim));
+  if (!missing.length) return Promise.resolve();
+  setShardStatus(`loading ${dimRangeLabel(missing.map((r) => r.max_dim))}…`);
+  return Promise.all(missing.map(fetchShard)).then(() => {
+    assembleSchemes();
+    render();
+    renderOmegaTriangle();
+    setShardStatus("");
+  });
 }
 
 function isDimLoaded(d) {
@@ -335,7 +352,7 @@ async function loadCatalog() {
     catalogComplete = true;
   } else {
     await ensureMaxDims(priorityMaxDims());
-    catalogComplete = shardRows().every((r) => shardEntries.has(r.max_dim));
+    catalogComplete = shardRows().every((r) => r.max_dim > EAGER_MAX_DIM || shardEntries.has(r.max_dim));
   }
   assembleSchemes();
   // First render of references uses the full registry; render() will re-filter on first call.
@@ -349,15 +366,19 @@ async function loadCatalog() {
   renderOmegaTriangle();  // static view (filter-independent) — build after load
   // The heatmap has its own controls (colour mode + column order) AND now resyncs to
   // the Field filter (so the per-shape best ω reflects the selected algebra).
-  for (const id of ["omega-heat-mode", "omega-heat-order", "f-field"]) {
+  for (const id of ["omega-heat-mode", "omega-heat-order", "f-field", "f-max-dim"]) {
     document.getElementById(id)?.addEventListener("change", renderOmegaTriangle);
   }
+  // Rows above EAGER_MAX_DIM load on demand, when the max-dim filter reaches them.
+  document.getElementById("f-max-dim")?.addEventListener("change", () => {
+    loadUpToMaxDim(+document.getElementById("f-max-dim").value || EAGER_MAX_DIM);
+  });
   markCatalogTiming("firstRender");
   if (catalogComplete) {
     catalogCompletePromise = Promise.resolve();
     return;
   }
-  const rest = shardRows().filter((r) => !shardEntries.has(r.max_dim));
+  const rest = shardRows().filter((r) => !shardEntries.has(r.max_dim) && r.max_dim <= EAGER_MAX_DIM);
   setShardStatus(`loading ${dimRangeLabel(rest.map((r) => r.max_dim))}…`);
   catalogCompletePromise = Promise.all(rest.map(fetchShard)).then(onCatalogComplete);
   catalogCompletePromise.catch((err) => {
@@ -629,7 +650,9 @@ function renderOmegaTriangle() {
   // selected field win their shape's cell (so e.g. F2 shows ⟨4,4,4⟩=47, not 48).
   const field = document.getElementById("f-field")?.value || "";
   const STRASSEN_OMEGA = Math.log(7) / Math.log(2);   // ω < this ⇒ better-than-Strassen
-  const D = 32;
+  // Rows run up to the "max dim" filter (default 32; the catalog reaches 64 since 2027-01). A
+  // 64-row heatmap is ~2,000 columns, so it is drawn only when the user asks for it.
+  const D = Math.min(64, Math.max(2, +document.getElementById("f-max-dim")?.value || 32));
   // Best (lowest) non-commutative, non-border SCHEME per canonical shape "n,m,p"
   // (the whole row, so source mode can read its provenance — not just the rank).
   const best = new Map();

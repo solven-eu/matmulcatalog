@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class ProjectFmmGaps {
 	private ProjectFmmGaps() {}
 
-	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.MAX_DIM;
+	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.FMM_MAX_DIM;
 	private static final Path SCHEMES_ROOT = Path.of("src/main/resources/catalog/schemes");
 
 	public static void main(String[] args) throws Exception {

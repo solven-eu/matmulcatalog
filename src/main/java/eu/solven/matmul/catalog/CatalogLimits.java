@@ -26,6 +26,22 @@ public final class CatalogLimits {
 	public static final int MAX_CUBIC_DIM = MAX_DIM;
 
 	/**
+	 * Inclusive upper bound on the max dimension the catalog itself covers: shapes with max dim 33…64
+	 * are held as pins and lineage-only stubs since 2027-01 ({@code references/COVERAGE_TO_64.md}).
+	 * Use it for catalog enumerations (lookup miss reports, gap lists over our own holdings, sync
+	 * bands). {@link #MAX_DIM} (32) stays the range of per-shape enumerations written to committed
+	 * bounds files (derived / cited bounds: one row per shape, which would grow ~8× at 64) and of
+	 * everything compared against FMM-Lille ({@link #FMM_MAX_DIM}).
+	 */
+	public static final int CATALOG_MAX_DIM = 64;
+
+	/**
+	 * Inclusive upper bound of FMM-Lille's catalog (and Sedoglavic's digest): nothing there has a
+	 * dimension above 32, so the FMM cross-check and gap tools stop here whatever the catalog covers.
+	 */
+	public static final int FMM_MAX_DIM = 32;
+
+	/**
 	 * Inclusive upper bound on each axis for <strong>non-cubic</strong>
 	 * shape sweeps. Currently {@code 8} — the small slice where direct
 	 * factor matrices on disk dominate the ranks and the cost is bounded.

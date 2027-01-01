@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 public final class FmmCrossCheck {
 
-	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.MAX_DIM;
+	private static final int MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.FMM_MAX_DIM;
 	private static final String OUT = "references/fmm-cross-check.md";
 
 	private FmmCrossCheck() {}

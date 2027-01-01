@@ -98,6 +98,12 @@ import tools.jackson.databind.node.ObjectNode;
  *   --exact-max-dim=N       exact F2/F3 identity up to this max dimension (default 16), spot checks above
  *   --sources=origin,mirror network sources after the cache (sets -Dmatmul.upstream.sources);
  *                           {@code mirror} proves the forks alone can serve every pin
+ *   --sample-composites-above=D  above max dim D (default 32), derived stubs (composites: lineages
+ *                           over other catalog files) are replayed on a rotating sample only; every pin
+ *                           and explicit file (the leaves, i.e. what can disappear upstream) is always
+ *                           replayed. A 33..64 cold replay of every composite is ~100x the 25..32 band.
+ *   --rotation=K/N          which composites: those whose path hashes to bucket K-1 of N (default: the
+ *                           current quarter's slot of 12, so every composite is replayed within 3 years)
  *   --bundle                write the redistributable replayed matrices under {@code out/bundle}
  *   --plan                  print the selection and the shard split, replay nothing
  *   --out=DIR
@@ -127,7 +133,16 @@ public final class ReplaySnapshot {
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
 	/** A selected file: where, which axes it is best on, and the header facts the plan needs. */
-	record Selected(Path file, String rel, int[] declared, int rank, List<String> axes, List<String> fields) {
+	/**
+	 * @param storage 0 = a lineage (derived stub), 1 = a pin, 2 = explicit matrices (imports, formula atoms'
+	 *                archives): the export preference at equal rank, and what {@link #sampleComposites} keeps
+	 */
+	record Selected(Path file, String rel, int[] declared, int rank, List<String> axes, List<String> fields,
+			int storage) {
+		Selected(Path file, String rel, int[] declared, int rank, List<String> axes, List<String> fields) {
+			this(file, rel, declared, rank, axes, fields, 0);
+		}
+
 		int maxDim() {
 			return Math.max(declared[0], Math.max(declared[1], declared[2]));
 		}
@@ -172,6 +187,14 @@ public final class ReplaySnapshot {
 		long t0 = System.nanoTime();
 		AtomicInteger corrupted = new AtomicInteger();
 		List<Selected> all = select(root, minDim, maxDim, corrupted);
+		int sampleAbove = Integer.parseInt(arg(argv, "--sample-composites-above", "32"));
+		int[] rotation = parseRotation(arg(argv, "--rotation", null), java.time.LocalDate.now());
+		int before = all.size();
+		all = sampleComposites(all, sampleAbove, rotation[0], rotation[1]);
+		if (all.size() != before) {
+			log.info("ReplaySnapshot: composites above max-dim {} sampled, rotation {}/{}: {} of {} file(s) kept"
+					+ " (every pin and explicit file kept)", sampleAbove, rotation[0] + 1, rotation[1], all.size(), before);
+		}
 		List<Selected> mine = shardOf(all, shard, shards);
 		long totalWeight = mine.stream().mapToLong(Selected::weight).sum();
 		log.info("ReplaySnapshot: {} catalog-best file(s) for max-dim {}..{} ({} corrupted stub(s) not selected); shard {}/{}: {} file(s), weight {} cells; pin cache {} ({} entries); sources {}; {}ms",
@@ -392,7 +415,7 @@ public final class ReplaySnapshot {
 			String axis = k.substring(k.indexOf('|') + 1);
 			Selected s = byFile.get(c.rel());
 			if (s == null) {
-				s = new Selected(c.file(), c.rel(), c.declared(), c.rank(), new ArrayList<>(), c.fields());
+				s = new Selected(c.file(), c.rel(), c.declared(), c.rank(), new ArrayList<>(), c.fields(), c.storage());
 				byFile.put(c.rel(), s);
 			}
 			s.axes().add(axis);
@@ -400,6 +423,35 @@ public final class ReplaySnapshot {
 		List<Selected> out = new ArrayList<>(byFile.values());
 		out.forEach(s -> s.axes().sort(Comparator.comparingInt(AXES::indexOf)));
 		return out;
+	}
+
+	/**
+	 * Keeps every selected file at or below {@code sampleAbove}, and above it every pin and explicit file
+	 * but only the derived stubs in rotation bucket {@code slot} of {@code buckets} (by path hash, stable
+	 * across runs). Leaves are what can vanish upstream, so they are always replayed; a composite only
+	 * re-derives leaves that are all replayed, so a rotating sample of them still catches a broken op.
+	 */
+	static List<Selected> sampleComposites(List<Selected> all, int sampleAbove, int slot, int buckets) {
+		if (buckets <= 1) return all;
+		List<Selected> out = new ArrayList<>(all.size());
+		for (Selected s : all) {
+			if (s.maxDim() <= sampleAbove || s.storage() != 0 || Math.floorMod(s.rel().hashCode(), buckets) == slot) {
+				out.add(s);
+			}
+		}
+		return out;
+	}
+
+	/** {@code --rotation=K/N} as {@code {K-1, N}}; absent: the calendar quarter's slot of 12. */
+	public static int[] parseRotation(String spec, java.time.LocalDate today) {
+		if (spec == null) {
+			int quarter = today.getYear() * 4 + (today.getMonthValue() - 1) / 3;
+			return new int[] { Math.floorMod(quarter, 12), 12 };
+		}
+		String[] kn = spec.split("/");
+		int k = Integer.parseInt(kn[0]), n = Integer.parseInt(kn[1]);
+		if (n < 1 || k < 1 || k > n) throw new IllegalArgumentException("--rotation=" + spec);
+		return new int[] { k - 1, n };
 	}
 
 	private static boolean isZt(JsonNode r) {

@@ -363,6 +363,9 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> DECODED =
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.concurrencyLevel(1) // one segment: the whole budget for a few large entries
+					// An eighth. Since 2027-01 the lookup no longer keeps a second copy of each decoded pin in its
+					// parse cache (FieldAwareLookup.PIN_STUBS), so this is the only copy. A quarter, tried then,
+					// filled a 10 GB sweep together with the other caches (each sized as a share of the heap).
 					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8))
 					.weigher((String k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
 							eu.solven.matmul.catalog.CompactScheme.approxBytes(a)))
