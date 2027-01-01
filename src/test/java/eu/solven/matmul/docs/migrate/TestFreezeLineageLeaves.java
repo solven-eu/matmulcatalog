@@ -206,4 +206,31 @@ public class TestFreezeLineageLeaves {
 		assertThat(SchemeIO.fieldTags(root)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		assertThat(root.get("fields_not").toString()).isEqualTo("[]");
 	}
+
+	/**
+	 * An F2-only stub over a bare ⟨4,4,4⟩ leaf: over F2 it is AlphaTensor's 47, over Q another scheme. Frozen
+	 * under one Q lookup it replayed to other content than its stamp and was skipped (HASH_DRIFT), so no F2-only
+	 * stub was ever frozen (2026-12-31). Under the lookup of its own fields it is pinned to the F2 leaf.
+	 */
+	@Test
+	public void an_f2_only_stub_is_frozen_under_the_f2_lookup(@TempDir Path dir) throws Exception {
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		LineageReplayer f2Replayer = LineageReplayer.withDefaultPool(f2);
+		Lineage.Node lineage = new Lineage.Project(new Lineage.Atom("4x4x4"), new int[] { 0, 1, 2, 3 },
+				new int[] { 0, 1, 2, 3 }, new int[] { 0, 1, 2 });
+		NonCubicBilinearAlgorithm alg = f2Replayer.replay(lineage);
+		assertThat(alg.r).as("F2⟨4,4,3⟩ from AlphaTensor's F2⟨4,4,4⟩:47").isLessThanOrEqualTo(47);
+		Path stub = dir.resolve("4x4x3-r" + alg.r + "-derived-0000000.json");
+		SchemeIO.writeStub(alg, stub.toFile(), lineage, List.of("F2"));
+
+		FreezeLineageLeaves.Result r = FreezeLineageLeaves.freezeUnderOwnLookup(stub, lookup, replayer, true);
+
+		assertThat(r.outcome()).isEqualTo(FreezeLineageLeaves.Outcome.FROZEN);
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		List<String> refs = new ArrayList<>();
+		FreezeLineageLeaves.collectAtomRefs(root.get("lineage"), refs);
+		assertThat(refs).hasSize(1).allSatisfy(ref -> assertThat(ref).startsWith("4x4x4@"));
+		assertThat(SchemeIO.contentHash(f2Replayer.replay(SchemeIO.readLineage(root).orElseThrow())))
+				.as("bit-exact replay over F2 after the freeze").isEqualTo(SchemeIO.contentHash(alg));
+	}
 }

@@ -680,7 +680,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 2,
-      "used_as_base": {"by_recombination": 2, "total": 2}
+      "used_as_base": {"by_recombination": 3, "total": 3}
     },
     {
       "format": [2, 5, 6],
@@ -1186,7 +1186,7 @@
       "external_cited": true,
       "bud_score": 6,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 394, "by_sum": 7, "by_concat": 4, "by_serendipitous": 35, "total": 440}
+      "used_as_base": {"by_recombination": 398, "by_sum": 7, "by_concat": 4, "by_serendipitous": 35, "total": 444}
     },
     {
       "format": [2, 6, 6],
@@ -2272,7 +2272,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 20,
-      "used_as_base": {"by_recombination": 133, "by_serendipitous": 82, "by_kronecker": 11, "by_concat": 11, "by_sum": 2, "total": 239}
+      "used_as_base": {"by_recombination": 134, "by_serendipitous": 82, "by_kronecker": 12, "by_concat": 11, "by_sum": 2, "total": 241}
     },
     {
       "format": [4, 5, 6],
@@ -2527,7 +2527,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 23,
-      "used_as_base": {"by_recombination": 169, "by_kronecker": 15, "by_serendipitous": 43, "by_concat": 8, "by_sum": 2, "total": 237}
+      "used_as_base": {"by_recombination": 177, "by_kronecker": 19, "by_serendipitous": 43, "by_concat": 8, "by_sum": 2, "total": 249}
     },
     {
       "format": [5, 5, 6],
@@ -2898,7 +2898,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 2,
-      "used_as_base": {"by_recombination": 225, "by_serendipitous": 58, "total": 283}
+      "used_as_base": {"by_recombination": 228, "by_serendipitous": 58, "by_kronecker": 1, "total": 287}
     },
     {
       "format": [2, 5, 6],
@@ -3393,7 +3393,7 @@
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 14, "by_recombination": 576, "by_serendipitous": 250, "by_sum": 37, "by_kronecker": 10, "total": 887}
+      "used_as_base": {"by_concat": 14, "by_recombination": 576, "by_serendipitous": 254, "by_sum": 37, "by_kronecker": 10, "total": 891}
     },
     {
       "format": [3, 4, 6],
@@ -5891,7 +5891,7 @@
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 14, "by_recombination": 576, "by_serendipitous": 250, "by_sum": 37, "by_kronecker": 10, "total": 887}
+      "used_as_base": {"by_concat": 14, "by_recombination": 576, "by_serendipitous": 254, "by_sum": 37, "by_kronecker": 10, "total": 891}
     },
     {
       "format": [3, 3, 6],
@@ -6313,7 +6313,8 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 8,
-      "pareto_rank_buds": true
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_kronecker": 26, "total": 26}
     },
     {
       "format": [3, 3, 6],
@@ -7464,7 +7465,7 @@
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 368, "by_sum": 322, "by_recombination": 681, "by_kronecker": 116, "by_serendipitous": 269, "total": 1756}
+      "used_as_base": {"by_concat": 373, "by_sum": 322, "by_recombination": 682, "by_kronecker": 116, "by_serendipitous": 269, "total": 1762}
     },
     {
       "format": [3, 4, 6],
@@ -7872,7 +7873,7 @@
       "external_cited": true,
       "bud_score": 0,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 23, "by_recombination": 20, "by_kronecker": 103, "total": 146}
+      "used_as_base": {"by_concat": 23, "by_recombination": 20, "by_kronecker": 142, "total": 185}
     },
     {
       "format": [3, 4, 6],
@@ -11253,6 +11254,50 @@
         ]
       },
       "bud_score": 101,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [6, 6, 6],
+      "max_dim": 6,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 151,
+      "additions": 1858,
+      "has_buds": false,
+      "buds": "151×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 11,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/b144891d1636c1e5cbe978a23f5173da71d81d8a/schemes/balanced/6x6x6_m151_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/balanced/6x6x6_m151_Q.json.gz,sha256=78544397af9ac0907a15651fbe068370749511f147276a3fe103eef3df0e048b)",
+      "file": "known/section6/6x6x6-r151-paprzycki_2026-feeeeef.json",
+      "hash7": "feeeeef",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 153,
+        "details_url": "https://fmm.univ-lille.fr/6x6x6.html",
+        "references": [
+          "Moosbauer:2025aa"
+        ]
+      },
+      "external_best_rank": 151,
+      "external_best_source": "perminov",
+      "external_cited": true,
+      "bud_score": 0,
       "pareto_rank_buds": true
     },
     {
