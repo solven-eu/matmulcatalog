@@ -150,7 +150,7 @@ public final class FreezeLineageLeaves {
 		files.parallelStream().forEach(f -> {
 			String o;
 			try {
-				Result r = freeze(f, lookup, replayer, execute);
+				Result r = freezeUnderOwnLookup(f, lookup, replayer, execute);
 				o = (r.explicit() ? "explicit:" : "stub:") + r.outcome();
 				leavesFrozen.addAndGet(r.leaves());
 				spFrozen.addAndGet(r.serendipitous());
@@ -210,6 +210,19 @@ public final class FreezeLineageLeaves {
 	 * current one. Explicit file (matrices + lineage): the frozen lineage must replay to the file's OWN
 	 * matrices (content hash) and must not lead back to the file; the matrices are never touched.
 	 */
+	/**
+	 * {@link #freeze} under the lookup of the file's own {@code fields[]} ({@code VerifySchemes.lookupFor}): an
+	 * F2-only stub's leaves are F2 files the Q lookup does not index, so replayed over Q it gave other content
+	 * than its stamp (HASH_DRIFT) and was never frozen (2026-12-31). {@code dflt} / {@code dfltReplayer} (Q) serve
+	 * every other file.
+	 */
+	public static Result freezeUnderOwnLookup(Path f, FieldAwareLookup dflt, LineageReplayer dfltReplayer,
+			boolean execute) throws Exception {
+		FieldAwareLookup own = eu.solven.matmul.docs.VerifySchemes.lookupFor(SchemeIO.parseJson(f.toFile()), dflt);
+		return own == dflt ? freeze(f, dflt, dfltReplayer, execute)
+				: freeze(f, own, eu.solven.matmul.docs.VerifySchemes.replayerFor(own), execute);
+	}
+
 	public static Result freeze(Path f, FieldAwareLookup lookup, LineageReplayer replayer, boolean execute)
 			throws Exception {
 		String existing = Files.readString(f);

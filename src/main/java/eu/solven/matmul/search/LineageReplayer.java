@@ -170,7 +170,8 @@ public final class LineageReplayer {
 	/** This replayer, or the one over the field {@code f}'s stub is replayed in when this one reaches it. */
 	private LineageReplayer siblingFor(File f) {
 		eu.solven.matmul.algebra.Field mine = lookup.field();
-		if (mine != eu.solven.matmul.algebra.Field.F2 && mine != eu.solven.matmul.algebra.Field.F3) return this;
+		if (mine != eu.solven.matmul.algebra.Field.F2 && mine != eu.solven.matmul.algebra.Field.F3
+				&& mine != eu.solven.matmul.algebra.Field.Z) return this;
 		eu.solven.matmul.algebra.Field target;
 		try {
 			JsonNode root = SchemeIO.parseJson(f);
