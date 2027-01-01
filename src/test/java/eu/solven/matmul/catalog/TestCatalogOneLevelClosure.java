@@ -36,8 +36,8 @@ import tools.jackson.databind.json.JsonMapper;
  * ⟨7,7,7⟩=235)=311} is strictly cheaper.</p>
  *
  * <p><b>Scope.</b> The invariant is enforced up to {@link #GUARD_MAX_DIM} —
- * the band the closure pass keeps closed. Larger shapes (21–32) are an open
- * closure task (their spot-check expansion OOMs; tracked in PENDING_TASKS).
+ * the band the closure pass keeps closed: every shape up to dim 32 since
+ * 2027-01-01. Above 32 is open.
  * Genuinely-unavoidable residuals are listed in {@code
  * onelevel-closure-allowlist.txt} (canonical {@code n x m x p} per line; the
  * list may only shrink). Only char-0 (Z/Q/R/C), non-commutative ranks are
@@ -49,13 +49,16 @@ public class TestCatalogOneLevelClosure {
 
 	/**
 	 * Shapes with {@code maxDim ≤ this} must be closed under one-level composition.
-	 * The dense / materialised band (≤16) plus the first stub band (17) are fully
-	 * closed today; 18–32 is the open stub-closure frontier (the bounded recursive
-	 * search doesn't always reach the full-catalog one-level optimum — a direct
-	 * one-level-composition closer is the follow-up). Raise this as that frontier
-	 * is closed; it should only ever go up.
+	 * Raised from 17 to 32 on 2027-01-01 (matmulcatalog_schemes#47). That day the
+	 * guard was red at 17 on 7 shapes, e.g. Q⟨5,9,12⟩ = 377 against a one-level 372,
+	 * and found 150 shapes beaten up to 32. A Q concat/Kron cascade
+	 * ({@code SchemeSweep --mode=materialize --strategies=concat,kron}, rerun until
+	 * nothing is predicted) closed all of them with 167 stubs. The bounded recursive
+	 * closure sweep does not always reach the full-catalog one-level optimum, so after
+	 * a resync that moves per-shape bests, rerun that cascade. This value should only
+	 * ever go up. The check reads the manifest, so it costs the same at any dimension.
 	 */
-	static final int GUARD_MAX_DIM = 17;
+	static final int GUARD_MAX_DIM = 32;
 
 	@Test
 	public void no_catalog_scheme_strictly_beaten_by_a_one_level_derivation() throws Exception {
