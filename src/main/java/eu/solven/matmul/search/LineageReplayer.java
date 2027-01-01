@@ -101,33 +101,43 @@ public final class LineageReplayer {
 	private static final Pattern TA_SZ = Pattern.compile("TA_sz\\(n=(\\d+)\\)");
 
 	/**
-	 * Cross-call cache of canonical-path → materialised algorithm for stub
-	 * replays, bounded by total <strong>weight</strong> (dense {@code double}-cell
-	 * count ≈ memory footprint), NOT entry count. A flat entry cap is wrong here
-	 * because instances differ in size by orders of magnitude: a small ⟨2,2,2⟩ alg
-	 * is a few hundred cells while a ⟨30,32,32⟩ alg is ~40M cells (~330&nbsp;MB), so
-	 * 64 of the latter is ~21&nbsp;GB → OOM. The weigher counts
-	 * {@code r·(nm+mp+np)} cells; the budget is ~¼ of the heap, so it auto-scales
-	 * with {@code -Xmx} and bounds peak retention regardless of shape mix.
-	 * (The real fix is a sparse backing for {@link NonCubicBilinearAlgorithm} —
-	 * these tensors are ~98% zero, ternary — which would cut this ~50×.)
+	 * Cross-call cache of canonical-path → materialised algorithm for stub replays, bounded by total
+	 * <strong>weight</strong> = estimated retained bytes ({@link #cacheWeight}), NOT entry count: instances differ
+	 * in size by orders of magnitude (a ⟨2,2,2⟩ is a few hundred bytes, a dim-30 rational replay hundreds of MB).
+	 * The budget is ~¼ of the heap, so it auto-scales with {@code -Xmx}.
+	 *
+	 * <p>Until 2027-01-01 the weight was the dense {@code double}-cell count {@code r·(nm+mp+np)} against a
+	 * budget of ¼ heap / 8 bytes, i.e. it assumed 8 bytes per cell. Since the storage went sparse-exact, a rational
+	 * scheme costs a {@code BigInteger} per non-zero (~80 bytes): above ~10% density the cache held several times its
+	 * budget. Whole-catalog drivers over the dim-30+ serendipitous stubs (built on He / Sidebottom rational pins)
+	 * filled the heap that way after ~1,600 files at 4 GB and 6 GB alike ({@code RecordBudGroupings}). Guard:
+	 * {@code TestStubCacheWeight}.</p>
 	 */
-	private static final long STUB_CACHE_CELL_BUDGET = Math.max(8_000_000L,
-			Runtime.getRuntime().maxMemory() / 8 / 4);  // doubles are 8 bytes; cap at ¼ heap
+	static final long STUB_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 4);
+
+	/** A cached replay's weight: its estimated retained bytes (sparse exact storage, or 8 per dense cell). */
+	static int cacheWeight(NonCubicBilinearAlgorithm a) {
+		return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, eu.solven.matmul.catalog.CompactScheme.approxBytes(a)));
+	}
+
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> STUB_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
-					.maximumWeight(STUB_CACHE_CELL_BUDGET)
-					.weigher((Path k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
-							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
-					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
+					.maximumWeight(STUB_CACHE_BYTE_BUDGET)
+					.weigher((Path k, NonCubicBilinearAlgorithm a) -> cacheWeight(a))
+					// One segment: Guava splits the weight budget evenly across segments and never keeps an entry
+					// heavier than its segment's share, so with one segment per core a dim-22+ replay (hundreds of
+					// MB) was evicted on insert and rebuilt by every stub standing on it (as UpstreamPin.DECODED).
+					.concurrencyLevel(1)
 					.build();
 	/** {@link #STUB_CACHE} for {@link #replayRecordingLegacy} replays. */
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> LEGACY_STUB_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
-					.maximumWeight(STUB_CACHE_CELL_BUDGET / 2)
-					.weigher((Path k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
-							(long) a.r * ((long) a.n * a.m + (long) a.m * a.p + (long) a.n * a.p)))
-					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
+					.maximumWeight(STUB_CACHE_BYTE_BUDGET / 2)
+					.weigher((Path k, NonCubicBilinearAlgorithm a) -> cacheWeight(a))
+					// One segment: Guava splits the weight budget evenly across segments and never keeps an entry
+					// heavier than its segment's share, so with one segment per core a dim-22+ replay (hundreds of
+					// MB) was evicted on insert and rebuilt by every stub standing on it (as UpstreamPin.DECODED).
+					.concurrencyLevel(1)
 					.build();
 
 	/**

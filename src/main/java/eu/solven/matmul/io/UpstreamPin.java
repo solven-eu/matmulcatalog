@@ -469,6 +469,9 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 			// parser re-orients it; the import gate's exact check refuses any misreading.
 			return MapleTensorParser.parse(new String(json, java.nio.charset.StandardCharsets.UTF_8));
 		}
+		// Rank-row files (Sidebottom, He, Shukla) are the largest pins: streamed, never a tree (2027-01-01).
+		java.util.Optional<NonCubicBilinearAlgorithm> streamed = RankRowSchemeJson.readStreaming(json);
+		if (streamed.isPresent()) return streamed.get();
 		JsonNode root = MAPPER.readTree(json);
 		if (RankRowSchemeJson.matches(root)) return RankRowSchemeJson.read(root);
 		// Wayde Lyle's dense rows (format / dimension, U V W, a declared trace / direct convention).

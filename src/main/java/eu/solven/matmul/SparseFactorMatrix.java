@@ -343,7 +343,7 @@ public final class SparseFactorMatrix implements FactorMatrix {
 	 */
 	public long estimatedBytes() {
 		long base = 4L * rowIdx.length + 4L * colPtr.length + 48;
-		if (inum != null) return base + 4L * inum.length;
+		if (inum != null) return base + 8L * inum.length; // long[]
 		long big = 0;
 		for (BigInteger b : bnum) big += 56 + 4L * ((b.bitLength() + 31) / 32);
 		return base + 8L * bnum.length + big;
