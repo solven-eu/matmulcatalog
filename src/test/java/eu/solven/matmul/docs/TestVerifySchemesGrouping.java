@@ -68,8 +68,8 @@ public class TestVerifySchemesGrouping {
 		assertThat(grouped.get(grouped.size() - 1)).as("files without a lineage come last").isEqualTo(explicit);
 
 		EnumSet<VerifySchemes.Check> rank = EnumSet.of(VerifySchemes.Check.RANK);
-		VerifySchemes.Run plain = VerifySchemes.run(files, VerifySchemes.Filter.ALL, rank, after);
-		VerifySchemes.Run groupedRun = VerifySchemes.run(grouped, VerifySchemes.Filter.ALL, rank, after);
+		VerifySchemes.Run plain = VerifySchemes.run(files, VerifySchemes.Filter.ALL, VerifySchemes.RankSample.NONE, rank, after);
+		VerifySchemes.Run groupedRun = VerifySchemes.run(grouped, VerifySchemes.Filter.ALL, VerifySchemes.RankSample.NONE, rank, after);
 
 		assertThat(groupedRun.scanned()).isEqualTo(plain.scanned()).isEqualTo(files.size());
 		assertThat(groupedRun.failures()).containsExactlyInAnyOrderElementsOf(plain.failures());

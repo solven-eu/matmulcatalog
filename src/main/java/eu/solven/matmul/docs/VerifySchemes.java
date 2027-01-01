@@ -71,6 +71,14 @@ import tools.jackson.databind.JsonNode;
  *   --no-group                         rank check: keep the directory-walk order (default: stubs that
  *                                      share lineage leaves are checked next to each other, so the
  *                                      replayer's bounded caches hit; see groupBySharedLeaves)
+ *   --files=@list.txt                  only the files the list names (one path per line, e.g. the
+ *                                      changed files of a pull request; missing files are skipped)
+ *   --sample-above=D                   the rank check (a full replay) runs on every scheme of max dim
+ *                                      ≤ D, every pin and every explicit file, but only on the derived
+ *                                      stubs above D in rotation slot K of N ({@code --rotation=K/N},
+ *                                      by path hash; default: the ISO day of the week, of 7, so a daily
+ *                                      run replays every stub above D once a week). The cheap checks
+ *                                      still run on every file.
  *   --schemes-root=PATH                default src/main/resources/catalog/schemes
  *   --max-report=N                     cap printed failures (default 50)
  * </pre>
@@ -119,11 +127,26 @@ public final class VerifySchemes {
 		boolean stubsOnly = argv.contains("--stubs-only");
 		Path root = Path.of(arg(argv, "--schemes-root", "src/main/resources/catalog/schemes"));
 		int maxReport = Integer.parseInt(arg(argv, "--max-report", "50"));
+		int sampleAbove = Integer.parseInt(arg(argv, "--sample-above", "" + Integer.MAX_VALUE));
+		String rotationSpec = arg(argv, "--rotation", null);
+		int[] rotation = rotationSpec != null ? eu.solven.matmul.docs.verify.ReplaySnapshot.parseRotation(rotationSpec, null)
+				: new int[] { java.time.LocalDate.now(java.time.ZoneOffset.UTC).getDayOfWeek().getValue() - 1, 7 };
+		String fileList = arg(argv, "--files", null);
 
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
 		List<Path> files;
-		try (var s = Files.walk(root)) {
-			files = s.filter(p -> p.toString().endsWith(".json")).collect(Collectors.toList());
+		if (fileList != null) {
+			try (var lines = Files.lines(Path.of(fileList.startsWith("@") ? fileList.substring(1) : fileList))) {
+				files = lines.map(String::strip).filter(l -> l.endsWith(".json")).map(Path::of)
+						.filter(Files::isRegularFile).collect(Collectors.toList());
+			}
+		} else {
+			try (var s = Files.walk(root)) {
+				files = s.filter(p -> p.toString().endsWith(".json")).collect(Collectors.toList());
+			}
+		}
+		if (sampleAbove != Integer.MAX_VALUE && checks.contains(Check.RANK)) {
+			log.info("rank check: derived stubs above dim {} sampled, slot {}/{}", sampleAbove, rotation[0] + 1, rotation[1]);
 		}
 		log.info("VerifySchemes: {} files under {} | checks={} field={} shapes={}",
 				files.size(), root, checks, fieldFilter.map(Enum::name).orElse("*"),
@@ -135,10 +158,11 @@ public final class VerifySchemes {
 					(System.nanoTime() - tg) / 1_000_000);
 		}
 
-		Run run = run(files, new Filter(fieldFilter, shapeFilter, minDim, maxDim, stubsOnly), checks, lookup);
+		Run run = run(files, new Filter(fieldFilter, shapeFilter, minDim, maxDim, stubsOnly),
+				new RankSample(sampleAbove, rotation[0], rotation[1]), checks, lookup);
 		List<String> failures = run.failures();
-		log.info("=== VerifySchemes done: scanned={} skipped={} failures={} ===",
-				run.scanned(), run.skipped(), failures.size());
+		log.info("=== VerifySchemes done: scanned={} skipped={} failures={} (rank check sampled out on {}) ===",
+				run.scanned(), run.skipped(), failures.size(), run.rankSampledOut());
 		failures.stream().limit(maxReport).forEach(m -> log.error("  [FAIL] {}", m));
 		if (failures.size() > maxReport) {
 			log.error("  … and {} more (raise --max-report to see all)", failures.size() - maxReport);
@@ -154,13 +178,22 @@ public final class VerifySchemes {
 		static final Filter ALL = new Filter(Optional.empty(), Set.of(), 0, Integer.MAX_VALUE, false);
 	}
 
-	/** A run's outcome: failure messages (in completion order), files checked, files skipped by the filter. */
-	record Run(List<String> failures, int scanned, int skipped) {}
+	/** {@code --sample-above=D --rotation=K/N}: which derived stubs above D get the rank check this run. */
+	record RankSample(int above, int slot, int of) {
+		static final RankSample NONE = new RankSample(Integer.MAX_VALUE, 0, 1);
+	}
+
+	/**
+	 * A run's outcome: failure messages (in completion order), files checked, files skipped by the filter, and
+	 * files whose rank check the sample left out.
+	 */
+	record Run(List<String> failures, int scanned, int skipped, int rankSampledOut) {}
 
 	/** The selected checks over {@code files}, in parallel, in list order per worker (the driver's loop). */
-	static Run run(List<Path> files, Filter filter, Set<Check> checks, FieldAwareLookup lookup) {
+	static Run run(List<Path> files, Filter filter, RankSample sample, Set<Check> checks, FieldAwareLookup lookup) {
 		List<String> failures = java.util.Collections.synchronizedList(new ArrayList<>());
 		AtomicInteger scanned = new AtomicInteger(), skipped = new AtomicInteger(), processed = new AtomicInteger();
+		AtomicInteger rankSampledOut = new AtomicInteger();
 		long t0 = System.nanoTime();
 		// Parallel: every check is per-file (the lookup and the replayer are shared and
 		// thread-safe); the `rank` check replays ~8k stubs, which is hours sequentially.
@@ -178,7 +211,13 @@ public final class VerifySchemes {
 					return;
 				}
 				scanned.incrementAndGet();
-				failures.addAll(checkOne(f, root2, declared, checks, lookup));
+				Set<Check> fileChecks = checks;
+				if (checks.contains(Check.RANK) && !inRankSample(f, root2, sample.above(), sample.slot(), sample.of())) {
+					fileChecks = java.util.EnumSet.copyOf(checks);
+					fileChecks.remove(Check.RANK);
+					rankSampledOut.incrementAndGet();
+				}
+				failures.addAll(checkOne(f, root2, declared, fileChecks, lookup));
 			} catch (java.io.FileNotFoundException | java.nio.file.NoSuchFileException e) {
 				// File vanished between the directory walk and the read (e.g. a
 				// regenerator deleting an old emission). Not a verification failure.
@@ -192,13 +231,13 @@ public final class VerifySchemes {
 						done, files.size(), failures.size(), (System.nanoTime() - t0) / 1_000_000);
 			}
 		});
-		return new Run(new ArrayList<>(failures), scanned.get(), skipped.get());
+		return new Run(new ArrayList<>(failures), scanned.get(), skipped.get(), rankSampledOut.get());
 	}
 
 	/**
 	 * {@code files} reordered so that stubs standing on the same lineage leaves are checked next to each other
 	 * (2027-01-01). The rank check replays every stub, and at dim ≥ 22 a replay is mostly its leaves: dim-9..16
-	 * stubs replayed in turn, and pins of rank 5–10k decoded. The replayer's caches are bounded (a quarter of the
+	 * stubs replayed in turn, and pins of rank 5–10k decoded. The replayer's caches are bounded (an eighth of the
 	 * heap for stubs, an eighth for pins), and the directory walk interleaves shapes so that a leaf shared by many
 	 * stubs of different sections had been evicted by the time the next one needed it: the same leaves were
 	 * rebuilt over and over (17,188 stubs at dim ≥ 22 took 2 h 50 min). A parallel stream over a list splits it
@@ -528,6 +567,20 @@ public final class VerifySchemes {
 		int[] d = { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
 		Arrays.sort(d);
 		return shapeFilter.contains(d[0] + "x" + d[1] + "x" + d[2]);
+	}
+
+	/**
+	 * Whether the rank check (a full replay) runs on {@code f}: always at max dim ≤ {@code sampleAbove} and for
+	 * anything that is not a derived stub (pins and explicit files are leaves: every replay above stands on
+	 * them); a derived stub above that only in rotation slot {@code slot} of {@code buckets}, by file name.
+	 */
+	static boolean inRankSample(Path f, JsonNode root, int sampleAbove, int slot, int buckets) {
+		if (buckets <= 1 || !SchemeIO.isStub(root) || eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent()) {
+			return true;
+		}
+		JsonNode n = root.get("n");
+		int d = n == null ? 0 : Math.max(n.get(0).asInt(), Math.max(n.get(1).asInt(), n.get(2).asInt()));
+		return d <= sampleAbove || Math.floorMod(f.getFileName().toString().hashCode(), buckets) == slot;
 	}
 
 	/** Whether the scheme's largest dimension lies in {@code [minDim, maxDim]}. */

@@ -76,4 +76,18 @@ class TestGenerateCatalogManifestShards {
 		assertThat(p.test(25)).isTrue();
 		assertThat(p.test(26)).isFalse();
 	}
+	@Test
+	void rows_above_32_are_slim_and_rows_up_to_32_untouched() {
+		JsonMapper json = JsonMapper.builder().build();
+		ObjectNode small = json.createObjectNode().put("max_dim", 32).put("rank", 5).put("buds", "x").put("bud_score", 3);
+		ObjectNode big = json.createObjectNode().put("max_dim", 40).put("rank", 5).put("buds", "x").put("bud_score", 3)
+				.put("has_buds", true).put("lineage_compact", "kron(a,b)");
+		big.set("fmm_lille", json.createObjectNode().put("best_rank", 1));
+		assertThat(GenerateCatalogManifest.slimAbove32(small)).isSameAs(small);
+		ObjectNode slim = GenerateCatalogManifest.slimAbove32(big);
+		assertThat(slim.has("rank")).isTrue();
+		assertThat(slim.has("lineage_compact")).isTrue();
+		for (String k : GenerateCatalogManifest.SLIM_ABOVE_32_DROPPED) assertThat(slim.has(k)).as(k).isFalse();
+		assertThat(big.has("buds")).as("the input row is not mutated").isTrue();
+	}
 }

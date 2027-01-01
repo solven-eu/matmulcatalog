@@ -263,6 +263,25 @@ public class TestImportUpstreamSchemeRepos {
 	}
 
 	/**
+	 * {@code --pin-large --min-dim=N} used to ignore {@code --min-dim}: only {@link ImportUpstreamSchemeRepos#plan}
+	 * honoured it, so a band run ({@code --min-dim=33 --max-dim=64}, coverage to 64) pinned every smaller shape
+	 * too (2027-01-01).
+	 */
+	@Test
+	public void pin_large_honours_the_min_dim_band() {
+		List<String> tree = List.of("schemes/9x10x11/9x10x11_640_tensor.mpl.bz2",
+				"schemes/9x10x11/9x10x11_641_tensor.mpl.bz2", "schemes/9x11x12/9x11x12_750_tensor.mpl.bz2");
+		UpstreamSchemeRepos.UpstreamSchemeRepo canli = UpstreamSchemeRepos.CANLI;
+		// Largest dimensions 11, 11 and 12: the band [12, 64] keeps only the last one.
+		assertThat(ImportUpstreamSchemeRepos.planLarge(canli::parse, canli.explicitMaxDim(), canli.source(), tree,
+				new java.util.HashSet<>(), 12, 64)).extracting(Candidate::rank).containsExactly(750);
+		assertThat(ImportUpstreamSchemeRepos.planLarge(canli::parse, canli.explicitMaxDim(), canli.source(), tree,
+				new java.util.HashSet<>(), 13, 64)).isEmpty();
+		assertThat(ImportUpstreamSchemeRepos.planLarge(canli::parse, canli.explicitMaxDim(), canli.source(), tree,
+				new java.util.HashSet<>(), 32)).hasSize(3);
+	}
+
+	/**
 	 * Sidebottom's {@code oblique/} (2026-11-29, ⟨13,14,15⟩:1643 among 168 stored records) was outside
 	 * the registry pattern for a month, unseen and unannounced. The registry now lists it, and a file
 	 * named like a scheme in a directory the pattern does not list is reported.

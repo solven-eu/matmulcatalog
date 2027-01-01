@@ -40,17 +40,26 @@ public final class UpstreamPinStubs {
 
 	/** The matrices of a pin stub, or empty (not a pin stub, mode off/cached-miss, or undecodable). */
 	public static Optional<NonCubicBilinearAlgorithm> decode(JsonNode root) {
-		String mode = mode();
-		if ("off".equals(mode)) return Optional.empty();
+		if ("off".equals(mode())) return Optional.empty();
 		Optional<UpstreamPin> pin = pinOf(root);
 		if (pin.isEmpty()) return Optional.empty();
-		if ("cached".equals(mode) && !Files.isRegularFile(UpstreamPin.cacheDir().resolve(pin.get().sha256()))) {
+		return decode(pin.get());
+	}
+
+	/**
+	 * The matrices of {@code pin} under the lookup's pin mode ({@link #mode()}), or empty. Served from
+	 * {@link UpstreamPin#buildCached}: one shared instance per sha256, never a copy.
+	 */
+	public static Optional<NonCubicBilinearAlgorithm> decode(UpstreamPin pin) {
+		String mode = mode();
+		if ("off".equals(mode)) return Optional.empty();
+		if ("cached".equals(mode) && !Files.isRegularFile(UpstreamPin.cacheDir().resolve(pin.sha256()))) {
 			return Optional.empty();
 		}
 		try {
-			return Optional.of(pin.get().buildCached());
+			return Optional.of(pin.buildCached());
 		} catch (IOException | RuntimeException e) {
-			LOG.warn("pin stub not decodable ({}): {}", pin.get().ref(), e.toString());
+			LOG.warn("pin stub not decodable ({}): {}", pin.ref(), e.toString());
 			return Optional.empty();
 		}
 	}

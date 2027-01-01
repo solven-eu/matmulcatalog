@@ -50,6 +50,21 @@ public record Rational(BigInteger num, BigInteger den) implements Comparable<Rat
 		return new Rational(BigInteger.valueOf(integer), BigInteger.ONE);
 	}
 
+	private static final int SMALL_CACHE = 128;
+	private static final Rational[] SMALL = new Rational[2 * SMALL_CACHE + 1];
+	static {
+		for (int i = -SMALL_CACHE; i <= SMALL_CACHE; i++) SMALL[i + SMALL_CACHE] = new Rational(BigInteger.valueOf(i), BigInteger.ONE);
+	}
+
+	/**
+	 * {@code integer} as a Rational, shared for |integer| ≤ 128 (records are immutable): a large
+	 * integral scheme reads millions of {-1, 0, 1, 2} coefficients, each a gcd before this.
+	 */
+	public static Rational ofInt(long integer) {
+		if (integer >= -SMALL_CACHE && integer <= SMALL_CACHE) return SMALL[(int) integer + SMALL_CACHE];
+		return of(integer);
+	}
+
 	/**
 	 * Parse a coefficient literal exactly: an integer ({@code "-3"}), a fraction ({@code "1/3"},
 	 * any size), or a decimal ({@code "0.5"}, {@code "1e-3"}), the latter at its exact decimal value.

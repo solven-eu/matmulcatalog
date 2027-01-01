@@ -46,13 +46,13 @@ public class TestStubCacheWeight {
 		long cells = (long) a.r * (a.n * a.m + a.m * a.p + a.n * a.p);
 		assertThat(CompactScheme.approxBytes(a)).as("BigInteger storage costs more than 8 bytes a cell")
 				.isGreaterThan(8 * cells);
-		assertThat((long) LineageReplayer.cacheWeight(a)).isEqualTo(CompactScheme.approxBytes(a))
+		assertThat((long) LineageReplayer.weighBytes(null, a)).isEqualTo(CompactScheme.approxBytes(a))
 				.isGreaterThan(cells);
 	}
 
 	@Test
-	void the_budget_is_a_byte_budget_of_a_quarter_heap() {
+	void the_budget_is_a_byte_budget_of_an_eighth_of_the_heap() {
 		assertThat(LineageReplayer.STUB_CACHE_BYTE_BUDGET)
-				.isEqualTo(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 4));
+				.isEqualTo(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8));
 	}
 }

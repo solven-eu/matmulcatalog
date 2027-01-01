@@ -1665,6 +1665,10 @@ public final class SchemeIO {
 	 * bud direction canonicaliser).
 	 */
 	public static String contentHash(NonCubicBilinearAlgorithm a) {
+		return a.memoContentHash(SchemeIO::computeContentHash);
+	}
+
+	private static String computeContentHash(NonCubicBilinearAlgorithm a) {
 		// A scheme with any non-integer coefficient is hashed over the EXACT
 		// canonical token ("1/4", …) — the same symbolic form written to disk —
 		// so the hash is stable under the double⇄string round-trip (a truncated
@@ -1782,6 +1786,15 @@ public final class SchemeIO {
 	/** {@link #appendFactor} over exact values: same order (column, then ascending row), same tokens. */
 	private static void appendExactFactor(StringBuilder sb, char tag, eu.solven.matmul.SparseFactorMatrix m,
 			boolean exact) {
+		if (!exact && m.isSmallIntegral()) {
+			// Fast path, byte-identical: an int coefficient v hashes as v·10^6, which a long holds exactly.
+			for (int c = 0; c < m.cols(); c++) {
+				final int col = c;
+				m.forEachIntInColumn(c, (row, v) -> sb.append(tag).append(row).append(':').append(col).append(':')
+						.append(v * 1_000_000L).append(';'));
+			}
+			return;
+		}
 		java.math.BigInteger million = java.math.BigInteger.valueOf(1_000_000L);
 		for (int c = 0; c < m.cols(); c++) {
 			final int col = c;

@@ -80,7 +80,7 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <pre>mvn -q -ntp exec:java \
  *   -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos \
- *   [-Dexec.args="--repo=witteveen --dry-run --max-dim=32 --limit=0"]</pre>
+ *   [-Dexec.args="--repo=witteveen --dry-run --max-dim=64 --limit=0"]</pre>
  *
  * <p>Runs in {@code sync-reference-catalogs.yml} (every 3 h) after the Perminov
  * import; the job's manifest regeneration, field-claim gate and commit cover what it
@@ -114,7 +114,7 @@ public final class ImportUpstreamSchemeRepos {
 
 	public static void main(String[] args) throws Exception {
 		int minDim = intArg(args, "--min-dim", 2);
-		int maxDim = intArg(args, "--max-dim", 32);
+		int maxDim = intArg(args, "--max-dim", eu.solven.matmul.catalog.CatalogLimits.CATALOG_MAX_DIM);
 		int limit = intArg(args, "--limit", 0);
 		boolean dryRun = List.of(args).contains("--dry-run");
 		// Above a repository's explicit-import cap: pin (commit + sha256) instead of committing
@@ -194,7 +194,7 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, slpHave, maxDim));
+				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, slpHave, minDim, maxDim));
 				if (lookup == null && !large.isEmpty()) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
 				large = prioritise(large, lookup);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
@@ -549,26 +549,42 @@ public final class ImportUpstreamSchemeRepos {
 	/** {@link #planLarge} with an explicit path parser (pattern and/or index) and explicit-import cap. */
 	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, int maxDim) {
-		return planLarge(parser, cap, source, upstreamPaths, have, null, maxDim);
+		return planLarge(parser, cap, source, upstreamPaths, have, null, 2, maxDim);
 	}
 
 	/**
-	 * Candidates above the explicit-import cap, within {@code maxDim}, not held. With {@code slpHave}
-	 * (the (shape, rank, class) keys that already carry a program, by source: {@link KnownSchemeKeys#scanSlpSources})
-	 * an <b>addition-reduced</b> file is a candidate too, unless a program from this source is already
-	 * attached at its key; same-key programs come fewest declared additions first ({@code _cr<N>}), so the
-	 * best one is pinned and the rest are {@code [slp-kept]}. {@code null} leaves them out, as before
-	 * 2027-01: at {@code explicitMaxDim = 0} no addition-reduced file was ever pulled (Stapleton, minimumnz,
-	 * viftode4, weihaoyang, Clark's SMRT), because only the explicit path read them.
+	 * {@link #planLarge} restricted to the largest dimension in {@code [minDim, maxDim]}. Until 2027-01-01
+	 * {@code --pin-large} ignored {@code --min-dim} (only {@link #plan} honoured it), so a band run such as
+	 * {@code --min-dim=33 --max-dim=64} silently pinned everything up to 64.
 	 */
 	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, int minDim, int maxDim) {
+		return planLarge(parser, cap, source, upstreamPaths, have, null, minDim, maxDim);
+	}
+
+	/** {@link #planLarge(Function, int, String, List, Set, Map, int, int)} with no lower dimension bound. */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, Map<String, Set<String>> slpHave, int maxDim) {
+		return planLarge(parser, cap, source, upstreamPaths, have, slpHave, 2, maxDim);
+	}
+
+	/**
+	 * Candidates above the explicit-import cap, with the largest dimension in {@code [minDim, maxDim]}, not held.
+	 * With {@code slpHave} (the (shape, rank, class) keys that already carry a program, by source:
+	 * {@link KnownSchemeKeys#scanSlpSources}) an <b>addition-reduced</b> file is a candidate too, unless a program
+	 * from this source is already attached at its key; same-key programs come fewest declared additions first
+	 * ({@code _cr<N>}), so the best one is pinned and the rest are {@code [slp-kept]}. {@code null} leaves them out,
+	 * as before 2027-01: at {@code explicitMaxDim = 0} no addition-reduced file was ever pulled (Stapleton,
+	 * minimumnz, viftode4, weihaoyang, Clark's SMRT), because only the explicit path read them.
+	 */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, Map<String, Set<String>> slpHave, int minDim, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
 			Candidate c = parser.apply(path).orElse(null);
 			if (c == null) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
-			if (maxd <= cap || maxd > maxDim) continue;
+			if (maxd <= cap || maxd < minDim || maxd > maxDim) continue;
 			if (c.reduced()) {
 				if (slpHave == null) continue;
 				Set<String> sources = slpHave.get(KnownSchemeKeys.key(c.n(), c.m(), c.p(), c.rank(), c.cls()));
