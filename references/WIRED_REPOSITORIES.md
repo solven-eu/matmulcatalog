@@ -70,9 +70,9 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 
 - **Authors**: Greg Sidebottom ([GitHub](https://github.com/gsidebottom))
 - **Citation**: Greg Sidebottom, mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt format, with Lean 4 proofs, github.com/gsidebottom/mat_mul — licensed Apache-2.0
-- **Path pattern**: `^(?:schemes|large|products)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
+- **Path pattern**: `^(?:schemes|large|products|oblique)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
 - **Perminov mirror**: `schemes/known/gsidebottom`
-- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom.
+- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom. oblique/ (the oblique-deletion records of 2026-11-29) is read since 2026-12-31; constructions/ holds no scheme file (rebuilt on demand upstream).
 
 ### `he-oblique` — He 2026
 

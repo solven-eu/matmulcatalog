@@ -177,7 +177,10 @@ public final class ImportContributedSchemes {
 	 *  upstream artifact that is not one of the JSON encodings). */
 	public static Gate gate(NonCubicBilinearAlgorithm alg, FieldAwareLookup lookup) {
 		boolean exact = Verifier.isExactNonCubic(alg);
-		boolean spot = Verifier.passesRandomMatmulSpotCheck(alg);
+		// Both legs read the EXACT coefficients. The double spot-check used here until 2026-12-31 could
+		// not tell 1/d from 1/(d+1) for a 100-digit d, and passed anything once a value left the double
+		// range (NaN residual): an independent check in name only for Aviv Orly's rational schemes.
+		boolean spot = Verifier.passesRandomMatmulSpotCheckExact(alg);
 		boolean integer = allIntegers(alg);
 		List<String> fields = new ArrayList<>();
 		if (Verifier.isExactNonCubicFp(alg, 2)) fields.add("F2");
@@ -264,7 +267,14 @@ public final class ImportContributedSchemes {
 		return out;
 	}
 
-	private static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
+	static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
+		// Exact coefficients decide: the double view within 1e-9 called 17 of Aviv Orly's rational schemes
+		// integer (a coefficient like 1 + 1/d for a large d rounds to 1.0), so they were pinned as class Z
+		// while their fields (ProvenFields, exact) said Q only (2026-12-31).
+		if (alg.u() instanceof eu.solven.matmul.SparseFactorMatrix u && alg.v() instanceof eu.solven.matmul.SparseFactorMatrix v
+				&& alg.w() instanceof eu.solven.matmul.SparseFactorMatrix w) {
+			return u.isIntegral() && v.isIntegral() && w.isIntegral();
+		}
 		for (double[][] f : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
 			for (double[] row : f) {
 				for (double v : row) {

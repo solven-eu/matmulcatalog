@@ -255,4 +255,23 @@ public class TestImportUpstreamSchemeRepos {
 		assertThat(ImportUpstreamSchemeRepos.planLarge(canli, tree, new java.util.HashSet<>(), 32))
 				.extracting(Candidate::rank).containsExactlyInAnyOrder(640, 640, 641, 642, 643, 708, 709);
 	}
+
+	/**
+	 * Sidebottom's {@code oblique/} (2026-11-29, ⟨13,14,15⟩:1643 among 168 stored records) was outside
+	 * the registry pattern for a month, unseen and unannounced. The registry now lists it, and a file
+	 * named like a scheme in a directory the pattern does not list is reported.
+	 */
+	@Test
+	public void sidebottom_oblique_records_are_read_and_unlisted_directories_are_reported() {
+		UpstreamSchemeRepos.UpstreamSchemeRepo sb = UpstreamSchemeRepos.SIDEBOTTOM;
+		String oblique = "oblique/13x14x15_1643_rational/13x14x15_m1643_Q.json.gz";
+		List<String> listing = List.of(oblique, "schemes/13x14x15_1645_rational/13x14x15_m1645_Q.json.gz",
+				"checks/discovery/13x14x15_m1645_Q.path.json", "oblique/13x14x15_1643_rational/path_1.json",
+				"newdir/9x9x9_498_rational/9x9x9_m498_Q.json.gz");
+		assertThat(sb.parse(oblique, null)).hasValueSatisfying(c -> {
+			assertThat(List.of(c.n(), c.m(), c.p(), c.rank())).containsExactly(13, 14, 15, 1643);
+		});
+		assertThat(ImportUpstreamSchemeRepos.unlistedSchemeFiles(sb, p -> sb.parse(p, null), listing))
+				.containsExactly("newdir/9x9x9_498_rational/9x9x9_m498_Q.json.gz");
+	}
 }

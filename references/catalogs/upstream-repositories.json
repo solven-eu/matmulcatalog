@@ -129,7 +129,7 @@
       "constant": "SIDEBOTTOM",
       "repo": "gsidebottom/mat_mul",
       "branch": "main",
-      "pathPattern": "^(?:schemes|large|products)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$",
+      "pathPattern": "^(?:schemes|large|products|oblique)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$",
       "note": "sidebottom_2026",
       "source": "Sidebottom 2026",
       "year": 2026,
@@ -161,7 +161,7 @@
           ]
         }
       ],
-      "notes": "Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom."
+      "notes": "Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom. oblique/ (the oblique-deletion records of 2026-11-29) is read since 2026-12-31; constructions/ holds no scheme file (rebuilt on demand upstream)."
     },
     {
       "key": "he-oblique",
