@@ -51,6 +51,37 @@ public class TestRestampStubRanks {
 				new int[] { 0 });
 	}
 
+	/**
+	 * An F₂-only stub stands on F₂-only leaves the ℚ lookup does not index: it is replayed over F₂
+	 * ({@code VerifySchemes.lookupFor}). Before 2026-12-31 every stub replayed over ℚ and a whole-catalog run
+	 * reported ~700 F₂-only stubs as "does not replay" — never checked, never restamped.
+	 */
+	@Test
+	public void an_f2_only_stub_is_replayed_in_the_f2_universe(@TempDir Path dir) throws Exception {
+		FieldAwareLookup f2 = lookup.forField(eu.solven.matmul.algebra.Field.F2);
+		Path base = f2.findFiles(3, 5, 5).stream().filter(p -> {
+			try {
+				JsonNode r = SchemeIO.parseJson(p.toFile());
+				return !SchemeIO.isStub(r) && SchemeIO.fieldTags(r).equals(List.of("F2"));
+			} catch (Exception e) {
+				return false;
+			}
+		}).findFirst().orElseThrow(() -> new AssertionError("an F2-only explicit ⟨3,5,5⟩ (AlphaTensor) in the catalog"));
+		Lineage.Node lineage = new Lineage.Atom("3x5x5@" + SchemeIO.contentHash(SchemeIO.read(base.toFile())));
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> replayer.replay(lineage))
+				.as("precondition: the Q universe does not hold the F2-only leaf");
+		NonCubicBilinearAlgorithm honest = eu.solven.matmul.docs.VerifySchemes.replayerFor(f2).replay(lineage);
+
+		Path stub = dir.resolve("3x5x5-r" + (honest.r + 1) + "-derived-0000000.json");
+		SchemeIO.writeStub(honest, stub.toFile(), lineage, List.of("F2"));
+		Files.writeString(stub, Files.readString(stub).replace("\"m\": " + honest.r + ",", "\"m\": " + (honest.r + 1) + ","));
+
+		Optional<RestampStubRanks.Drift> drift = RestampStubRanks.driftOf(stub, replayer);
+		assertThat(drift).isPresent();
+		assertThat(drift.get().replayed()).isEqualTo(honest.r);
+		assertThat(RestampStubRanks.drifts(List.of(stub), replayer)).hasSize(1);
+	}
+
 	@Test
 	public void an_over_claiming_stub_is_rewritten_at_its_replayed_rank(@TempDir Path dir) throws Exception {
 		Lineage.Node lineage = projectionOfStrassen();
@@ -194,38 +225,5 @@ public class TestRestampStubRanks {
 		JsonNode fixed = SchemeIO.parseJson(out.toFile());
 		assertThat(SchemeIO.fieldTags(fixed)).containsExactly("F2", "F3", "Z", "Q", "R", "C");
 		assertThat(fixed.get("fields_not").toString()).isEqualTo("[]");
-	}
-
-	/**
-	 * An F2-only stub stands on an atom the Q lookup does not index (AlphaTensor's F2⟨4,4,4⟩:47). Replayed under
-	 * one Q replayer it "did not replay" and the drift scan skipped it with a warning, so an F2 stub could never be
-	 * restamped (2026-12-31). Each stub now replays under the lookup of its own fields.
-	 */
-	@Test
-	public void an_f2_only_stub_is_replayed_under_the_f2_lookup(@TempDir Path dir) throws Exception {
-		FieldAwareLookup f2 = new FieldAwareLookup("F2");
-		Path ae47 = f2.findFiles(4, 4, 4).stream().filter(p -> {
-			try {
-				JsonNode r = SchemeIO.parseJson(p.toFile());
-				return r.path("m").asInt() == 47 && !SchemeIO.isStub(r);
-			} catch (Exception e) {
-				return false;
-			}
-		}).findFirst().orElseThrow();
-		// Explicit imports carry their content hash7 in the name (no stamped "hash" key).
-		String name = ae47.getFileName().toString();
-		String hash = name.substring(name.lastIndexOf('-') + 1, name.length() - ".json".length());
-		Lineage.Node lineage = new Lineage.Project(new Lineage.Atom("4x4x4@" + hash), new int[] { 0, 1, 2, 3 },
-				new int[] { 0, 1, 2, 3 }, new int[] { 0, 1, 2 });
-		NonCubicBilinearAlgorithm honest = LineageReplayer.withDefaultPool(f2).replay(lineage);
-		Path stub = dir.resolve("4x4x3-r" + (honest.r + 1) + "-derived-0000000.json");
-		SchemeIO.writeStub(honest, stub.toFile(), lineage, List.of("F2"));
-		Files.writeString(stub, Files.readString(stub).replace("\"m\": " + honest.r + ",", "\"m\": " + (honest.r + 1) + ","));
-
-		List<RestampStubRanks.Drift> drifts = RestampStubRanks.drifts(List.of(stub), lookup, false);
-
-		assertThat(drifts).as("the F2 stub is replayed, not skipped").hasSize(1);
-		assertThat(drifts.get(0).replayed()).isEqualTo(honest.r);
-		assertThat(drifts.get(0).overClaim()).isFalse();
 	}
 }

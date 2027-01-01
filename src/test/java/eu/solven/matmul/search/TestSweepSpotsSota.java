@@ -816,7 +816,7 @@ public class TestSweepSpotsSota {
 	 */
 	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
 	@CsvSource({
-			"Q, 29, 32, 32, 14053",  // SubstProject of ⟨30,32,32⟩; FMM-Lille 14116
+			"Q, 29, 32, 32, 13809",  // Paprzycki 2026 pin (compxed); the closure's SubstProject reached 14053, FMM-Lille 14116
 			"Q, 31, 31, 32, 14115",  // two substitutions from ⟨32,32,32⟩; FMM-Lille 14116
 			"Q, 31, 32, 32, 14147",  // one substitution from ⟨32,32,32⟩; FMM-Lille 14148
 			"F3, 25, 28, 28, 9941",  // concat ⟨2,25,28⟩ + ⟨25,26,28⟩, was 10584

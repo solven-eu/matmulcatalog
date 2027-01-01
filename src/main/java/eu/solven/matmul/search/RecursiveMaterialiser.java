@@ -340,18 +340,32 @@ public final class RecursiveMaterialiser {
 	}
 
 	private boolean verifies(NonCubicBilinearAlgorithm alg) {
-		eu.solven.matmul.algebra.Field f = diskLookup.field();
+		return verifiesOver(diskLookup.field(), alg);
+	}
+
+	/** {@link #verifies} over field {@code f} (package-visible for the field-gate guard). */
+	static boolean verifiesOver(eu.solven.matmul.algebra.Field f, NonCubicBilinearAlgorithm alg) {
 		if (f == eu.solven.matmul.algebra.Field.F2) return Verifier.passesRandomMatmulSpotCheckFp(alg, 2);
 		if (f == eu.solven.matmul.algebra.Field.F3) return Verifier.passesRandomMatmulSpotCheckFp(alg, 3);
-		// Over Z the spot-check (a real-valued product) is not enough: a rational cube (DIS09Lemma4, the
-		// LITA embeddings, fields_not Z) passes it, so a Z sweep "won" ⟨18,18,18⟩ … ⟨31,31,31⟩ with a
-		// Q-only formula atom that was already on disk, wrote nothing, and the Z cubes stayed naive
-		// (2026-12-31). Z needs integer coefficients.
-		if (f == eu.solven.matmul.algebra.Field.Z
-				&& eu.solven.matmul.catalog.FieldRefutation.denominators(alg).nonInteger()) {
-			return false;
-		}
+		// Z: the char-0 spot-check accepts any rational scheme. A Z run must not take one: the DIS09 / Pan-TA
+		// cube (denominators) was written by a --field=Z sweep as a "WIN" over the Z catalog, stamped
+		// fields_not=[Z] by the funnel, and offered again on every pass (2026-12-31, ⟨18..32⟩ cubes).
+		if (f == eu.solven.matmul.algebra.Field.Z && !integral(alg)) return false;
 		return Verifier.passesRandomMatmulSpotCheck(alg);
+	}
+
+	/** Every U/V/W coefficient is an integer (a Z scheme). */
+	static boolean integral(NonCubicBilinearAlgorithm alg) {
+		for (eu.solven.matmul.FactorMatrix fm : new eu.solven.matmul.FactorMatrix[] { alg.u(), alg.v(), alg.w() }) {
+			if (fm instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				if (!s.isIntegral()) return false;
+			} else {
+				boolean[] ok = { true };
+				fm.forEachNonZero((r, c, v) -> ok[0] &= v == Math.rint(v));
+				if (!ok[0]) return false;
+			}
+		}
+		return true;
 	}
 
 	public RecursiveMaterialiser registerDerivedAnyway(boolean v) {
@@ -2506,9 +2520,11 @@ public final class RecursiveMaterialiser {
 		// valid over that field. Over F₂ a composition whose leaves are all F₂-valid is F₂-valid (the
 		// rules are ring-generic), so a stamp without F2 means a leaf that is not — e.g. a Q-strict
 		// formula atom — and the file would land as an unrelated, dominated char-0 scheme.
-		// (Characteristic-0 sweeps are not gated here: their stamps are inclusion-widened.)
+		// Characteristic 0: the stamps are inclusion-widened (a Z scheme carries Q, R, C), so the gate only
+		// bites where the inclusion does not reach — a Q-strict result of a Z sweep (the DIS09 cubes of
+		// 2026-12-31, written as Z "wins" with fields_not=[Z]).
 		String target = diskLookup.field().tag();
-		if (isPrimeField() && !fields.contains(target)) {
+		if (!fields.contains(target)) {
 			log.warn("REFUSING {} (r={}): stamped fields {} do not include the sweep's field {} — lineage={}", fn,
 					r.alg.r, fields, target, Lineage.prettyString(r.lineage));
 			return;

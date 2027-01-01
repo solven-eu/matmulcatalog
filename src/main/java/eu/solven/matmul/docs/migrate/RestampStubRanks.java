@@ -21,10 +21,10 @@ import java.util.stream.Stream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.FieldAwareLookup;
-import eu.solven.matmul.docs.VerifySchemes;
 import eu.solven.matmul.catalog.Lineage;
 import eu.solven.matmul.catalog.MatrixJsonFormatter;
 import eu.solven.matmul.catalog.SchemeIO;
+import eu.solven.matmul.docs.VerifySchemes;
 import eu.solven.matmul.search.LineageReplayer;
 import eu.solven.matmul.verifiers.Verifier;
 import lombok.extern.slf4j.Slf4j;
@@ -119,11 +119,8 @@ public final class RestampStubRanks {
 				.findFirst().orElse("src/main/resources/catalog/schemes"));
 		Path staging = Path.of(argv.stream().filter(a -> a.startsWith("--staging=")).map(a -> a.substring(10))
 				.findFirst().orElse("target/restamp-staging"));
-		// The Q lookup admits Z and Q atoms; a stub claiming only F2 / F3 stands on atoms it does not
-		// index (AlphaTensor-F2 ⟨4,4,4⟩:47, …), so each stub replays under the lookup of its own
-		// fields (VerifySchemes.lookupFor). A single Q replayer made every F2-only stub "not replay"
-		// and skipped it with a warning (2026-12-31).
 		FieldAwareLookup lookup = new FieldAwareLookup("Q");
+		LineageReplayer replayer = LineageReplayer.withDefaultPool(lookup);
 		// --files=PATH: only the stubs listed there (one path per line, e.g. a previous dry run's drift list),
 		// instead of replaying every stub of the catalog.
 		Optional<Path> only = argv.stream().filter(a -> a.startsWith("--files=")).map(a -> Path.of(a.substring(8)))
@@ -135,7 +132,7 @@ public final class RestampStubRanks {
 		log.info("RestampStubRanks: {} stubs under {} (direction={}, {})", stubs.size(), root,
 				all ? "all" : loose ? "loose" : "over",
 				execute ? "EXECUTE" : "dry-run");
-		List<Drift> drifts = drifts(stubs, lookup, hashDrift);
+		List<Drift> drifts = drifts(stubs, replayer, hashDrift);
 		List<Drift> todo = drifts.stream().filter(d -> d.sameRank() ? hashDrift
 				: all || (loose ? !d.overClaim() : d.overClaim())).collect(Collectors.toList());
 		log.info("{} stub(s) drifted ({} over-claims, {} loose, {} same rank other hash); {} selected", drifts.size(),
@@ -161,8 +158,7 @@ public final class RestampStubRanks {
 		long t0 = System.currentTimeMillis();
 		todo.parallelStream().forEach(d -> {
 			try {
-				FieldAwareLookup own = lookupOf(d.file(), lookup);
-				staged.add(stage(d.file(), VerifySchemes.replayerFor(own), staging, own));
+				staged.add(stage(d.file(), replayer, staging, lookup));
 			} catch (Exception | StackOverflowError e) {
 				failed.add(root.relativize(d.file()) + ": " + e);
 				log.error("  {} not staged: {}", root.relativize(d.file()), e.toString());
@@ -179,7 +175,7 @@ public final class RestampStubRanks {
 		List<Restamped> done = new ArrayList<>();
 		int duplicates = 0;
 		for (Staged s : ordered) {
-			Restamped r = place(s, lookupOf(s.stub(), lookup), false);
+			Restamped r = place(s, VerifySchemes.lookupFor(SchemeIO.parseJson(s.stub().toFile()), lookup), false);
 			done.add(r);
 			if (r.duplicate()) duplicates++;
 			log.info("  {} -> {}{}", root.relativize(s.stub()), root.relativize(r.newFile()),
@@ -221,36 +217,11 @@ public final class RestampStubRanks {
 		return drifts(stubs, replayer, false);
 	}
 
-	/** The lookup {@code stub} replays under: {@code dflt} (Q) unless it claims only a modular field. */
-	static FieldAwareLookup lookupOf(Path stub, FieldAwareLookup dflt) throws IOException {
-		return VerifySchemes.lookupFor(SchemeIO.parseJson(stub.toFile()), dflt);
-	}
-
-	/**
-	 * {@link #drifts(List, LineageReplayer, boolean)}, each stub replayed under the lookup of its own
-	 * {@code fields[]} ({@link VerifySchemes#lookupFor}): an F2-only stub under the F2 lookup, everything else
-	 * under {@code dflt}.
-	 */
-	static List<Drift> drifts(List<Path> stubs, FieldAwareLookup dflt, boolean hashDrift) {
-		return drifts(stubs, p -> VerifySchemes.replayerFor(lookupOf(p, dflt)), hashDrift);
-	}
-
-	/** Which replayer reads a given stub. */
-	@FunctionalInterface
-	interface ReplayerOf {
-		LineageReplayer of(Path stub) throws IOException;
-	}
-
 	/**
 	 * {@link #drifts(List, LineageReplayer)}, plus, with {@code hashDrift}, the stubs replaying at their recorded rank
 	 * to matrices whose content hash is not their stamped {@code hash}.
 	 */
 	static List<Drift> drifts(List<Path> stubs, LineageReplayer replayer, boolean hashDrift) {
-		return drifts(stubs, p -> replayer, hashDrift);
-	}
-
-	static List<Drift> drifts(List<Path> stubs, ReplayerOf replayerOf, boolean hashDrift) {
-		AtomicInteger unreplayable = new AtomicInteger();
 		List<Drift> out = Collections.synchronizedList(new ArrayList<>());
 		AtomicInteger done = new AtomicInteger();
 		long t0 = System.currentTimeMillis();
@@ -258,14 +229,13 @@ public final class RestampStubRanks {
 			try {
 				JsonNode root = SchemeIO.parseJson(p.toFile());
 				int recorded = root.get("m").asInt();
-				NonCubicBilinearAlgorithm rep = replayerOf.of(p).replayFromFile(p.toFile());
+				NonCubicBilinearAlgorithm rep = replayerFor(root, replayer).replayFromFile(p.toFile());
 				String stamped = SchemeIO.readHash(root);
 				if (rep.r != recorded || hashDrift && stamped != null && !stamped.isBlank()
 						&& !SchemeIO.contentHash(rep).startsWith(stamped)) {
 					out.add(new Drift(p, recorded, rep.r));
 				}
 			} catch (RuntimeException | IOException e) {
-				unreplayable.incrementAndGet();
 				log.warn("  {} does not replay: {}", p.getFileName(), e.toString());
 			}
 			int d = done.incrementAndGet();
@@ -273,10 +243,6 @@ public final class RestampStubRanks {
 					System.currentTimeMillis() - t0);
 		});
 		out.sort(Comparator.comparing(d -> d.file().toString()));
-		if (unreplayable.get() > 0) {
-			log.warn("{} of {} stub(s) did not replay and were NOT checked (see the warnings above)",
-					unreplayable.get(), stubs.size());
-		}
 		return out;
 	}
 
@@ -291,6 +257,9 @@ public final class RestampStubRanks {
 		JsonNode old = SchemeIO.parseJson(stub.toFile());
 		Lineage.Node lineage = SchemeIO.readLineage(old)
 				.orElseThrow(() -> new IllegalStateException(stub + " has no lineage"));
+		// The stub's own universe: an F2-only stub's leaves are not in the Q lookup.
+		if (lookup != null) lookup = VerifySchemes.lookupFor(old, lookup);
+		replayer = replayerFor(old, replayer);
 		NonCubicBilinearAlgorithm rep = replayer.replayFromFile(stub.toFile());
 		// The lineage operators are trusted (VerifyAllSchemes certifies them), but a stub
 		// that is about to become a catalog record gets the cheap independent check too.
@@ -468,8 +437,20 @@ public final class RestampStubRanks {
 
 	/** For tests: the drift of one stub, if any. */
 	static Optional<Drift> driftOf(Path stub, LineageReplayer replayer) throws IOException {
-		int recorded = SchemeIO.parseJson(stub.toFile()).get("m").asInt();
-		int replayed = replayer.replayFromFile(stub.toFile()).r;
+		JsonNode root = SchemeIO.parseJson(stub.toFile());
+		int recorded = root.get("m").asInt();
+		int replayed = replayerFor(root, replayer).replayFromFile(stub.toFile()).r;
 		return replayed == recorded ? Optional.empty() : Optional.of(new Drift(stub, recorded, replayed));
+	}
+
+	/**
+	 * The replayer a stub is replayed with: {@code dflt} (the Q universe, which admits Z and Q leaves) unless the
+	 * stub claims only F2 / F3, whose leaves (AlphaTensor-F2, the F2 closure, …) the Q lookup does not index — those
+	 * replay over their own field ({@link VerifySchemes#lookupFor}). Before 2026-12-31 every stub replayed over Q, so
+	 * a whole-catalog run reported ~700 F2-only stubs as "does not replay" and never checked them.
+	 */
+	static LineageReplayer replayerFor(JsonNode root, LineageReplayer dflt) {
+		FieldAwareLookup l = VerifySchemes.lookupFor(root, dflt.lookup());
+		return l == dflt.lookup() ? dflt : VerifySchemes.replayerFor(l);
 	}
 }
