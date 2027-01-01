@@ -338,7 +338,7 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	}
 
 	/**
-	 * {@link #buildCached} by sha256 (the verified bytes fix the matrices), bounded by an eighth of the heap in estimated
+	 * {@link #buildCached} by sha256 (the verified bytes fix the matrices), bounded by a quarter of the heap in estimated
 	 * retained bytes. Shared by the lineage replay ({@code Upstream(…)} leaves) and the lookup's pin-stub decode.
 	 * Without it a whole-catalog rank check decoded the same large rational pins once per stub standing on them,
 	 * each decode GBs of transient {@code Rational}/JSON and a spot check (2026-12-31).
@@ -346,7 +346,9 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> DECODED =
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.concurrencyLevel(1) // one segment: the whole budget for a few large entries
-					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8))
+					// A quarter: since 2027-01 the lookup no longer keeps a second copy of each decoded pin in
+					// its parse cache (FieldAwareLookup.PIN_STUBS), so this cache is the only one holding them.
+					.maximumWeight(Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 4))
 					.weigher((String k, NonCubicBilinearAlgorithm a) -> (int) Math.min(Integer.MAX_VALUE,
 							eu.solven.matmul.catalog.CompactScheme.approxBytes(a)))
 					.build();

@@ -281,6 +281,10 @@ public final class SharedProductCensus {
 		}
 
 		static Col of(FactorMatrix f, int k, int charP) {
+			if (charP == 0 && f instanceof SparseFactorMatrix s && s.isSmallIntegral()) {
+				Col fast = ofSmallIntegral(s, k);
+				if (fast != null) return fast;
+			}
 			List<Integer> rs = new ArrayList<>();
 			List<Rational> vs = new ArrayList<>();
 			if (f instanceof SparseFactorMatrix s) {
@@ -315,6 +319,34 @@ public final class SharedProductCensus {
 			Rational inv = inverse(vals[0]);
 			StringBuilder sb = new StringBuilder(rows.length * 6);
 			for (int i = 0; i < rows.length; i++) sb.append(rows[i]).append(':').append(vals[i].multiply(inv)).append(',');
+			return new Col(rows, vals, sb.toString());
+		}
+
+		/**
+		 * Over ℚ, a column of ints led by ±1: its key without any {@code Rational} arithmetic (the normalised
+		 * values are the ints times ±1, printed as {@link Rational#toString} prints an integer). Null when the
+		 * lead is another int: the quotients are fractions, left to the general path. On a ⟨33..40⟩ scheme the
+		 * general path was a fifth of a materialize sweep (a gcd per coefficient, JFR 2027-01-01).
+		 */
+		private static Col ofSmallIntegral(SparseFactorMatrix s, int k) {
+			int[] count = { 0 };
+			s.forEachIntInColumn(k, (row, v) -> count[0]++);
+			int[] rows = new int[count[0]];
+			int[] ints = new int[count[0]];
+			int[] i = { 0 };
+			s.forEachIntInColumn(k, (row, v) -> {
+				rows[i[0]] = row;
+				ints[i[0]++] = v;
+			});
+			Rational[] vals = new Rational[rows.length];
+			if (rows.length == 0) return new Col(rows, vals, "0");
+			int lead = ints[0];
+			if (lead != 1 && lead != -1) return null;
+			StringBuilder sb = new StringBuilder(rows.length * 6);
+			for (int j = 0; j < rows.length; j++) {
+				vals[j] = Rational.ofInt(ints[j]);
+				sb.append(rows[j]).append(':').append((long) ints[j] * lead).append(',');
+			}
 			return new Col(rows, vals, sb.toString());
 		}
 

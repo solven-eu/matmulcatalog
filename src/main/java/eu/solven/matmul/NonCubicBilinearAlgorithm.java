@@ -32,6 +32,27 @@ public class NonCubicBilinearAlgorithm {
 	private final FactorMatrix vMat;
 	private final FactorMatrix wMat;
 
+	/**
+	 * The content hash, computed once per instance: the factors are final and immutable, so it never
+	 * changes. A freshly built scheme was hashed four times on its way to disk (cycle guard, file name,
+	 * DAG guard, stub stamp) and its replay once more; at max dim 33..64 that was a third of a sweep
+	 * (JFR, 2027-01-01).
+	 */
+	private volatile String contentHashMemo;
+
+	/**
+	 * {@code compute(this)}, evaluated at most once per instance (a race computes it twice, harmlessly:
+	 * the function is pure). Only {@code SchemeIO.contentHash} calls it.
+	 */
+	public String memoContentHash(java.util.function.Function<NonCubicBilinearAlgorithm, String> compute) {
+		String h = contentHashMemo;
+		if (h == null) {
+			h = compute.apply(this);
+			contentHashMemo = h;
+		}
+		return h;
+	}
+
 	/** Factor matrix {@code U} (coefficients of A-entries per product). */
 	public FactorMatrix u() { return uMat; }
 

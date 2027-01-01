@@ -83,7 +83,7 @@ jobs:
         run: |
           mvn -B -ntp -q exec:java \
             -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportPerminovSchemes \
-            -Dexec.args="--max-dim=32" \
+            -Dexec.args="--max-dim=64" \
             || echo "Perminov scheme import failed (GitHub API / rate-limit); keeping existing schemes"
 
       # Third-party scheme repositories (references/catalogs/upstream-repositories.json: Witteveen's dataset, the

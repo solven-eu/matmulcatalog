@@ -371,7 +371,24 @@ public final class SparseFactorMatrix implements FactorMatrix {
 	}
 
 	private Rational exactAt(int i) {
-		return inum != null ? Rational.of(inum[i], lden) : new Rational(bnum[i], bden);
+		if (inum != null) return lden == 1L ? Rational.ofInt(inum[i]) : Rational.of(inum[i], lden);
+		return new Rational(bnum[i], bden);
+	}
+
+	/** Every coefficient is an {@code int} (small storage, denominator 1): {@link #forEachIntInColumn} applies. */
+	public boolean isSmallIntegral() {
+		return inum != null && lden == 1L;
+	}
+
+	/** Non-zeros of column {@code col} as ints, rows ascending; only when {@link #isSmallIntegral()}. */
+	public void forEachIntInColumn(int col, IntConsumer consumer) {
+		if (!isSmallIntegral()) throw new IllegalStateException("not a small integral matrix");
+		for (int i = colPtr[col]; i < colPtr[col + 1]; i++) consumer.accept(rowIdx[i], inum[i]);
+	}
+
+	@FunctionalInterface
+	public interface IntConsumer {
+		void accept(int row, int value);
 	}
 
 	/** Exact non-zeros of column {@code col}, rows ascending. */

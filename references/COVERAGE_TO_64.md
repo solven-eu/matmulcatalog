@@ -174,3 +174,56 @@ Capped at about two hours of sweeping (the full loop would have taken ~9 h). Ove
   0 failures, 6 min (~0.9 s per file cold, 3 threads). `lineage` and `coefficients` alone are
   metadata-only for stubs, so the per-PR check stays cheap; `rank` is the replay.
 - Not done: levels 2–5 of the 33–40 band, Z/F2/F3, projection/recombination, bands 41–64.
+
+## 7. Phase 2, step A: engine and caps (2027-01-01)
+
+**Profile of a 33–40 materialize sweep** (JFR, 40 level-1 shapes, 3 threads, `-Xmx8g`), by inclusive
+share of samples: content hash 38.5 %, stub write incl. write-time metrics 18.8 % (the
+shared-product census alone 14.8 %, a `Rational` gcd per coefficient), replay of the written lineage
+13.7 %, JSON parse 11.2 %, pin decode 6.8 %, spot-check 4.4 %. The search itself (`findBestStrategy`)
+is negligible. Only the winner of a shape is ever built, hashed and written (one strategy per shape,
+chosen on ranks): the waste was the *same* winner hashed four times on its way to disk and every pool
+leaf re-hashed per pool build.
+
+**Changes.**
+- `SchemeIO.contentHash` is memoised per `NonCubicBilinearAlgorithm` instance (the factors are final and
+  immutable) and has an `int` fast path for small integral factors, byte-identical to the legacy hash
+  (`TestContentHashMemoAndFastPath`, 400 random schemes against `legacyDoubleContentHash`).
+- `Rational.ofInt` shares the 257 small integers; `SparseFactorMatrix.exactAt` uses it.
+- `SharedProductCensus` groups columns of ints led by ±1 without `Rational` arithmetic
+  (`TestSharedProductCensusIntegerFastPath`: same census as the general path on 100 random schemes).
+- Pin stubs: the lookup keeps path → pin (`FieldAwareLookup.PIN_STUBS`) and serves the matrices from
+  `UpstreamPin.buildCached`, no longer a second compacted copy in the parse cache; that cache, now the
+  only holder of decoded pins, goes from 1/8 to 1/4 of the heap.
+- Memory admission: `SchemeSweep --mode=materialize` splits shapes into a light and a heavy lane.
+  Heavy = current rank (naive when absent) × (nm + mp + np) ≥ 40 M cells (`--heavy-cells`); the heavy
+  lane has one thread per 8 GB of heap (`--heavy-lanes`), the light lane the other threads.
+
+**Measured** (same shapes, same machine, fresh replay cache per run, files written then removed):
+
+| Sample | Before | After | Peak heap before → after |
+| --- | ---: | ---: | ---: |
+| 40 light level-1 shapes, 33–40 | 129 s | 87 s (**1.48×**) | 4.9 → 4.0 GB |
+| 6 shapes that ran out of memory in pass 1 (run alone) | 97 s (3 parallel) | 83 s (1 heavy lane) | 5.1 → 4.1 GB |
+| 6 other heavy shapes | 85 s (3 parallel) | 95 s (1 heavy lane) | 5.2 → 4.2 GB |
+
+The written files are identical (same names, i.e. same content hashes). Run alone, the pass-1 shapes
+fit in 8 GB even before; pass 1 ran out of memory after hours of accumulated caches with three heavy
+shapes in flight, which the heavy lane now excludes.
+
+**Caps.** `CatalogLimits.CATALOG_MAX_DIM = 64` (catalog enumeration: lookup miss reports, sync bands,
+importer default) and `FMM_MAX_DIM = 32` (FMM-Lille tools); `MAX_DIM` stays 32 for the per-shape
+bounds files. The reference sync imports at `--max-dim=64`. The SPA's max-dim filter and heatmap go to
+64, the shards above 32 load on demand. Manifest rows above 32 are slim: no bud structure, no
+FMM-Lille cross-reference (`GenerateCatalogManifest.slimAbove32`).
+
+**Replay and CI.**
+- `ReplaySnapshot` replays every pin and formula atom, and every derived stub up to 32; above, a
+  rotating slot of 12 by calendar quarter (`--sample-composites-above`, `--rotation=K/N`), so every stub
+  above 32 is rebuilt from a cold cache within three years while every leaf is rebuilt each quarter;
+  four new `d33-64` shards.
+- `VerifySchemes --check=rank` gets `--files=@list`, `--sample-above=D` and `--rotation=K/N`. The daily
+  run replays one seventh of the derived stubs above 32 (ISO day of the week: each once a week); a pull
+  request now replays its changed stubs, all of them up to 16 and a fixed tenth above.
+- `VerifyAllSchemes` verifies stubs compositionally (no replay), so its per-PR cost does not grow with
+  the dimension.

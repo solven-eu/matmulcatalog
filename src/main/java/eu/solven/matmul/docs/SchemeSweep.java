@@ -193,6 +193,17 @@ public final class SchemeSweep {
 	 *  {@code --only-if-missing} (which sets this false). {@code --improve} is the
 	 *  deprecated inverse alias. */
 	private static volatile boolean MATERIALIZE_IMPROVE = true;
+
+	/**
+	 * Materialize: a shape whose estimated factor size (current best rank × (nm + mp + np) cells) reaches
+	 * this is HEAVY and runs on the heavy lane ({@code --heavy-cells=N}). Calibrated on the 2027-01-01
+	 * 33..40 pilot: every shape that ran out of an 8 GB heap three-at-a-time was ≥ 60 M cells, every
+	 * light-sample shape that passed ≤ 56 M.
+	 */
+	static volatile long HEAVY_CELLS = 40_000_000L;
+
+	/** Threads of the heavy lane ({@code --heavy-lanes=N}); null = one per 8 GB of heap, at least one. */
+	static volatile Integer HEAVY_LANES = null;
 	/** Derive-best mode ({@code --best-derived}): materialise the best DERIVED scheme for
 	 *  every shape and persist it on a TIE-or-better with the catalog incumbent — even when
 	 *  a hand-crafted/imported equal already exists. The reproducible derivation is a
@@ -666,8 +677,22 @@ public final class SchemeSweep {
 			if (spec.maxCombinationsOverride != null) m.setMaxCombinations(spec.maxCombinationsOverride);
 			mats.add(m);
 		}
-		ExecutorService exec = Executors.newFixedThreadPool(nThreads);
-		log.info("Parallel sweep on {} threads, writing to {}", nThreads, spec.schemesRoot);
+		// Two lanes, so memory and not the thread count bounds the heavy shapes: they ran out of an 8 GB heap
+		// three at a time (the 2027-01-01 33..40 pilot lost 261 shapes that way). Heavy shapes share
+		// heavyLanes threads (one per 8 GB of heap by default); light ones the rest, so they keep every
+		// other core busy instead of queueing behind a heavy shape.
+		List<Shape> heavyShapes = new ArrayList<>();
+		List<Shape> lightShapes = new ArrayList<>();
+		for (Shape s : shapes) {
+			(isHeavy(lookup, s.n(), s.m(), s.p()) ? heavyShapes : lightShapes).add(s);
+		}
+		int heavyLanes = heavyLanes(nThreads, Runtime.getRuntime().maxMemory());
+		int lightLanes = heavyShapes.isEmpty() ? nThreads : Math.max(1, nThreads - heavyLanes);
+		ExecutorService exec = Executors.newFixedThreadPool(lightLanes);
+		ExecutorService heavyExec = heavyShapes.isEmpty() || nThreads == 1 ? exec : Executors.newFixedThreadPool(heavyLanes);
+		log.info("Parallel sweep: {} light shape(s) on {} thread(s), {} heavy shape(s) (≥ {} cells) on {} thread(s),"
+				+ " writing to {}", lightShapes.size(), lightLanes, heavyShapes.size(), HEAVY_CELLS,
+				heavyExec == exec ? lightLanes : heavyLanes, spec.schemesRoot);
 
 		// results layout: [wins, ties, skipped, noImprovement, totalProcessed,
 		// startNanos, errors]. "noImprovement" = compose found nothing strictly
@@ -687,9 +712,11 @@ public final class SchemeSweep {
 		byVolumeDesc.sort(java.util.Comparator.comparingLong(
 				(Shape s) -> (long) s.n() * s.m() * s.p()).reversed());
 		List<Future<?>> futures = new ArrayList<>();
+		java.util.Set<Shape> heavySet = new java.util.HashSet<>(heavyShapes);
 		for (Shape sk : byVolumeDesc) {
 			final int n = sk.n(), m = sk.m(), p = sk.p();
-			futures.add(exec.submit(() -> {
+			ExecutorService lane = heavySet.contains(sk) ? heavyExec : exec;
+			futures.add(lane.submit(() -> {
 				RecursiveMaterialiser worker = mats.poll();
 				if (worker == null) worker = mats.peek();
 				try {
@@ -720,6 +747,7 @@ public final class SchemeSweep {
 			}
 		} finally {
 			exec.shutdownNow();
+			heavyExec.shutdownNow();
 		}
 
 		System.out.println("-".repeat(60));
@@ -781,6 +809,23 @@ public final class SchemeSweep {
 	 */
 	static int catalogBaseline(FieldAwareLookup lookup, int n, int m, int p) {
 		return lookup.findRank(n, m, p);
+	}
+
+	/** Estimated factor cells of {@code ⟨n,m,p⟩}: its current best rank (naïve when absent) × (nm + mp + np). */
+	static long estimatedCells(FieldAwareLookup lookup, int n, int m, int p) {
+		long r = lookup.findRank(n, m, p);
+		if (r <= 0 || r >= Recombination.SotaResolver.UNKNOWN_RANK) r = (long) n * m * p;
+		return r * ((long) n * m + (long) m * p + (long) n * p);
+	}
+
+	static boolean isHeavy(FieldAwareLookup lookup, int n, int m, int p) {
+		return estimatedCells(lookup, n, m, p) >= HEAVY_CELLS;
+	}
+
+	/** Heavy-lane threads: {@code --heavy-lanes}, else one per 8 GB of heap; at least 1, at most {@code nThreads}. */
+	static int heavyLanes(int nThreads, long maxHeapBytes) {
+		int lanes = HEAVY_LANES != null ? HEAVY_LANES : (int) (maxHeapBytes / (8L << 30));
+		return Math.max(1, Math.min(nThreads, lanes));
 	}
 
 	private static void materializeOne(RecursiveMaterialiser mat, FieldAwareLookup lookup,
@@ -1340,6 +1385,8 @@ public final class SchemeSweep {
 						"off".equalsIgnoreCase(value) ? RecombinationPoolConfig.UNBOUNDED_COMBINATIONS
 								: Integer.parseInt(value);
 				case "maxPadding", "max-padding" -> maxPaddingOverride = Integer.parseInt(value);
+				case "heavy-cells", "heavyCells" -> HEAVY_CELLS = Long.parseLong(value);
+				case "heavy-lanes", "heavyLanes" -> HEAVY_LANES = Integer.parseInt(value);
 				case "dry-run", "dryRun", "skipMaterialise", "skip-materialise", "skip-materialize" ->
 						skipMaterialise = Boolean.parseBoolean(value);
 				case "projectionOnly", "projection-only" ->

@@ -80,7 +80,7 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <pre>mvn -q -ntp exec:java \
  *   -Dexec.mainClass=eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos \
- *   [-Dexec.args="--repo=witteveen --dry-run --max-dim=32 --limit=0"]</pre>
+ *   [-Dexec.args="--repo=witteveen --dry-run --max-dim=64 --limit=0"]</pre>
  *
  * <p>Runs in {@code sync-reference-catalogs.yml} (every 3 h) after the Perminov
  * import; the job's manifest regeneration, field-claim gate and commit cover what it
@@ -114,7 +114,7 @@ public final class ImportUpstreamSchemeRepos {
 
 	public static void main(String[] args) throws Exception {
 		int minDim = intArg(args, "--min-dim", 2);
-		int maxDim = intArg(args, "--max-dim", 32);
+		int maxDim = intArg(args, "--max-dim", eu.solven.matmul.catalog.CatalogLimits.CATALOG_MAX_DIM);
 		int limit = intArg(args, "--limit", 0);
 		boolean dryRun = List.of(args).contains("--dry-run");
 		// Above a repository's explicit-import cap: pin (commit + sha256) instead of committing
