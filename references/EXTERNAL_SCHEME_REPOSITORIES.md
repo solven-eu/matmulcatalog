@@ -12,7 +12,7 @@ do when it changes or disappears, and how licences shape what we copy.
 
 | | Explicit file | Pinned stub |
 |---|---|---|
-| What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q\|F2,commit=<40 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`; `F2` = a GF(2) certificate, gated mod 2 only) |
+| What is committed | The factor matrices, as canonical JSON (`SchemeIO`) | ~4 KB of metadata. The lineage is one atom, `Upstream(repo=…,class=ZT\|Z\|Q\|F2,commit=<40 or 64 hex>,path=…,sha256=<64 hex>)` (`io.UpstreamPin`; `F2` = a GF(2) certificate, gated mod 2 only) |
 | Where the matrices live | Here | In the origin repository at one commit, and in our fork |
 | Chosen when | **No longer, for external schemes** (since 2026-12-22). Explicit files hold our own constructions and the transcribed classics only. Copies imported before that date are being converted to pins | Every scheme from an external repository, whatever its size or licence |
 | Gate | Exact proof, random spot check, mod-p reduction, disk round-trip | **The same gate**, run on the pinned bytes before the stub is written |
@@ -80,8 +80,9 @@ want?".
 
 ## 3. What a pin guarantees
 
-- **A pin names a commit, never a branch.** `UpstreamPin` refuses anything but 40 hex
-  digits. The scan lists the tree *at the commit it pins*, so a path cannot change between
+- **A pin names a commit, never a branch.** `UpstreamPin` refuses anything but a full commit id:
+  40 hex digits, or 64 in a SHA-256 object-format repository (`UpstreamPin.COMMIT_ID`, since 2027-01;
+  Lane Clark's `smrt-fmm-schemes` is one). The scan lists the tree *at the commit it pins*, so a path cannot change between
   listing and download.
 - **A pin names the bytes.** Replay recomputes the sha256 and refuses different bytes, from
   any source, cache included (a corrupted cache entry is dropped and fetched again).

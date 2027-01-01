@@ -41,7 +41,7 @@ public final class FixUpstreamSeenStrings {
 
 	/** {@code ImportUpstreamSchemeRepos.seenStamp}'s map, as {@code LinkedHashMap.toString()} wrote it. */
 	private static final Pattern MAP_TO_STRING = Pattern.compile(
-			"\\{no_later_than=(\\d{4}-\\d{2}-\\d{2}), commit=([0-9a-f]{40}), basis=([^=]*)\\}", Pattern.DOTALL);
+			"\\{no_later_than=(\\d{4}-\\d{2}-\\d{2}), commit=(" + eu.solven.matmul.io.UpstreamPin.COMMIT_ID + "), basis=([^=]*)\\}", Pattern.DOTALL);
 
 	private FixUpstreamSeenStrings() {}
 
