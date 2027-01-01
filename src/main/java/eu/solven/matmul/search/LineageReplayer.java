@@ -118,6 +118,7 @@ public final class LineageReplayer {
 	public static void releaseCaches() {
 		STUB_CACHE.invalidateAll();
 		LEGACY_STUB_CACHE.invalidateAll();
+		CUBE_CACHE.invalidateAll();
 	}
 
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> STUB_CACHE =
