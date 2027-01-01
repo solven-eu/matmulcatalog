@@ -78,6 +78,12 @@ function referencesMdAnchor(sourceKey) {
   if (sourceKey === "MetaFlip 2026")                               return "108-metaflip-2026";
   if (sourceKey === "Paprzycki 2026")                              return "109-paprzycki-2026";
   if (sourceKey === "Lyle 2026")                                   return "110-lyle-2026";
+  if (sourceKey === "DzialoC 2026")                                return "111-dzialoc-2026";
+  if (sourceKey === "Arangio 2026")                                return "112-arangio-2026";
+  if (sourceKey === "hawktalktech 2026")                           return "113-hawktalktech-2026";
+  if (sourceKey === "Paradigma 2026")                              return "114-paradigma-2026";
+  if (sourceKey === "Clark 2026")                                  return "115-clark-2026-smrt";
+  if (sourceKey === "TaiwanCapex 2026")                            return "116-taiwancapex-2026";
   if (sourceKey.startsWith("Schwartz") && sourceKey.includes("2025")) return "19-schwartz-zwecher25";
   if (sourceKey.startsWith("Drevet") && sourceKey.includes("2010")) return "20-drevet-schost-poster";
   if (sourceKey.startsWith("Sedoglavic 2017"))                     return "21-sedoglavic17";

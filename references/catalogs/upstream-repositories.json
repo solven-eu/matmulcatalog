@@ -918,6 +918,244 @@
         }
       ],
       "notes": "Four ternary witnesses as dense-row JSON (io.DenseRowSchemeJson: dimension, rank, u/v/w, no convention key; W over C transposed as the README states): 7x7x14:462, 7x7x13:437, 3x7x15:234, 6x6x13:319, commit 6c40c11 (2026-12-29 15:06 UTC); SHA256SUMS published. No overlap with lyle-records. Perminov mirrors all four under known/waydelyle since 2026-12-29 (9ba3be61)."
+    },
+    {
+      "key": "dzialoc",
+      "constant": "DZIALOC",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/DzialoC/(?:Z|ZT)/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_([A-Za-z0-9]+?)\\.json$",
+      "note": "dzialoc_2026",
+      "source": "DzialoC 2026",
+      "year": 2026,
+      "citation": "DzialoC, 108 verified rank-improving schemes (89 ZT, 19 Z), github.com/DzialoC/fmm-schemes release v1.0.0 (2026-12-23; Perminov's issues #38, #39), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/DzialoC) - origin without licence, pinned only",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "perminov-mirror",
+      "origin": "DzialoC/fmm-schemes",
+      "perminovMirror": "DzialoC",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 111,
+        "anchor": "111-dzialoc-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository, which we read. The origin DzialoC/fmm-schemes has no licence file and publishes the schemes only as a release asset (fmm_108_verified_schemes.zip, sha256 b7134821083f46a2d9b27ea4521375d9213b1908f83ba8891cf50766ba32b68d), not in its tree. Pinned, never copied.",
+      "authors": [
+        {
+          "name": "DzialoC",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/DzialoC"
+            }
+          ]
+        }
+      ],
+      "notes": "Perminov's issues #38 (Z<3,15,15>=498, gist) and #39 (108 schemes); mirrored by Perminov under known/DzialoC/{Z,ZT} on 2026-12-26 (09d2a1a2, afe84023)."
+    },
+    {
+      "key": "ganador1",
+      "constant": "GANADOR1",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/ganador1/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_([A-Za-z0-9]+?)\\.json$",
+      "note": "arangio_2026",
+      "source": "Arangio 2026",
+      "year": 2026,
+      "citation": "Giovanni Arangio (Ganador1), nine ternary (ZT) schemes closing the ZT-to-Z gap (Perminov's PR #35 / issue #36), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/ganador1)",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "perminov-mirror",
+      "origin": "Ganador1/FastMatrixMultiplication",
+      "perminovMirror": "ganador1",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 112,
+        "anchor": "112-arangio-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository; the origin is a fork of it (branch zt-rank-improvements-2026-12), same licence",
+      "authors": [
+        {
+          "name": "Giovanni Arangio (Ganador1)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/Ganador1"
+            }
+          ]
+        }
+      ],
+      "notes": "Nine ZT schemes obtained from existing Z schemes by unimodular de Groote sandwiches and integer flips (same ranks as the Z schemes they start from). Mirrored by Perminov under known/ganador1 on 2026-12-23 (441aea55)."
+    },
+    {
+      "key": "hawktalktech",
+      "constant": "HAWKTALKTECH",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/hawktalktech/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_([A-Za-z0-9]+?)\\.json$",
+      "note": "hawktalktech_2026",
+      "source": "hawktalktech 2026",
+      "year": 2026,
+      "citation": "hawktalktech, ternary (ZT) schemes (Perminov's PR #32), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/hawktalktech)",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "perminov-mirror",
+      "origin": "hawktalktech/FastMatrixMultiplication",
+      "perminovMirror": "hawktalktech",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 113,
+        "anchor": "113-hawktalktech-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository; the origin is a fork of it (PR #32), same licence",
+      "authors": [
+        {
+          "name": "hawktalktech",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/hawktalktech"
+            }
+          ]
+        }
+      ],
+      "notes": "PR #32 proposed 21 ZT schemes (8 Z-to-ZT decompositions, 13 direct sums); Perminov kept the eight decompositions under known/hawktalktech on 2026-12-20 (14c4ca62)."
+    },
+    {
+      "key": "paradigma",
+      "constant": "PARADIGMA",
+      "repo": "paradigma-inc/matmul",
+      "branch": "main",
+      "pathPattern": "^(\\d+)x(\\d+)x(\\d+)_m(\\d+)_(Q|Z|ZT|Z2)\\.json$",
+      "note": "paradigma_2026",
+      "source": "Paradigma 2026",
+      "year": 2026,
+      "citation": "Paradigma (Alessio Morosini), Q<7,7,9>=313 lifted 2-adically from a GF(2) flip-graph scheme, github.com/paradigma-inc/matmul (Perminov's issue #30) - licensed Apache-2.0",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "direct",
+      "origin": null,
+      "perminovMirror": "paradigma",
+      "mirror": "solven-eu/matmul",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 114,
+        "anchor": "114-paradigma-2026"
+      },
+      "licence": "Apache-2.0",
+      "licenceNote": null,
+      "authors": [
+        {
+          "name": "Alessio Morosini (Paradigma)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/alemorosini"
+            },
+            {
+              "label": "Organisation",
+              "url": "https://github.com/paradigma-inc"
+            }
+          ]
+        }
+      ],
+      "notes": "Q<7,7,9>=313 (denominators 1, 3, 9) and the GF(2) scheme it was lifted from (7x7x9_m313_Z2.json, pinned as class F2: GF(2) rank 313 was already known, Perminov's 30ca877f, but this scheme is not equivalent to that one and lifts mod 4). Perminov mirrors the Q scheme under known/paradigma since 2026-12-20 (f60da43d)."
+    },
+    {
+      "key": "smrt",
+      "constant": "SMRT",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/smrt-fmm-schemes/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_cr\\d+)?(?:_alt)?(?:_cn\\d+)?_([A-Za-z0-9]+?)(_reduced)?\\.json$",
+      "note": "clark_2026_smrt",
+      "source": "Clark 2026",
+      "year": 2026,
+      "citation": "Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50; origin github.com/lclarko/smrt-fmm-schemes, MIT), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/smrt-fmm-schemes)",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 6,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "perminov-mirror",
+      "origin": "lclarko/smrt-fmm-schemes",
+      "perminovMirror": "smrt-fmm-schemes",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 115,
+        "anchor": "115-clark-2026-smrt"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository and of the origin lclarko/smrt-fmm-schemes",
+      "authors": [
+        {
+          "name": "Lane Clark",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/lclarko"
+            }
+          ]
+        }
+      ],
+      "notes": "Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks. The origin holds more (196 programs, releases 1.1-1.4 under schemes/<version>/) but is a SHA-256 object-format repository (64-hex commit ids), which an Upstream(...) pin (commit=<40 hex>) cannot name yet: read from Perminov's mirror (2026-12-20, 12-23, 12-30) until UpstreamPin accepts SHA-256 commits. solven-eu/smrt-fmm-schemes (a fork of the origin) exists for that day."
+    },
+    {
+      "key": "taiwancapex",
+      "constant": "TAIWANCAPEX",
+      "repo": "dronperminov/FastMatrixMultiplication",
+      "branch": "master",
+      "pathPattern": "^schemes/known/taiwancapex/(\\d+)x(\\d+)x(\\d+)_m(\\d+)_([A-Za-z0-9]+?)\\.json$",
+      "note": "taiwancapex_2026",
+      "source": "TaiwanCapex 2026",
+      "year": 2026,
+      "citation": "TaiwanCapex (Nullcline), ternary (ZT) schemes (Perminov's issues #41, #44, #45), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/taiwancapex)",
+      "explicitMaxDim": 0,
+      "rankRows": false,
+      "slpGroup": 0,
+      "index": null,
+      "extraIndexes": [],
+      "readVia": "perminov-mirror",
+      "origin": "taiwancapex/nullcline",
+      "perminovMirror": "taiwancapex",
+      "mirror": "solven-eu/FastMatrixMultiplication",
+      "sameNetworkAs": null,
+      "reference": {
+        "number": 116,
+        "anchor": "116-taiwancapex-2026"
+      },
+      "licence": "MIT",
+      "licenceNote": "MIT is the licence of Perminov's repository; the origin project (taiwancapex/nullcline, MIT) serves the files from an API, not from its tree",
+      "authors": [
+        {
+          "name": "TaiwanCapex (Nullcline)",
+          "links": [
+            {
+              "label": "GitHub",
+              "url": "https://github.com/taiwancapex"
+            }
+          ]
+        }
+      ],
+      "notes": "ZT<9,11,11>=716 (projection of Arangio's ZT<9,11,12>=756 + ternary flip walk) and ZT<2,8,8>=97 (DzialoC's Z<2,8,8>=97 made ternary by shears and flips: the rank is DzialoC's). Mirrored by Perminov under known/taiwancapex (e44bf887 2026-12-26, d571ff97 2026-12-28)."
     }
   ],
   "nonRepoPerminovSubtrees": [
