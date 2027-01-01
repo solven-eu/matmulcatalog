@@ -40,8 +40,24 @@ public final class SparseFactorMatrix implements FactorMatrix {
 		this.rowIdx = rowIdx;
 		this.inum = inum;
 		this.lden = lden;
-		this.bnum = bnum;
+		this.bnum = bnum == null ? null : shareEqualValues(bnum);
 		this.bden = bden;
+	}
+
+	/**
+	 * {@code nums} with equal values sharing one instance (in place; BigInteger is immutable). A big-layout
+	 * factor holds one numerator per non-zero, but few distinct ones (a rational scheme's values scaled to one
+	 * denominator): a 33..40 Q sweep held 115 M BigIntegers, 9.6 GB, for a few thousand distinct values, and
+	 * its heavy shapes ran out of a 10 GB heap (2027-01-01). Shared, a non-zero costs its 8-byte reference.
+	 */
+	private static BigInteger[] shareEqualValues(BigInteger[] nums) {
+		java.util.HashMap<BigInteger, BigInteger> seen = new java.util.HashMap<>();
+		for (int i = 0; i < nums.length; i++) {
+			BigInteger v = nums[i];
+			BigInteger first = seen.putIfAbsent(v, v);
+			if (first != null) nums[i] = first;
+		}
+		return nums;
 	}
 
 	// ── builders ─────────────────────────────────────────────────────────────────────
@@ -320,8 +336,13 @@ public final class SparseFactorMatrix implements FactorMatrix {
 		int nnz = vals.length;
 		BigInteger[] nums = new BigInteger[nnz];
 		boolean small = lcm.bitLength() < 63;
+		// Shared as they are built, not only in the constructor: the transient array held one instance per
+		// non-zero until then (see shareEqualValues).
+		java.util.HashMap<BigInteger, BigInteger> shared = new java.util.HashMap<>();
 		for (int i = 0; i < nnz; i++) {
 			BigInteger nv = vals[i].num().multiply(lcm.divide(vals[i].den()));
+			BigInteger first = shared.putIfAbsent(nv, nv);
+			if (first != null) nv = first;
 			nums[i] = nv;
 			if (small && nv.bitLength() >= 32) small = false;
 		}
@@ -344,8 +365,12 @@ public final class SparseFactorMatrix implements FactorMatrix {
 	public long estimatedBytes() {
 		long base = 4L * rowIdx.length + 4L * colPtr.length + 48;
 		if (inum != null) return base + 4L * inum.length;
+		// Equal values share one instance (shareEqualValues): count each distinct instance once.
 		long big = 0;
-		for (BigInteger b : bnum) big += 56 + 4L * ((b.bitLength() + 31) / 32);
+		java.util.Set<BigInteger> counted = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+		for (BigInteger b : bnum) {
+			if (counted.add(b)) big += 56 + 4L * ((b.bitLength() + 31) / 32);
+		}
 		return base + 8L * bnum.length + big;
 	}
 
