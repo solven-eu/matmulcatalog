@@ -305,4 +305,15 @@ public class TestVerifySchemes {
 			else System.setProperty("matmul.upstream.cache", previousCache);
 		}
 	}
+
+	/** {@code --min-dim/--max-dim} keep a scheme by its largest dimension, whatever its orientation. */
+	@Test
+	public void dimension_filter_reads_the_largest_dimension() {
+		ObjectNode root = tools.jackson.databind.json.JsonMapper.builder().build().createObjectNode();
+		root.putArray("n").add(22).add(9).add(14);
+		assertThat(VerifySchemes.matchesDims(root, 22, Integer.MAX_VALUE)).isTrue();
+		assertThat(VerifySchemes.matchesDims(root, 23, Integer.MAX_VALUE)).isFalse();
+		assertThat(VerifySchemes.matchesDims(root, 0, 21)).isFalse();
+		assertThat(VerifySchemes.matchesDims(root, 0, Integer.MAX_VALUE)).isTrue();
+	}
 }

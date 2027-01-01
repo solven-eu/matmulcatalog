@@ -2147,6 +2147,123 @@ its head 0848a8d): ⟨3,7,21⟩=328 (F₃/ℚ), ⟨3,15,27⟩=894 (F₃/ℚ), �
 ⟨7,7,22⟩=736 (F₃/ℚ), ⟨7,7,28⟩=924 (integer: every field), ⟨8,10,31⟩=1556 (ℚ), ⟨21,23,32⟩=8392 (ℚ, F₂), ⟨21,25,32⟩=9108 (integer: every field),
 ⟨21,30,32⟩=10831 (F₃/ℚ). Upper bounds, optimal only within the closure's rule set.
 
+## [111] <a name="111-dzialoc-2026"></a>dzialoc-2026
+
+```bibtex
+@misc{dzialoc2026,
+  author       = {{DzialoC}},
+  title        = {Verified fast matrix multiplication schemes},
+  version      = {v1.0.0},
+  year         = {2026},
+  howpublished = {\url{https://github.com/DzialoC/fmm-schemes/releases/tag/v1.0.0}},
+  note         = {No licence file. Release asset fmm\_108\_verified\_schemes.zip (2026-12-23); Perminov's
+                  FastMatrixMultiplication issues \#38 and \#39}
+}
+```
+
+109 explicit integer schemes (89 ternary, 20 with coefficients up to ±2), ⟨2,7,8⟩ to ⟨16,16,16⟩. The origin
+repository holds a README only: the schemes are a release asset, so they are read from Perminov's mirror
+`schemes/known/DzialoC/{Z,ZT}/` (2026-12-26, commits 09d2a1a2 and afe84023) and held as pinned stubs (the
+origin has no licence; nothing is copied). Audit 2026-12-31 against Perminov's `status.json` when the issues
+were posted (`references/contributions/dzialoc-2026.meta.json`): 35 are below every prior ℤ rank
+(`discovery: true`; 36 of 109), five of them below the prior ℚ rank too — ℤ⟨3,15,15⟩=498 (ℚ 500),
+ℤ⟨4,15,15⟩=582 (583), ℤ⟨11,13,16⟩=1441 and ℤT⟨11,13,16⟩=1442 (1444), ℤT⟨13,16,16⟩=2000 (2022); ℤ⟨3,14,16⟩=498
+was a ℤ record when posted, superseded by Perminov's ℤT 480 on 2026-12-29. The other 73 only lower the ternary
+sub-class rank (`discovery: false`, `attribution_for_rank` the integer scheme they tie). Upper bounds. Channel: `UpstreamSchemeRepos` key `dzialoc`
+(`readVia: perminov-mirror`); `PerminovKnownAttribution` → SKIP_FRESH_IMPORT.
+
+## [112] <a name="112-arangio-2026"></a>arangio-2026
+
+```bibtex
+@misc{arangio2026,
+  author       = {Giovanni Arangio},
+  title        = {Nine ternary schemes closing the ZT-to-Z rank gap},
+  year         = {2026},
+  howpublished = {\url{https://github.com/dronperminov/FastMatrixMultiplication/issues/36}},
+  note         = {GitHub user Ganador1; PR \#35 / issue \#36 of Perminov's FastMatrixMultiplication (MIT)}
+}
+```
+
+Nine ternary schemes, each obtained from an integer scheme of the same rank by unimodular de Groote sandwiches
+and integer flips (⟨11,14,16⟩=1540, ⟨12,12,15⟩=1320, ⟨9,11,12⟩=756, …). They lower the ternary sub-class rank,
+not a field rank: `discovery: false`, `attribution_for_rank` → the integer scheme they start from (Perminov's
+`results/Z`, Orly 2026 [99]). Read from Perminov's mirror `schemes/known/ganador1/` (441aea55, 2026-12-23),
+pinned. Channel: `UpstreamSchemeRepos` key `ganador1`.
+
+## [113] <a name="113-hawktalktech-2026"></a>hawktalktech-2026
+
+```bibtex
+@misc{hawktalktech2026,
+  author       = {{hawktalktech}},
+  title        = {Verified ternary (ZT) rank improvements},
+  year         = {2026},
+  howpublished = {\url{https://github.com/dronperminov/FastMatrixMultiplication/pull/32}},
+  note         = {PR \#32 of Perminov's FastMatrixMultiplication (MIT)}
+}
+```
+
+Eight exact ternary decompositions of the few |x| > 1 terms of existing integer schemes (ℤT⟨12,13,15⟩=1450,
+ℤT⟨12,16,16⟩=1848, …); the PR's 13 direct-sum compositions were not kept by Perminov. Ternary sub-class
+improvements only (`discovery: false`, attributed to the integer rank they do not beat). Read from Perminov's
+mirror `schemes/known/hawktalktech/` (14c4ca62, 2026-12-20), pinned. Channel: `UpstreamSchemeRepos` key
+`hawktalktech`.
+
+## [114] <a name="114-paradigma-2026"></a>paradigma-2026
+
+```bibtex
+@misc{paradigma2026,
+  author       = {Alessio Morosini and {Paradigma}},
+  title        = {Matrix multiplication schemes: (7, 7, 9) with 313 multiplications over Q},
+  year         = {2026},
+  howpublished = {\url{https://github.com/paradigma-inc/matmul}},
+  note         = {Apache-2.0. Perminov's FastMatrixMultiplication issue \#30 (2026-12-17)}
+}
+```
+
+ℚ⟨7,7,9⟩=313 (denominators 1, 3, 9; valid over ℚ, ℝ, ℂ and F₂, not ℤ or F₃), obtained by a GF(2) flip-graph
+search from Witteveen's ℤT⟨7,7,9⟩=314 and a 2-adic (Hensel) lift. Below every characteristic-0 rank when posted
+(ℚ 314; Perminov's integer 313 followed on 2026-12-20): `discovery: true`. The GF(2) scheme it was lifted from is
+pinned too (class F₂, `discovery: false`: GF(2) rank 313 was known, Perminov 30ca877f). Both pinned from the
+origin at 64a3639 (mirror `solven-eu/matmul`, tag `pin-64a363965b91`); Perminov mirrors the ℚ scheme under
+`known/paradigma/` (SKIP_FRESH_IMPORT). Channel: `UpstreamSchemeRepos` key `paradigma`.
+
+## [115] <a name="115-clark-2026-smrt"></a>clark-2026-smrt
+
+```bibtex
+@misc{clark2026smrt,
+  author       = {Lane Clark},
+  title        = {SMRT fast matrix multiplication schemes},
+  year         = {2026},
+  howpublished = {\url{https://github.com/lclarko/smrt-fmm-schemes}},
+  note         = {MIT. Scheme Morphology Research Toolkit; Perminov's issues \#33, \#34, \#50}
+}
+```
+
+Addition-reduced ternary programs (Perminov's `_reduced` layout) at known ranks, e.g. ℤT⟨8,8,8⟩:336 in 1,462
+additions (upper bounds on the additive cost, not minima). The origin is a **SHA-256 object-format** git
+repository (64-hex commit ids), which an `Upstream(…)` pin (`commit=<40 hex>`) cannot name, so the registry
+reads Perminov's mirror `schemes/known/smrt-fmm-schemes/` (161 programs, 2026-12-20..30) until `UpstreamPin`
+accepts SHA-256 commits (`solven-eu/smrt-fmm-schemes` is forked for that day). The programs sit at ranks we
+hold; under the never-copy policy the importer attaches no program at `explicitMaxDim = 0` (as for [96],
+[102]–[105]). Channel: `UpstreamSchemeRepos` key `smrt`.
+
+## [116] <a name="116-taiwancapex-2026"></a>taiwancapex-2026
+
+```bibtex
+@misc{taiwancapex2026,
+  author       = {{TaiwanCapex}},
+  title        = {Nullcline: open problems with exact verifiers},
+  year         = {2026},
+  howpublished = {\url{https://github.com/taiwancapex/nullcline}},
+  note         = {MIT. Schemes served by the project's API; Perminov's issues \#41, \#44, \#45}
+}
+```
+
+ℤT⟨9,11,11⟩=716 (projection of Arangio's ℤT⟨9,11,12⟩=756 [112] and a ternary flip walk; below the prior ℤ 721
+and DzialoC's 717: `discovery: true`) and ℤT⟨2,8,8⟩=97 (DzialoC's integer ℤ⟨2,8,8⟩=97 [111] made ternary by
+shears and flips: `discovery: false`, rank DzialoC's). No repository holds the files: read from Perminov's mirror
+`schemes/known/taiwancapex/` (e44bf887, d571ff97), pinned. Channel: `UpstreamSchemeRepos` key `taiwancapex`.
+
 ## [30] solven-strassen
 
 *This repository (WIP).*

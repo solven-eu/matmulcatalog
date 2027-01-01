@@ -133,10 +133,21 @@ public final class CompactScheme {
 
 	public long byteSize() {
 		if (exact != null) {
-			// Sparse exact storage: a row index + a numerator per non-zero (more when big).
-			return 12L * (exact.u().nonZeros() + exact.v().nonZeros() + exact.w().nonZeros());
+			// Sparse exact storage: a row index + a numerator per non-zero, a BigInteger each when big.
+			return bytesOf(exact.u()) + bytesOf(exact.v()) + bytesOf(exact.w());
 		}
 		return uMat.byteSize() + vMat.byteSize() + wMat.byteSize();
+	}
+
+	/** Approximate retained heap of {@code alg} as held (sparse or dense factors), for cache weighers. */
+	public static long approxBytes(NonCubicBilinearAlgorithm alg) {
+		return bytesOf(alg.u()) + bytesOf(alg.v()) + bytesOf(alg.w());
+	}
+
+	private static long bytesOf(eu.solven.matmul.FactorMatrix f) {
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s) return s.estimatedBytes();
+		if (f instanceof eu.solven.matmul.DenseFactorMatrix) return 8L * f.rows() * f.cols() + 16L * f.rows();
+		return 12L * f.nonZeros();
 	}
 
 	public NonCubicBilinearAlgorithm expand() {

@@ -65,6 +65,9 @@ import tools.jackson.databind.JsonNode;
  *   --check=all                        lineage,coefficients,full,rank
  *   --field=Z|Q|R|C|F2|F3              restrict to schemes declaring this field
  *   --shape=NxMxP[,NxMxP…]             restrict to these shapes (sorted-agnostic)
+ *   --min-dim=N / --max-dim=N          restrict to schemes whose largest dimension lies in [N, M]
+ *                                      (e.g. --check=rank --min-dim=22: the heavy replays alone)
+ *   --stubs-only                       restrict to lineage-only stubs
  *   --schemes-root=PATH                default src/main/resources/catalog/schemes
  *   --max-report=N                     cap printed failures (default 50)
  * </pre>
@@ -91,9 +94,6 @@ public final class VerifySchemes {
 		return REPLAYERS.computeIfAbsent(lookup, LineageReplayer::withDefaultPool);
 	}
 
-	/** Lookups for stubs that claim only a modular field (their atoms are not in the Q lookup), by field. */
-	private static final java.util.Map<String, FieldAwareLookup> MODULAR_LOOKUPS = new java.util.concurrent.ConcurrentHashMap<>();
-
 	/**
 	 * The lookup a stub replays under: {@code dflt} (the Q lookup, which admits Z and Q atoms) unless the stub
 	 * claims only F2 / F3, whose atoms (AlphaTensor-F2, …) the Q lookup does not index.
@@ -101,8 +101,9 @@ public final class VerifySchemes {
 	public static FieldAwareLookup lookupFor(JsonNode root, FieldAwareLookup dflt) {
 		List<String> f = SchemeIO.fieldTags(root);
 		if (f.isEmpty() || f.stream().anyMatch(t -> Set.of("Z", "Q", "R", "C").contains(t))) return dflt;
-		String mod = f.contains("F2") ? "F2" : f.contains("F3") ? "F3" : null;
-		return mod == null ? dflt : MODULAR_LOOKUPS.computeIfAbsent(mod, FieldAwareLookup::new);
+		// On dflt's own schemes root (a temporary catalog in tests), one shared lookup per root and field.
+		if (f.contains("F2")) return dflt.forField(eu.solven.matmul.algebra.Field.F2);
+		return f.contains("F3") ? dflt.forField(eu.solven.matmul.algebra.Field.F3) : dflt;
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -110,6 +111,9 @@ public final class VerifySchemes {
 		Set<Check> checks = parseChecks(arg(argv, "--check", "lineage,coefficients,slp"));
 		Optional<Field> fieldFilter = parseField(arg(argv, "--field", null));
 		Set<String> shapeFilter = parseShapes(arg(argv, "--shape", null));
+		int minDim = Integer.parseInt(arg(argv, "--min-dim", "0"));
+		int maxDim = Integer.parseInt(arg(argv, "--max-dim", "" + Integer.MAX_VALUE));
+		boolean stubsOnly = argv.contains("--stubs-only");
 		Path root = Path.of(arg(argv, "--schemes-root", "src/main/resources/catalog/schemes"));
 		int maxReport = Integer.parseInt(arg(argv, "--max-report", "50"));
 
@@ -130,7 +134,11 @@ public final class VerifySchemes {
 		files.parallelStream().forEach(f -> {
 			try {
 				JsonNode root2 = SchemeIO.parseJson(f.toFile());
-				if (!matchesShape(root2, shapeFilter)) { skipped.incrementAndGet(); return; }
+				if (!matchesShape(root2, shapeFilter) || !matchesDims(root2, minDim, maxDim)
+						|| stubsOnly && !SchemeIO.isStub(root2)) {
+					skipped.incrementAndGet();
+					return;
+				}
 				List<String> declared = SchemeIO.fieldTags(root2);
 				if (fieldFilter.isPresent() && !declared.contains(fieldFilter.get().name())) {
 					skipped.incrementAndGet();
@@ -413,6 +421,14 @@ public final class VerifySchemes {
 		int[] d = { n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt() };
 		Arrays.sort(d);
 		return shapeFilter.contains(d[0] + "x" + d[1] + "x" + d[2]);
+	}
+
+	/** Whether the scheme's largest dimension lies in {@code [minDim, maxDim]}. */
+	static boolean matchesDims(JsonNode root, int minDim, int maxDim) {
+		JsonNode n = root.get("n");
+		if (n == null || !n.isArray() || n.size() != 3) return minDim <= 0;
+		int d = Math.max(n.get(0).asInt(), Math.max(n.get(1).asInt(), n.get(2).asInt()));
+		return d >= minDim && d <= maxDim;
 	}
 
 	private static String arg(List<String> argv, String key, String dflt) {
