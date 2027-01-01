@@ -2526,7 +2526,7 @@
       ],
       "rank": 2465,
       "has_buds": true,
-      "buds": "95×U⟨1,1,2⟩ + 18×U⟨1,1,3⟩ + 16×U⟨1,1,7⟩ + 4×U⟨1,1,8⟩ + 18×V⟨3,1,1⟩",
+      "buds": "101×U⟨1,1,2⟩ + 18×U⟨1,1,3⟩ + 4×V⟨2,1,1⟩ + 22×V⟨3,1,1⟩ + 4×V⟨4,1,1⟩ + 4×V⟨5,1,1⟩ + 4×W⟨1,2,1⟩ + 4×W⟨1,3,1⟩ + 4×W⟨1,4,1⟩ + 4×W⟨1,5,1⟩",
       "buds_certainty": "structural-estimate",
       "source": "unknown",
       "verified": true,
@@ -2544,7 +2544,7 @@
       "external_best_rank": 2465,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 442,
+      "bud_score": 422,
       "pareto_rank_buds": true
     },
     {
@@ -3773,7 +3773,7 @@
       ],
       "rank": 4543,
       "has_buds": true,
-      "buds": "150×U⟨1,1,2⟩ + 20×U⟨1,1,4⟩ + 12×V⟨2,1,1⟩ + 366×W⟨1,2,1⟩ + 4×W⟨1,3,1⟩",
+      "buds": "130×U⟨1,1,2⟩ + 16×V⟨2,1,1⟩ + 4×V⟨3,1,1⟩ + 4×V⟨4,1,1⟩ + 4×V⟨5,1,1⟩ + 300×W⟨1,2,1⟩ + 8×W⟨1,3,1⟩ + 4×W⟨1,4,1⟩ + 4×W⟨1,5,1⟩",
       "buds_certainty": "structural-estimate",
       "source": "unknown",
       "verified": true,
@@ -3792,7 +3792,7 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "solven_discovery": true,
-      "bud_score": 1148,
+      "bud_score": 1000,
       "pareto_rank_buds": true
     },
     {
@@ -46390,7 +46390,8 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "solven_discovery": true,
-      "bud_score": 1146
+      "bud_score": 1146,
+      "pareto_rank_buds": true
     },
     {
       "format": [11, 25, 28],
@@ -59204,6 +59205,45 @@
       "external_cited": false,
       "solven_discovery": true,
       "bud_score": 274,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 14, 28],
+      "max_dim": 28,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 1280,
+      "additions": 50574,
+      "has_buds": true,
+      "buds": "44×U⟨1,1,2⟩ + 2×V⟨2,1,1⟩ + 2×V⟨3,1,1⟩ + 3×V⟨4,1,1⟩ + 8×V⟨5,1,1⟩ + 2×W⟨1,2,1⟩ + 2×W⟨1,3,1⟩ + 3×W⟨1,4,1⟩ + 8×W⟨1,5,1⟩ + 1068×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 72,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/af0efdf34cc776d6dc2f842cbe64fda9327508de/schemes/window_cuts/5x14x28_m1280_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=af0efdf34cc776d6dc2f842cbe64fda9327508de,path=schemes/window_cuts/5x14x28_m1280_Q.json.gz,sha256=43bdc44d314b33878f91482b31c19cf942e3d39ec118963525744e8850d673ba)",
+      "file": "known/section28/5x14x28-r1280-paprzycki_2026-475d4a7.json",
+      "hash7": "475d4a7",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 1325, "details_url": "https://fmm.univ-lille.fr/5x14x28.html"},
+      "external_best_rank": 1325,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 212,
       "pareto_rank_buds": true
     },
     {
