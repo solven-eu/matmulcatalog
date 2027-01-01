@@ -94,18 +94,18 @@ public final class DenseRowSchemeJson {
 		String what = "dense-row scheme <" + n + "," + m + "," + p + ":" + rank + ">";
 		if (declared == Convention.DIRECT) {
 			NonCubicBilinearAlgorithm alg = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, wRaw);
-			if (Verifier.passesRandomMatmulSpotCheck(alg)) return alg;
+			if (Verifier.passesRandomMatmulSpotCheckExact(alg)) return alg;
 			throw new IOException(what + ": declares the direct convention (W row-major over C) but does not compute"
 					+ " the matrix product read that way");
 		}
 		NonCubicBilinearAlgorithm trace = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, transposeW(wRaw, n, p));
-		if (Verifier.passesRandomMatmulSpotCheck(trace)) return trace;
+		if (Verifier.passesRandomMatmulSpotCheckExact(trace)) return trace;
 		if (declared == Convention.TRACE) {
 			throw new IOException(what + ": declares the trace convention (W over Cᵀ) but does not compute the matrix"
 					+ " product read that way");
 		}
 		NonCubicBilinearAlgorithm direct = NonCubicBilinearAlgorithm.fromExactDense(n, m, p, u, v, wRaw);
-		if (Verifier.passesRandomMatmulSpotCheck(direct)) return direct;
+		if (Verifier.passesRandomMatmulSpotCheckExact(direct)) return direct;
 		throw new IOException(what + ": computes the matrix product under neither W orientation (k*n+i, i*p+k)");
 	}
 

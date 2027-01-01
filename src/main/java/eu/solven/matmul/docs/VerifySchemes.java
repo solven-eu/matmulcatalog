@@ -280,14 +280,34 @@ public final class VerifySchemes {
 		return out;
 	}
 
+	private static final tools.jackson.databind.json.JsonMapper SLP_MAPPER = tools.jackson.databind.json.JsonMapper.builder()
+			.build();
+
 	/** A stored object-layout program vs the file's matrices and counts. Returns a reason or null. */
-	static String slpViolation(JsonNode root) {
+	public static String slpViolation(JsonNode root) {
 		return slpViolation(root, null);
 	}
 
 	/** {@link #slpViolation(JsonNode)}, the matrices of a pin stub given ({@code pinned}, else null). */
 	static String slpViolation(JsonNode root, NonCubicBilinearAlgorithm pinned) {
-		Optional<eu.solven.matmul.additions.SlpJson.SchemeSlp> prog = eu.solven.matmul.additions.SlpJson.readScheme(root.get("slp"));
+		Optional<eu.solven.matmul.additions.SlpJson.SchemeSlp> prog;
+		if (eu.solven.matmul.additions.SlpJson.isPinnedProgram(root.get("slp"))) {
+			// The program stays upstream (SlpJson.toPinnedJson): replay the pinned file's program when the
+			// local pin cache holds its bytes (never downloads, like cachedPin), else leave it unchecked.
+			String ref = root.get("slp").get("upstream").asString();
+			Optional<eu.solven.matmul.io.UpstreamPin> pin = eu.solven.matmul.io.UpstreamPin.parse(ref);
+			if (pin.isEmpty()) return "slp.upstream is not a valid pin: " + ref;
+			Path cached = eu.solven.matmul.io.UpstreamPin.cacheDir().resolve(pin.get().sha256());
+			if (!Files.isRegularFile(cached)) return null;
+			try {
+				prog = Optional.of(eu.solven.matmul.additions.SlpJson.fromFreshVars(SLP_MAPPER
+						.readTree(eu.solven.matmul.io.UpstreamPin.decompress(pin.get().bytes(), pin.get().path()))));
+			} catch (Exception e) {
+				return "cannot read the pinned program " + ref + ": " + e;
+			}
+		} else {
+			prog = eu.solven.matmul.additions.SlpJson.readScheme(root.get("slp"));
+		}
 		if (prog.isEmpty()) return "object-layout slp without a/b/out sides";
 		if (SchemeIO.isComplex(root) || SchemeIO.isNonBilinear(root)) return null;
 		NonCubicBilinearAlgorithm alg = pinned;

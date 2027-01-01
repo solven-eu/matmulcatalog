@@ -31,7 +31,11 @@ import tools.jackson.databind.json.JsonMapper;
  * A lineage atom backed by a scheme file that lives in <b>someone else's repository</b>,
  * pinned so that the reference never silently changes meaning:
  *
- * <pre>Upstream(repo=OWNER/NAME,class=ZT|Z|Q|F2,commit=&lt;40 hex&gt;,path=&lt;repo path&gt;,sha256=&lt;64 hex&gt;)</pre>
+ * <pre>Upstream(repo=OWNER/NAME,class=ZT|Z|Q|F2,commit=&lt;40 or 64 hex&gt;,path=&lt;repo path&gt;,sha256=&lt;64 hex&gt;)</pre>
+ *
+ * <p>The commit is a SHA-1 id (40 hex) or, for a repository in git's SHA-256 object format
+ * ({@code lclarko/smrt-fmm-schemes}, 2026-12), a SHA-256 id (64 hex): {@link #COMMIT_ID}. Until
+ * 2027-01 only 40 hex parsed, so such a repository could be read only through someone's mirror.</p>
  *
  * <p>Why: schemes with a dimension above the importer's explicit cap (Sidebottom's and He's
  * ⟨17..32⟩ files, 2000–12000 products, several GB as canonical JSON) are too large to commit
@@ -70,8 +74,21 @@ public record UpstreamPin(String repo, String cls, String commit, String path, S
 	/** Org holding the mirror forks; the mirror of {@code OWNER/NAME} is {@code MIRROR_ORG/NAME}. */
 	public static final String MIRROR_ORG = "solven-eu";
 
+	/**
+	 * A full git commit id: SHA-1 (40 hex) or, in a SHA-256 object-format repository, SHA-256 (64 hex).
+	 * Every place that checks a commit id of an upstream repository uses this, never a literal {@code {40}}.
+	 */
+	public static final String COMMIT_ID = "(?:[0-9a-f]{40}|[0-9a-f]{64})";
+
+	private static final Pattern COMMIT_ID_PATTERN = Pattern.compile(COMMIT_ID);
+
 	private static final Pattern REF = Pattern.compile("Upstream\\(repo=([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+),"
-			+ "class=(ZT|Z|Q|F2),commit=([0-9a-f]{40}),path=([^,()]+),sha256=([0-9a-f]{64})\\)");
+			+ "class=(ZT|Z|Q|F2),commit=(" + COMMIT_ID + "),path=([^,()]+),sha256=([0-9a-f]{64})\\)");
+
+	/** Is {@code s} a full commit id ({@link #COMMIT_ID}): 40 hex (SHA-1) or 64 hex (SHA-256)? */
+	public static boolean isCommitId(String s) {
+		return s != null && COMMIT_ID_PATTERN.matcher(s).matches();
+	}
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 

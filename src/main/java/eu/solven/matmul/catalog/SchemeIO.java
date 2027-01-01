@@ -506,6 +506,17 @@ public final class SchemeIO {
 	}
 
 	private static boolean isTernary(eu.solven.matmul.FactorMatrix f) {
+		if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+			// Exact: 1 + 1/d (a large d) is 1.0 as a double, and is not ternary.
+			if (!s.isIntegral()) return false;
+			boolean[] ok = { true };
+			for (int k = 0; k < s.cols() && ok[0]; k++) {
+				s.forEachExactInColumn(k, (row, q) -> {
+					if (q.num().abs().compareTo(java.math.BigInteger.ONE) > 0) ok[0] = false;
+				});
+			}
+			return ok[0];
+		}
 		boolean[] ok = { true };
 		f.forEachNonZero((row, col, c) -> {
 			double rounded = Math.rint(c);

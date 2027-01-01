@@ -7,6 +7,79 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2027-01-01 — FMM-Lille gap census after schemes#38–#41 (+ open #39): 4 index rows left, none backed by a valid FMM artifact; ⟨4,18,21⟩ newly audited `index_only` (OPEN)
+
+**Claim.** Counted from scheme content (not the manifest) on schemes master `c2b7ac133` plus the files
+schemes#39 (`closure-2026-12-31`) adds, FMM-Lille beats our best R/Q (non-commutative) rank on exactly
+**four** shapes — every one an FMM "serendipitous with correction terms" row:
+
+| shape | ours | FMM | FMM recipe |
+|---|---:|---:|---|
+| Q⟨4,18,21⟩ | 975 | 974 | (⟨2,6,7⟩:65 − 2) ⊗ ⟨2,3,3⟩:15 + ⟨4,3,3⟩:29 |
+| Q⟨8,27,30⟩ | 3750 | 3744 | (⟨4,9,10⟩:250 − 12) ⊗ ⟨2,3,3⟩:15 + 6⟨4,3,3⟩:29 |
+| Q⟨16,20,28⟩ | 4960 | 4936 | (⟨4,5,7⟩:104 − 17) ⊗ ⟨4,4,4⟩:48 + 8⟨4,4,8⟩:95 |
+| Q⟨20,24,25⟩ | 6474 | 6466 | (⟨5,12,5⟩:204 − 42) ⊗ ⟨4,2,5⟩:32 + ⟨16,2,5⟩:126 + 2⟨4,6,5⟩:90 + 16⟨4,4,5⟩:61 |
+
+The other rows of the 2026-12-31 list closed elsewhere: the imports (Q⟨2,13,13⟩ 245 via schemes#41,
+Q⟨13,14,15⟩ 1643 Sidebottom pin), the projection rows (closure, #39), ⟨7,7,17⟩/⟨7,8,17⟩/⟨8,22,23⟩
+(kin-row, #40), ⟨20,24,25⟩'s neighbours and ⟨4,28,30⟩.
+
+**Diagnosis (exact bud census, `ProbeFlipWalkSerendipGeneric` + a rational span check).**
+- **⟨4,18,21⟩ (new here) is the ⟨8,27,30⟩ case at minimal scale.** The ⟨4,3,3⟩ block is an n-axis
+  enlargement of ⟨2,3,3⟩, so it needs a **V-bud** (two products sharing the 6×7 form) in a rank-65
+  ⟨2,6,7⟩. The only rank-65 representative we can fetch (Orly r12, pinned twice: Orly's repo and
+  Perminov's ZT mirror, same bud profile) has one **U**-bud (shared 2×6 form); a shared-U pair fuses
+  along the 7-axis into ⟨2,3,6⟩:30 = 2·15, no saving. No orientation swaps the roles (the bud's
+  internal axis is the one the shared form does not live on, in every orientation). FMM credits the
+  65 to Orly, whose repo holds only that file, so FMM's representative — if its recipe is faithful —
+  is a re-derived one nobody publishes in a repository (checked: Orly, Perminov `known/tensor`, every
+  wired repo, Perminov's serendipitous catalog). Nothing to pin.
+- **No single flip creates a V-bud** from either base: for every shared-U pair (a,b), no other
+  product's V-form lies in span(V_a, V_b) (exact rational check), so the plateau walk has no one-step
+  exit.
+- **Flip walks, serendipitous objective, inner ⟨2,3,3⟩:** ⟨2,6,7⟩:65 from Orly — 6×40k, 6×500k with
+  rank excursions ≤ +2, 4×2M with ≤ +3 and worse-accept 0.2: best stays 975. ⟨4,9,10⟩:250 from
+  Perminov — 4×30k, 3×300k (≤ +2), 1×1M (≤ +3, worse-accept 0.2; a second seed was stopped, the shape being audited `artifact_invalid` anyway): best stays 3750.
+- **⟨16,20,28⟩ / ⟨20,24,25⟩:** `MaterialiseSerendipitousWins` finds nothing; priced every ⟨4,5,7⟩:104
+  representative we hold (8 Perminov `serbase`/`c92x` reps + our flip-walked one) — best 4960 (ours),
+  the Perminov serendipity bases 4964–4978; both ⟨5,5,12⟩:204 reps in every orientation — best 6474.
+  Consistent with the 2026-07 findings below (⟨16,20,28⟩ display term-count inconsistent; ⟨8,27,30⟩'s
+  real artifact is a cross-slot "fusion kernel", not buds).
+
+**FMM's own artifacts (downloaded for analysis only, scratch, never committed):** ⟨4,18,21⟩ = **989**
+triads — the recipe on FMM's ⟨2,6,7⟩ file, which has **66** triads and one B-side pair (64·15 + 29);
+the 974 index re-prices it with Orly's 65, which cannot carry it. ⟨8,27,30⟩ 3736 triads (audited
+`artifact_invalid` 2026-10-13), ⟨16,20,28⟩ / ⟨20,24,25⟩ placeholders — unchanged. So no published,
+valid scheme beats ours on any of the four; ⟨4,18,21⟩ is recorded in `references/fmm-artifact-audit.json`
+(`index_only`, index 974, artifact 989), which takes it off `FmmCrossCheck`'s WORSE list while the index
+stays at 974.
+
+**What is missing (all four).** Not an op we can add in Rational and wire: the savings need either a
+representative nobody publishes (⟨4,18,21⟩, ⟨20,24,25⟩), or the fusion-kernel device (⟨8,27,30⟩,
+probably ⟨4,18,21⟩ too) whose decisive test (self-contained joint-tail pair vs cross-slot cancellation,
+2026-07-10 entry) is still open, or span-compressed buds that the base cannot carry (⟨16,20,28⟩).
+Next step if resumed: run the 2026-07-10 decisive test on ⟨4,18,21⟩ — its σ=1 makes it the smallest
+kernel (one unit) — by slot-frame projection of FMM's artifact (analysis only, never copied).
+
+**Repro.** `mvn -q -o exec:java -Dexec.mainClass=eu.solven.matmul.docs.explore.ProbeFlipWalkSerendipGeneric
+-Dexec.args="<base.json> ABC->ABC 2 3 3 <steps> <seeds> <target> <label> [maxRankAbove worseAccept coefCap]"`.
+
+## 2026-12-31 — exact import gate: 668 Aviv Orly files + Sidebottom ⟨13,14,15⟩:1643 pinned, 177 concat/Kron records (DIGESTED, PR pair `exact-import-gate`)
+
+**Claim.** The 668 Aviv Orly files ledgered in `upstream-refusals.json` for precision (exact rational
+schemes, denominators up to ~100 digits) all pass the exact gate and are pinned (Q⟨2,13,13⟩=245, was 254;
+Q⟨4,26,31⟩=1945, was 2022; Q⟨4,25,32⟩=1930, was 2003; …). Sidebottom's `oblique/` directory (2026-11-29)
+was outside the registry pattern; its Q⟨13,14,15⟩=1643 (FMM-Lille's `Sidebottom:2026aa`) is pinned, the rest
+of `oblique/` follows on the 3-hourly sync. A concat/Kron pass over the 513 shapes a DP on per-field bests
+predicted (`--field=Q`) wrote 177 stubs below the catalog (e.g. Q⟨28,29,32⟩ 12320 → 12240).
+
+**Repro.** `ImportUpstreamSchemeRepos --repo=aviv --pin-large --retry-refused` (and `aviv-stack`);
+`--repo=sidebottom --pin-large --max-dim=15`; `SchemeSweep --mode=materialize --field=Q
+--strategies=concat,kron --shape-file=…`. Discovery verdicts: `research/discovery-audits/` (TSV + generator),
+stamped by `StampDiscoveryVerdicts`: all 668 are firsts against the state at their commit dates.
+
+**Status.** Digested (schemes + code PR pair). Upper bounds, not optima.
+
 ## 2026-12-31 — closure after the 2026-12-30 imports: F2 recombination 17–32 still open past rank 1500 (OPEN)
 
 **Claim.** Concat/Kron is at a fixpoint in Q, F3, Z and F2 for every shape with max dim ≤ 32. A DP

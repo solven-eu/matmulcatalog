@@ -212,10 +212,12 @@ public class TestImportUpstreamSchemeRepos {
 						15, 1450, KnownSchemeKeys.ZT, false),
 				new Row("paradigma", "paradigma", "7x7x9_m313_Q.json", 7, 7, 9, 313, KnownSchemeKeys.Q, false),
 				new Row("paradigma", "paradigma", "7x7x9_m313_Z2.json", 7, 7, 9, 313, KnownSchemeKeys.F2, false),
-				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/16x16x16_m2352_cr10072_cn126948_ZT_reduced.json",
+				new Row("smrt", "smrt-fmm-schemes", "schemes/1.4/16x16x16_m2352_cr10072_cn126948_ZT_reduced.json",
 						16, 16, 16, 2352, KnownSchemeKeys.ZT, true),
-				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/2x3x10_m50_cr118_cn246_ZT_reduced.json",
-						2, 3, 10, 50, KnownSchemeKeys.ZT, true),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/2x4x10_m64_cr201_cn525_ZT_reduced.json",
+						2, 4, 10, 64, KnownSchemeKeys.ZT, true),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/supplement/3x3x14_m98_cr280_cn632_ZT_reduced.json",
+						3, 3, 14, 98, KnownSchemeKeys.ZT, true),
 				new Row("taiwancapex", "taiwancapex", "schemes/known/taiwancapex/2x8x8_m97_ZT.json", 2, 8, 8, 97,
 						KnownSchemeKeys.ZT, false));
 		for (Row r : rows) {
@@ -229,9 +231,13 @@ public class TestImportUpstreamSchemeRepos {
 			assertThat(eu.solven.matmul.catalog.PerminovKnownAttribution
 					.forPath("schemes/known/" + r.sub() + "/x.json").orElseThrow().source()).isEqualTo(repo.source());
 		}
-		// paradigma is pulled from its origin, never Perminov's copy. smrt's origin is a SHA-256 git repository
-		// (64-hex commits) an Upstream pin cannot name: read from the mirror until UpstreamPin accepts them.
+		// paradigma and smrt are pulled from their origins, never Perminov's copy. smrt's origin is a SHA-256
+		// git repository (64-hex commits), which Upstream pins name since 2027-01; its paths/ are flip-graph
+		// move sequences, not schemes.
 		assertThat(UpstreamSchemeRepos.byKey("paradigma").parse("schemes/known/paradigma/7x7x9_m313_Q.json")).isEmpty();
+		assertThat(UpstreamSchemeRepos.byKey("smrt")
+				.parse("schemes/known/smrt-fmm-schemes/2x3x10_m50_cr118_cn246_ZT_reduced.json")).isEmpty();
+		assertThat(UpstreamSchemeRepos.byKey("smrt").parse("paths/improvements/2x4x4/2x4x4_m26_ZT_nearest.json")).isEmpty();
 		assertThat(UpstreamSchemeRepos.byKey("dzialoc").parse("README.md")).isEmpty();
 	}
 
@@ -273,5 +279,24 @@ public class TestImportUpstreamSchemeRepos {
 				new java.util.HashSet<>(), 13, 64)).isEmpty();
 		assertThat(ImportUpstreamSchemeRepos.planLarge(canli::parse, canli.explicitMaxDim(), canli.source(), tree,
 				new java.util.HashSet<>(), 32)).hasSize(3);
+	}
+
+	/**
+	 * Sidebottom's {@code oblique/} (2026-11-29, ⟨13,14,15⟩:1643 among 168 stored records) was outside
+	 * the registry pattern for a month, unseen and unannounced. The registry now lists it, and a file
+	 * named like a scheme in a directory the pattern does not list is reported.
+	 */
+	@Test
+	public void sidebottom_oblique_records_are_read_and_unlisted_directories_are_reported() {
+		UpstreamSchemeRepos.UpstreamSchemeRepo sb = UpstreamSchemeRepos.SIDEBOTTOM;
+		String oblique = "oblique/13x14x15_1643_rational/13x14x15_m1643_Q.json.gz";
+		List<String> listing = List.of(oblique, "schemes/13x14x15_1645_rational/13x14x15_m1645_Q.json.gz",
+				"checks/discovery/13x14x15_m1645_Q.path.json", "oblique/13x14x15_1643_rational/path_1.json",
+				"newdir/9x9x9_498_rational/9x9x9_m498_Q.json.gz");
+		assertThat(sb.parse(oblique, null)).hasValueSatisfying(c -> {
+			assertThat(List.of(c.n(), c.m(), c.p(), c.rank())).containsExactly(13, 14, 15, 1643);
+		});
+		assertThat(ImportUpstreamSchemeRepos.unlistedSchemeFiles(sb, p -> sb.parse(p, null), listing))
+				.containsExactly("newdir/9x9x9_498_rational/9x9x9_m498_Q.json.gz");
 	}
 }

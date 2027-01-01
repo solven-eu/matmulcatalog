@@ -43,7 +43,7 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 			// SIDEBOTTOM
 			new UpstreamSchemeRepo("sidebottom", "gsidebottom/mat_mul",
 					"main",
-					Pattern.compile("^(?:schemes|large|products)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$"),
+					Pattern.compile("^(?:schemes|large|products|oblique)/[^/]+/(\\d+)x(\\d+)x(\\d+)_m(\\d+)(?:_(ZT|Z|Q))?\\.json\\.gz$"),
 					"sidebottom_2026", "Sidebottom 2026", 2026,
 					"Greg Sidebottom, mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt "
 						+ "format, with Lean 4 proofs, github.com/gsidebottom/mat_mul — licensed Apache-2.0",
