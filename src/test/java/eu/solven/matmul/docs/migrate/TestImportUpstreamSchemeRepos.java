@@ -212,10 +212,12 @@ public class TestImportUpstreamSchemeRepos {
 						15, 1450, KnownSchemeKeys.ZT, false),
 				new Row("paradigma", "paradigma", "7x7x9_m313_Q.json", 7, 7, 9, 313, KnownSchemeKeys.Q, false),
 				new Row("paradigma", "paradigma", "7x7x9_m313_Z2.json", 7, 7, 9, 313, KnownSchemeKeys.F2, false),
-				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/16x16x16_m2352_cr10072_cn126948_ZT_reduced.json",
+				new Row("smrt", "smrt-fmm-schemes", "schemes/1.4/16x16x16_m2352_cr10072_cn126948_ZT_reduced.json",
 						16, 16, 16, 2352, KnownSchemeKeys.ZT, true),
-				new Row("smrt", "smrt-fmm-schemes", "schemes/known/smrt-fmm-schemes/2x3x10_m50_cr118_cn246_ZT_reduced.json",
-						2, 3, 10, 50, KnownSchemeKeys.ZT, true),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/2x4x10_m64_cr201_cn525_ZT_reduced.json",
+						2, 4, 10, 64, KnownSchemeKeys.ZT, true),
+				new Row("smrt", "smrt-fmm-schemes", "schemes/supplement/3x3x14_m98_cr280_cn632_ZT_reduced.json",
+						3, 3, 14, 98, KnownSchemeKeys.ZT, true),
 				new Row("taiwancapex", "taiwancapex", "schemes/known/taiwancapex/2x8x8_m97_ZT.json", 2, 8, 8, 97,
 						KnownSchemeKeys.ZT, false));
 		for (Row r : rows) {
@@ -229,9 +231,13 @@ public class TestImportUpstreamSchemeRepos {
 			assertThat(eu.solven.matmul.catalog.PerminovKnownAttribution
 					.forPath("schemes/known/" + r.sub() + "/x.json").orElseThrow().source()).isEqualTo(repo.source());
 		}
-		// paradigma is pulled from its origin, never Perminov's copy. smrt's origin is a SHA-256 git repository
-		// (64-hex commits) an Upstream pin cannot name: read from the mirror until UpstreamPin accepts them.
+		// paradigma and smrt are pulled from their origins, never Perminov's copy. smrt's origin is a SHA-256
+		// git repository (64-hex commits), which Upstream pins name since 2027-01; its paths/ are flip-graph
+		// move sequences, not schemes.
 		assertThat(UpstreamSchemeRepos.byKey("paradigma").parse("schemes/known/paradigma/7x7x9_m313_Q.json")).isEmpty();
+		assertThat(UpstreamSchemeRepos.byKey("smrt")
+				.parse("schemes/known/smrt-fmm-schemes/2x3x10_m50_cr118_cn246_ZT_reduced.json")).isEmpty();
+		assertThat(UpstreamSchemeRepos.byKey("smrt").parse("paths/improvements/2x4x4/2x4x4_m26_ZT_nearest.json")).isEmpty();
 		assertThat(UpstreamSchemeRepos.byKey("dzialoc").parse("README.md")).isEmpty();
 	}
 

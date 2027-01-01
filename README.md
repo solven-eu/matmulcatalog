@@ -166,7 +166,7 @@ the audits and the cycle check all use it):
 | --- | --- | --- | --- |
 | Pin to content | `2x4x5@6216e15` | the file whose matrices have that hash | yes |
 | Pin to a stub | `2x4x4@8e5986a`, hash of a stub | that stub, **replayed in turn** | yes: it pins the stub's *lineage* |
-| Upstream pin | `Upstream(repo=…,commit=<40 hex>,path=…,sha256=…)` | the author's file at that commit (local cache, then the origin, then our `solven-eu` fork), checked byte for byte | yes |
+| Upstream pin | `Upstream(repo=…,commit=<40 or 64 hex>,path=…,sha256=…)` | the author's file at that commit (local cache, then the origin, then our `solven-eu` fork), checked byte for byte | yes |
 | Built in code | `naive-2x2x3`, `Strassen<2,2,2>=7`, `DIS09Lemma4(n=26)` | a constructor | yes |
 | Bare shape (retired) | `4x4x4` | the catalog's best ⟨4,4,4⟩ *today* | **no**: it moves with the catalog |
 

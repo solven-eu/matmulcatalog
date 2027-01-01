@@ -81,6 +81,27 @@ public class TestUpstreamPin {
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
+	/**
+	 * A repository in git's SHA-256 object format (Lane Clark's smrt-fmm-schemes, 2026-12) has 64-hex commit
+	 * ids. Until 2027-01 the grammar took 40 hex only, so such a repository could not be pinned at its origin.
+	 */
+	@Test
+	public void a_sha256_commit_id_is_a_pin() throws Exception {
+		String commit64 = "0123456789abcdef".repeat(4);
+		UpstreamPin pin = new UpstreamPin("lclarko/smrt-fmm-schemes", "ZT", commit64,
+				"schemes/1.4/2x5x10_m79_cr302_cn908_ZT_reduced.json", "0".repeat(64));
+		assertThat(UpstreamPin.isRef(pin.ref())).isTrue();
+		assertThat(UpstreamPin.parse(pin.ref())).contains(pin);
+		assertThat(pin.sources()).first().asString().contains("/" + commit64 + "/");
+		assertThat(UpstreamPin.isCommitId(commit64)).isTrue();
+		assertThat(UpstreamPin.isCommitId(COMMIT)).isTrue();
+		// Neither length: an abbreviated id or a typo is still refused.
+		assertThat(UpstreamPin.isCommitId(COMMIT.substring(0, 12))).isFalse();
+		assertThat(UpstreamPin.isCommitId(COMMIT + "0")).isFalse();
+		assertThatThrownBy(() -> new UpstreamPin("a/b", "Q", commit64 + "0", "x", "0".repeat(64)))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
 	@Test
 	public void fields_follow_the_class() {
 		String sha = "0".repeat(64);

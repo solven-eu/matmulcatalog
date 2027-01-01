@@ -2241,11 +2241,14 @@ origin at 64a3639 (mirror `solven-eu/matmul`, tag `pin-64a363965b91`); Perminov 
 
 Addition-reduced ternary programs (Perminov's `_reduced` layout) at known ranks, e.g. ℤT⟨8,8,8⟩:336 in 1,462
 additions (upper bounds on the additive cost, not minima). The origin is a **SHA-256 object-format** git
-repository (64-hex commit ids), which an `Upstream(…)` pin (`commit=<40 hex>`) cannot name, so the registry
-reads Perminov's mirror `schemes/known/smrt-fmm-schemes/` (161 programs, 2026-12-20..30) until `UpstreamPin`
-accepts SHA-256 commits (`solven-eu/smrt-fmm-schemes` is forked for that day). The programs sit at ranks we
-hold; under the never-copy policy the importer attaches no program at `explicitMaxDim = 0` (as for [96],
-[102]–[105]). Channel: `UpstreamSchemeRepos` key `smrt`.
+repository (64-hex commit ids). Until 2027-01 an `Upstream(…)` pin took 40-hex commits only and no addition-reduced
+file was pinned at `explicitMaxDim = 0`, so the registry read Perminov's mirror `schemes/known/smrt-fmm-schemes/`
+(161 programs, 2026-12-20..30) and attached nothing. Since 2027-01-01 the origin is read directly (releases under
+`schemes/<version>/`, `schemes/supplement/`, `examples/`; fork `solven-eu/smrt-fmm-schemes`, tag `pin-<sha12>`):
+110 stubs pinned at commit `7120968…` (ranks we hold, `discovery: false`; each carries the fewest additions of any
+catalog file at its shape and rank), each program attached **by reference** (`slp.upstream` = the pin; the
+operations are never copied). Audit: `research/discovery-audits/clark-2026-smrt-pins-2027-01-01.tsv`. Channel:
+`UpstreamSchemeRepos` key `smrt`.
 
 ## [116] <a name="116-taiwancapex-2026"></a>taiwancapex-2026
 
