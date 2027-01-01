@@ -274,6 +274,12 @@ public final class ProvenOuterBases {
 		}
 	}
 
+	/** The file's {@code lineage} read by {@link #readHead} (streamed, stops at the payload), else null. */
+	public static JsonNode readHeadLineage(File f) throws IOException {
+		JsonNode head = readHead(f);
+		return head == null ? null : head.get("lineage");
+	}
+
 	/**
 	 * Read a scheme file's metadata prefix: {@code lineage} and {@code fields}, stopping at the
 	 * first payload key so an explicit scheme's matrices are never tokenised. Returns
