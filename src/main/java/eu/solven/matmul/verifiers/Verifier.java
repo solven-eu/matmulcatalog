@@ -717,6 +717,27 @@ public class Verifier {
 		return passesRandomMatmulSpotCheckFp(alg, p, 5);
 	}
 
+	/** The prime standing for a characteristic-0 field in {@link #spotCheckFailuresOverFields}. */
+	public static final int SPOT_PRIME_CHAR0 = 1_000_003;
+
+	/**
+	 * Exact random matmul spot-checks of {@code alg} in each of the given fields: over GF(1 000 003) for a
+	 * characteristic-0 claim (Z/Q/R/C; a wrong coefficient survives only if that prime divides the residual),
+	 * over GF(2) / GF(3) for F2 / F3 with more samples (a wrong scheme passes a single sample with probability up to
+	 * 1/2 there). Integer arithmetic, no tolerance; about a second on a dim-32 scheme. One message per failing
+	 * check, empty when all pass. Shared by the free-merge write gate of {@code ApplyMergePlanToStubs} and the
+	 * {@code MergeShared} audit ({@code VerifyMergeSharedStubs}, same primes and sample counts).
+	 */
+	public static java.util.List<String> spotCheckFailuresOverFields(NonCubicBilinearAlgorithm alg,
+			java.util.Collection<String> fields) {
+		java.util.List<String> out = new java.util.ArrayList<>();
+		boolean charZero = fields.stream().anyMatch(java.util.Set.of("Z", "Q", "R", "C")::contains);
+		if (charZero && !passesRandomMatmulSpotCheckFp(alg, SPOT_PRIME_CHAR0, 3)) out.add("spot mod " + SPOT_PRIME_CHAR0);
+		if (fields.contains("F2") && !passesRandomMatmulSpotCheckFp(alg, 2, 40)) out.add("spot mod 2");
+		if (fields.contains("F3") && !passesRandomMatmulSpotCheckFp(alg, 3, 30)) out.add("spot mod 3");
+		return out;
+	}
+
 	/**
 	 * Single bilinear-coefficient discrepancy: in {@code C[i,l]} the
 	 * algorithm puts coefficient {@code actual} on the term

@@ -183,7 +183,12 @@ external rank is lower, `TBD` when only an upstream rank of unknown field is.
 **Exactness.** A planned recombination is verified in full (`Verifier.isExactNonCubic`). A free merge is not:
 its replay proves exactly that each recorded group shares its factor, preserves its slice and drops only zero
 products (`SharedFactorMerge.apply`), so the merged scheme computes the child's tensor; the child is a catalog
-stub. The full modular check took 5–10 min per candidate on the dense projection stubs of dims 20–32.
+stub. The full modular check took 5–10 min per candidate on the dense projection stubs of dims 20–32, so it is
+not run. Since 2027-01-01 a free merge is still checked before its write: an exact random matmul over
+GF(1 000 003) for Z/Q/R/C and over GF(2) / GF(3) for F₂ / F₃, in every field it will be stamped with
+(`Verifier.spotCheckFailuresOverFields`, about a second per stub; the same check as `VerifyMergeSharedStubs`,
+#141, which found all 506 MergeShared stubs of schemes ad8cdba OK). A failure refuses the write. Guard:
+`TestApplyMergePlanToStubs.corrupted_free_merge_is_refused_before_the_write`.
 
 **Bug found** (guarded by `TestRecursiveMaterialiserZGate`): a `--field=Z` materialise sweep offered the
 DIS09 / Pan-TA cube (denominators) for ⟨18..32⟩ cubes; the characteristic-0 spot-check accepted it and the

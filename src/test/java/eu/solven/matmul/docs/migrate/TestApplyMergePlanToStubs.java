@@ -2,14 +2,21 @@ package eu.solven.matmul.docs.migrate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import eu.solven.matmul.NonCubicBilinearAlgorithm;
 import eu.solven.matmul.catalog.FieldAwareLookup;
+import eu.solven.matmul.catalog.Lineage;
+import eu.solven.matmul.catalog.SchemeIO;
 import eu.solven.matmul.search.LineageReplayer;
 
 /**
@@ -20,6 +27,9 @@ import eu.solven.matmul.search.LineageReplayer;
  * hides a real error among them. They are out of the rational planner's scope: {@code skip-field}.</li>
  * <li>A recombination stub with recorded leaves goes through the planner ({@code plan}), never the free-merge
  * fallback.</li>
+ * <li>A free merge (the child's own lineage under a {@code MergeShared} layer) skips the full modular check; it
+ * must still pass the GF(q) spot-checks in every field it would be stamped with, so a wrong coefficient is never
+ * written (2027-01-01, follow-up on #137).</li>
  * </ul>
  */
 public class TestApplyMergePlanToStubs {
@@ -54,5 +64,34 @@ public class TestApplyMergePlanToStubs {
 		assertThat(row.recorded()).isEqualTo(68);
 		assertThat(row.rank()).isPositive();
 		assertThat(row.beat()).as("dry-run context, no catalog beaten at ⟨3,6,5⟩").isEmpty();
+	}
+
+	@SuppressWarnings("deprecation")
+	@Test
+	public void corrupted_free_merge_is_refused_before_the_write() throws Exception {
+		File f;
+		try (Stream<Path> s = Files.walk(MaterialiseDceRecombinations.ROOT.resolve("derived"))) {
+			f = s.filter(x -> x.getFileName().toString().startsWith("5x7x11-r276-")).findFirst().orElseThrow().toFile();
+		}
+		Lineage.Node lin = SchemeIO.readLineage(f).orElseThrow();
+		NonCubicBilinearAlgorithm a = ctx.replayer().replay(lin);
+		List<String> claim = ctx.lookup().fieldNamesFromLineage(lin);
+		int[] d = { 5, 7, 11 };
+
+		double[][] w = a.denseW();
+		w[0][0] += 1; // a wrong coefficient in a merged W column
+		NonCubicBilinearAlgorithm broken = new NonCubicBilinearAlgorithm(a.n, a.m, a.p, a.denseU(), a.denseV(), w);
+		ApplyMergePlanToStubs.Row refused = ApplyMergePlanToStubs.verifyAndWrite(ctx,
+				new ApplyMergePlanToStubs.Row("corrupted", d, "free", 277, a.r, 1, 0, 277, "", ""), lin, broken, claim,
+				List.of("Q"), true);
+		assertThat(refused.beat()).isEmpty();
+		assertThat(refused.note()).startsWith("spot check failed").contains("spot mod 1000003");
+
+		// the same merge, uncorrupted, passes the gate (dry run: nothing is written)
+		ApplyMergePlanToStubs.Row kept = ApplyMergePlanToStubs.verifyAndWrite(ctx,
+				new ApplyMergePlanToStubs.Row("intact", d, "free", 277, a.r, 1, 0, 277, "", ""), lin, a, claim,
+				List.of("Q"), true);
+		assertThat(kept.beat()).isEqualTo("Q");
+		assertThat(kept.note()).contains("GF(q) spot-checks");
 	}
 }

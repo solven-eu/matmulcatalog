@@ -259,13 +259,14 @@ public final class ApplyMergePlanToStubs {
 	 * A shrink: report it; when it is below the catalog-best of a field its lineage claims, replay, verify, prove
 	 * the fields and (with {@code --execute}) write the stub.
 	 *
-	 * <p>{@code inherited}: the lineage is {@code MergeShared(<a catalog stub's own lineage>)}. Its replay proves,
+	 * <p>{@code inherited}: the lineage is {@code MergeShared(<a catalog stub's own lineage>)}. Its replay checks,
 	 * exactly, that every recorded group shares its factor and preserves its slice and that every dropped product
-	 * is zero ({@code SharedFactorMerge.apply}): the merged scheme computes the very tensor of the child, whose
-	 * exactness is the catalog's (checked at its own write and by {@code VerifySchemes}). The full modular check is
-	 * then skipped: on the dense projection / serendipitous stubs of dims 20–32 it took 5–10 min per candidate with
-	 * the thread budget of this pass (2026-12-31), for no information the replay did not already give. A planned
-	 * recombination (new leaf changes of basis) is always verified in full.</p>
+	 * is zero ({@code SharedFactorMerge.apply}), so the merged scheme computes the tensor of the child. The full
+	 * modular check is not run: on the dense projection / serendipitous stubs of dims 20–32 it took 5–10 min per
+	 * candidate (2026-12-31). A free merge is not written unchecked either: before the write it must pass
+	 * {@link Verifier#spotCheckFailuresOverFields} in every field it will be stamped with (exact random matmul over
+	 * GF(1 000 003) for Z/Q/R/C, GF(2) / GF(3) for F2 / F3; about a second per stub). A planned recombination (new
+	 * leaf changes of basis) is always verified in full.</p>
 	 */
 	static Row maybeWrite(Ctx ctx, Row row, Lineage.Node lin, boolean inherited) throws Exception {
 		int[] d = row.d();
@@ -279,6 +280,17 @@ public final class ApplyMergePlanToStubs {
 				row.best(), claimedBeat.isEmpty() ? "" : " below the best over " + claimedBeat);
 		if (claimedBeat.isEmpty()) return row;
 		NonCubicBilinearAlgorithm alg = ctx.replayer().replay(lin);
+		return verifyAndWrite(ctx, row, lin, alg, claim, claimedBeat, inherited);
+	}
+
+	/**
+	 * The gate between a replayed shrink and its write: rank and shape, exactness (full check for a plan, the
+	 * GF(q) spot-checks in every proven field for a free merge), proven fields, dedup against this run's writes.
+	 */
+	static Row verifyAndWrite(Ctx ctx, Row row, Lineage.Node lin, NonCubicBilinearAlgorithm alg, List<String> claim,
+			List<String> claimedBeat, boolean inherited) throws Exception {
+		int[] d = row.d();
+		int rank = row.rank();
 		boolean exact = alg.r == rank && alg.n == d[0] && alg.m == d[1] && alg.p == d[2]
 				&& (inherited || Verifier.isExactNonCubic(alg));
 		if (!exact) {
@@ -286,10 +298,17 @@ public final class ApplyMergePlanToStubs {
 			return row.with(rank, "", "replay r=" + alg.r + " exact=" + exact);
 		}
 		List<String> proven = ProvenFields.prove(alg, claim).fields();
+		if (inherited) {
+			List<String> spot = Verifier.spotCheckFailuresOverFields(alg, proven);
+			if (!spot.isEmpty()) {
+				System.out.printf("    free merge FAILS %s: NOT written%n", spot);
+				return row.with(rank, "", "spot check failed: " + String.join(", ", spot));
+			}
+		}
 		List<String> beat = new ArrayList<>();
 		for (String t : claimedBeat)
 			if (proven.contains(t)) beat.add(t);
-		String note = "proven " + proven + (inherited ? "; exact by the MergeShared identities over the child" : "");
+		String note = "proven " + proven + (inherited ? "; MergeShared identities over the child + GF(q) spot-checks over " + proven : "");
 		if (beat.isEmpty()) {
 			System.out.printf("    exact, but proven only over %s: no field beaten%n", proven);
 			return row.with(rank, "", note);
