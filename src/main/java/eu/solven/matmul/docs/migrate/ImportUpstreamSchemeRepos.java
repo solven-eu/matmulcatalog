@@ -186,7 +186,7 @@ public final class ImportUpstreamSchemeRepos {
 				System.out.println("::warning title=" + repo.repo() + " layout changed::ImportUpstreamSchemeRepos matched 0 files");
 			}
 			if (pinLarge) {
-				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, maxDim));
+				List<Candidate> large = run.dropRefused(planLarge(parser, cap, repo.source(), paths, have, minDim, maxDim));
 				if (lookup == null && !large.isEmpty()) lookup = new FieldAwareLookup(Field.fromTag("Q"), SCHEMES_ROOT);
 				large = prioritise(large, lookup);
 				log.info("{}: {} schemes above the explicit cap not held yet, pinning at {}", repo.key(), large.size(),
@@ -491,12 +491,22 @@ public final class ImportUpstreamSchemeRepos {
 	/** {@link #planLarge} with an explicit path parser (pattern and/or index) and explicit-import cap. */
 	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
 			List<String> upstreamPaths, Set<String> have, int maxDim) {
+		return planLarge(parser, cap, source, upstreamPaths, have, 2, maxDim);
+	}
+
+	/**
+	 * {@link #planLarge} restricted to the largest dimension in {@code [minDim, maxDim]}. Until 2027-01-01
+	 * {@code --pin-large} ignored {@code --min-dim} (only {@link #plan} honoured it), so a band run such as
+	 * {@code --min-dim=33 --max-dim=64} silently pinned everything up to 64.
+	 */
+	public static List<Candidate> planLarge(Function<String, Optional<Candidate>> parser, int cap, String source,
+			List<String> upstreamPaths, Set<String> have, int minDim, int maxDim) {
 		List<Candidate> out = new ArrayList<>();
 		for (String path : upstreamPaths) {
 			Candidate c = parser.apply(path).orElse(null);
 			if (c == null || c.reduced()) continue;
 			int maxd = Math.max(c.n(), Math.max(c.m(), c.p()));
-			if (maxd <= cap || maxd > maxDim) continue;
+			if (maxd <= cap || maxd < minDim || maxd > maxDim) continue;
 			if (KnownSchemeKeys.coversFrom(have, c.n(), c.m(), c.p(), c.rank(), c.cls(), source)) continue;
 			out.add(c);
 		}
