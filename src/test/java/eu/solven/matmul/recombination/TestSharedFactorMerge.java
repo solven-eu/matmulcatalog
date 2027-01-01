@@ -154,6 +154,84 @@ public class TestSharedFactorMerge {
 				.isEqualTo(SchemeIO.contentHash(res.alg()));
 	}
 
+	/**
+	 * Strassen with its product {@code (A00+A11)(B00+B11)} split as {@code u⊗v⊗(w+e) + u'⊗v⊗e}, {@code u'} being
+	 * {@code u} with one sign flipped: {@code u' ≡ u} mod 2, so the sum is {@code u⊗v⊗w} over GF(2) only (over ℚ
+	 * it leaves {@code (u+u')⊗v⊗e}). An F₂-only rank-8 scheme, the shape of the 1,984 F₂-only stubs the rational
+	 * planner could not touch.
+	 */
+	private static NonCubicBilinearAlgorithm f2OnlySplitStrassen() throws Exception {
+		NonCubicBilinearAlgorithm s = strassen();
+		double[][] u = s.denseU(), v = s.denseV(), w = s.denseW();
+		int r = s.r, k = -1;
+		for (int c = 0; c < r && k < 0; c++) {
+			int nu = 0, nv = 0;
+			boolean pos = true;
+			for (int i = 0; i < 4; i++) {
+				if (u[i][c] != 0) nu++;
+				if (v[i][c] != 0) nv++;
+				pos &= u[i][c] >= 0 && v[i][c] >= 0;
+			}
+			if (nu == 2 && nv == 2 && pos) k = c;
+		}
+		assertThat(k).as("Strassen's (A00+A11)(B00+B11)").isNotNegative();
+		double[][] u2 = widen(u), v2 = widen(v), w2 = widen(w);
+		int e = -1;
+		for (int i = 0; i < 4 && e < 0; i++) if (w[i][k] == 0) e = i;
+		boolean flipped = false;
+		for (int i = 0; i < 4; i++) {
+			u2[i][r] = u[i][k];
+			if (!flipped && u[i][k] != 0) {
+				u2[i][r] = -u[i][k];
+				flipped = true;
+			}
+			v2[i][r] = v[i][k];
+			w2[i][r] = i == e ? 1 : 0;
+		}
+		w2[e][k] += 1;
+		return new NonCubicBilinearAlgorithm(2, 2, 2, u2, v2, w2);
+	}
+
+	/**
+	 * Characteristic 2 ({@code compressWithStats(a, 2)}): products whose factors coincide only mod 2 merge, the
+	 * layer records {@code "mod":2}, round-trips through the lineage JSON and replays. The rational pass sees
+	 * nothing to merge, and must not be what an F₂-only scheme is compressed with (its identity holds mod 2 only).
+	 */
+	@Test
+	public void an_f2_only_scheme_merges_in_characteristic_2() throws Exception {
+		NonCubicBilinearAlgorithm split = f2OnlySplitStrassen();
+		assertThat(split.r).isEqualTo(8);
+		assertThat(Verifier.passesRandomMatmulSpotCheckFp(split, 2)).as("valid over F2").isTrue();
+		assertThat(Verifier.passesRandomMatmulSpotCheck(split)).as("not valid over Q").isFalse();
+		assertThat(SharedFactorMerge.compressWithStats(split).alg().r).as("the rational pass").isEqualTo(8);
+
+		SharedFactorMerge.Result res = SharedFactorMerge.compressWithStats(split, 2);
+		assertThat(res.alg().r).isEqualTo(7);
+		assertThat(res.steps()).allSatisfy(st -> assertThat(st.mod()).isEqualTo(2));
+		assertThat(Verifier.passesRandomMatmulSpotCheckFp(res.alg(), 2)).isTrue();
+
+		Lineage.Node root = Lineage.mergeShared(new Lineage.Atom("2x2x2@abcdef0"), res.steps());
+		String json = "{\"lineage\":" + Lineage.toJson(root) + "}";
+		assertThat(json).contains("\"mod\":2");
+		Lineage.Node back = SchemeIO.readLineage(JsonMapper.builder().build().readTree(json)).orElseThrow();
+		assertThat(Lineage.toJson(back)).isEqualTo(Lineage.toJson(root));
+		NonCubicBilinearAlgorithm replayed = split;
+		java.util.List<Lineage.MergeShared> layers = new java.util.ArrayList<>();
+		for (Lineage.Node n = back; n instanceof Lineage.MergeShared ms; n = ms.child()) layers.add(0, ms);
+		for (Lineage.MergeShared ms : layers) replayed = SharedFactorMerge.apply(replayed, ms.step());
+		assertThat(SchemeIO.contentHash(replayed)).isEqualTo(SchemeIO.contentHash(res.alg()));
+	}
+
+	/** A coefficient with an even denominator has no value in GF(2): the pass refuses, it does not guess. */
+	@Test
+	public void characteristic_2_refuses_a_denominator_of_2() {
+		NonCubicBilinearAlgorithm split = splitNaive(); // carries w/2 and w/4
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> SharedFactorMerge.compressWithStats(split, 2))
+				.isInstanceOf(ArithmeticException.class);
+		// …while GF(3) inverts 2 and 4 and still finds the shared pair
+		assertThat(SharedFactorMerge.compressWithStats(split, 3).alg().r).isEqualTo(8);
+	}
+
 	private static double[][] widen(double[][] m) {
 		double[][] out = new double[m.length][m[0].length + 1];
 		for (int i = 0; i < m.length; i++) System.arraycopy(m[i], 0, out[i], 0, m[i].length);

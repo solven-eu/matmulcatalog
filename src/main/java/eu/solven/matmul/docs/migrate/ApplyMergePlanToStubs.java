@@ -38,6 +38,11 @@ import eu.solven.matmul.verifiers.Verifier;
  * ({@link SharedProductCensus} gate, then {@link SharedFactorMerge}), child = the stub's own lineage — what
  * {@link MergeSharedOnSchemes} does for a named file.</li>
  * </ul>
+ * <p>Over a prime field ({@code --field=F2|F3}) only the free mode applies, in that characteristic: each stub is
+ * replayed under the lookup of its own fields (an F₂-only stub stands on F₂ atoms the ℚ lookup does not index),
+ * merged mod {@code p} ({@code SharedFactorMerge.compressWithStats(a, p)}, layers recorded with {@code "mod":p}),
+ * and only stubs valid over that field are taken. The rational planner is not used there: its changes of basis
+ * are exact over ℚ, not mod {@code p}.</p>
  * Reports how many stubs shrink and by how much; with {@code --execute} writes the shrunk scheme as a new
  * {@code MergeShared} stub when it beats the catalog-best of its shape over <b>some</b> field it is proven valid
  * over ({@code --beat-fields}); the write goes through the {@code ProvenFields} funnel and needs {@code --field}.
@@ -210,6 +215,12 @@ public final class ApplyMergePlanToStubs {
 				nFiles, stats[1], stats[2], histo, stats[3], byMode);
 	}
 
+	/** The merge characteristic of the run's field: 2 / 3 for F₂ / F₃, else 0 (ℚ). */
+	static int runMod() {
+		String t = MaterialiseDceRecombinations.CAT.tag;
+		return t.equals("F2") || t.equals("Z2") ? 2 : t.equals("F3") || t.equals("Z3") ? 3 : 0;
+	}
+
 	static Row process(Ctx ctx, Path f, int[] d) {
 		Path root = MaterialiseDceRecombinations.ROOT;
 		String name = f.startsWith(root) ? root.relativize(f).toString() : f.toString();
@@ -223,28 +234,38 @@ public final class ApplyMergePlanToStubs {
 			if (!SchemeIO.fieldTags(json).contains(MaterialiseDceRecombinations.CAT.tag))
 				return new Row(name, d, "skip-field", recorded, -1, 0, 0, best, "", SchemeIO.fieldTags(json).toString());
 			Lineage.Node node = SchemeIO.readLineage(f.toFile()).orElseThrow();
-			var u = RecombMerges.unwrap(node, ctx.replayer());
+			int mod = runMod();
+			// the stub's own lookup: an F₂-only stub's atoms are not in the ℚ lookup (VerifySchemes.lookupFor)
+			FieldAwareLookup ownLookup = mod == 0 ? ctx.lookup()
+					: eu.solven.matmul.docs.VerifySchemes.lookupFor(json, ctx.lookup());
+			LineageReplayer ownReplayer = mod == 0 ? ctx.replayer() : eu.solven.matmul.docs.VerifySchemes.replayerFor(ownLookup);
+			var u = mod == 0 ? RecombMerges.unwrap(node, ctx.replayer()) : java.util.Optional.<RecombMerges.Unwrapped>empty();
 			if (u.isPresent()) {
 				KinRowReduction.Plan plan = KinRowReduction.plan(u.get().recomb(), ctx.restarts(), 1L);
 				Row row = new Row(name, d, "plan", recorded, plan.rank(), plan.merges(), plan.kills(), best, "", "");
 				if (plan.rank() >= recorded) return row;
-				return maybeWrite(ctx, row, RecombMerges.lineage(u.get(), plan), false);
+				return maybeWrite(ctx, row, RecombMerges.lineage(u.get(), plan), false, ctx.lookup(), ctx.replayer());
 			}
 			if (!ctx.allStubs()) return new Row(name, d, "skip-unwrap", recorded, -1, 0, 0, best, "", "");
 			long cells = (long) recorded * ((long) d[0] * d[1] + (long) d[1] * d[2] + (long) d[0] * d[2]);
 			boolean heavy = cells > HEAVY_CELLS;
 			if (heavy) HEAVY.acquire();
 			try {
-				NonCubicBilinearAlgorithm alg = ctx.replayer().replay(node);
-				SharedProductCensus.Result census = SharedProductCensus.of(alg);
-				if (census.mergeable() == 0) return new Row(name, d, "free", recorded, alg.r, 0, 0, best, "",
-						alg.r != recorded ? "replays " + alg.r : "");
-				SharedFactorMerge.Result res = SharedFactorMerge.compressWithStats(alg);
+				NonCubicBilinearAlgorithm alg = ownReplayer.replay(node);
+				String mode = mod == 0 ? "free" : "free-F" + mod;
+				String note = "";
+				if (mod == 0) {
+					// the census counts coincidences over ℚ only: a gate for the rational pass, not the modular one
+					SharedProductCensus.Result census = SharedProductCensus.of(alg);
+					if (census.mergeable() == 0) return new Row(name, d, mode, recorded, alg.r, 0, 0, best, "",
+							alg.r != recorded ? "replays " + alg.r : "");
+					note = "census " + census.mergeable();
+				}
+				SharedFactorMerge.Result res = SharedFactorMerge.compressWithStats(alg, mod);
 				Lineage.Node lin = Lineage.mergeShared(node, res.steps());
-				Row row = new Row(name, d, "free", recorded, res.alg().r, Lineage.mergeSharedSavings(lin), 0, best, "",
-						"census " + census.mergeable());
+				Row row = new Row(name, d, mode, recorded, res.alg().r, Lineage.mergeSharedSavings(lin), 0, best, "", note);
 				if (res.alg().r >= recorded) return row;
-				return maybeWrite(ctx, row, lin, true);
+				return maybeWrite(ctx, row, lin, true, ownLookup, ownReplayer);
 			} finally {
 				if (heavy) HEAVY.release();
 			}
@@ -268,10 +289,11 @@ public final class ApplyMergePlanToStubs {
 	 * GF(1 000 003) for Z/Q/R/C, GF(2) / GF(3) for F2 / F3; about a second per stub). A planned recombination (new
 	 * leaf changes of basis) is always verified in full.</p>
 	 */
-	static Row maybeWrite(Ctx ctx, Row row, Lineage.Node lin, boolean inherited) throws Exception {
+	static Row maybeWrite(Ctx ctx, Row row, Lineage.Node lin, boolean inherited, FieldAwareLookup lookup,
+			LineageReplayer replayer) throws Exception {
 		int[] d = row.d();
 		int rank = row.rank();
-		List<String> claim = ctx.lookup().fieldNamesFromLineage(lin);
+		List<String> claim = lookup.fieldNamesFromLineage(lin);
 		List<String> claimedBeat = new ArrayList<>();
 		for (var e : ctx.cats().entrySet())
 			if (claim.contains(e.getKey()) && rank < e.getValue().best(d[0], d[1], d[2])) claimedBeat.add(e.getKey());
@@ -279,8 +301,8 @@ public final class ApplyMergePlanToStubs {
 				row.recorded(), rank, row.mode(), row.merges(), row.kills(), MaterialiseDceRecombinations.CAT.tag,
 				row.best(), claimedBeat.isEmpty() ? "" : " below the best over " + claimedBeat);
 		if (claimedBeat.isEmpty()) return row;
-		NonCubicBilinearAlgorithm alg = ctx.replayer().replay(lin);
-		return verifyAndWrite(ctx, row, lin, alg, claim, claimedBeat, inherited);
+		NonCubicBilinearAlgorithm alg = replayer.replay(lin);
+		return verifyAndWrite(ctx, row, lin, alg, claim, claimedBeat, inherited, lookup);
 	}
 
 	/**
@@ -289,6 +311,12 @@ public final class ApplyMergePlanToStubs {
 	 */
 	static Row verifyAndWrite(Ctx ctx, Row row, Lineage.Node lin, NonCubicBilinearAlgorithm alg, List<String> claim,
 			List<String> claimedBeat, boolean inherited) throws Exception {
+		return verifyAndWrite(ctx, row, lin, alg, claim, claimedBeat, inherited, ctx.lookup());
+	}
+
+	/** {@link #verifyAndWrite} writing through {@code lookup} (the stub's own field lookup for an F₂/F₃ run). */
+	static Row verifyAndWrite(Ctx ctx, Row row, Lineage.Node lin, NonCubicBilinearAlgorithm alg, List<String> claim,
+			List<String> claimedBeat, boolean inherited, FieldAwareLookup lookup) throws Exception {
 		int[] d = row.d();
 		int rank = row.rank();
 		boolean exact = alg.r == rank && alg.n == d[0] && alg.m == d[1] && alg.p == d[2]
@@ -324,7 +352,7 @@ public final class ApplyMergePlanToStubs {
 			}
 			System.out.printf("    exact r=%d, NEW BEST over %s%n", alg.r, still);
 			if (ctx.execute()) {
-				File w = MaterialiseMergeRecombinations.write(ctx.lookup(), alg, lin, d, Integer.MAX_VALUE, null);
+				File w = MaterialiseMergeRecombinations.write(lookup, alg, lin, d, Integer.MAX_VALUE, null);
 				if (w == null) return row.with(rank, "", note + "; write skipped");
 				note += "; wrote " + w.getName();
 			}

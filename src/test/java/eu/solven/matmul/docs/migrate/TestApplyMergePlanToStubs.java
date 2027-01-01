@@ -56,6 +56,29 @@ public class TestApplyMergePlanToStubs {
 		assertThat(row.note()).contains("F2");
 	}
 
+	/**
+	 * …and a run over F₂ takes them: the stub replays under the F₂ lookup and merges in characteristic 2 (products
+	 * whose factors coincide only mod 2). F₂⟨7,8,15⟩ 568 → 567 (2026-12-31: 2,074 F₂-only stubs the rational
+	 * planner skipped). ≤, never =.
+	 */
+	@Test
+	public void f2_run_merges_an_f2_only_stub_in_characteristic_2() {
+		MaterialiseDceRecombinations.useField("F2");
+		try {
+			FieldAwareLookup q = MaterialiseDceRecombinations.CAT.resolver();
+			ApplyMergePlanToStubs.Ctx f2 = new ApplyMergePlanToStubs.Ctx(q, LineageReplayer.withDefaultPool(q),
+					Map.of("F2", MaterialiseDceRecombinations.CAT), 2, true, false);
+			Path f = MaterialiseDceRecombinations.ROOT.resolve("derived/section15/7x8x15-r568-derived-ff56889.json");
+			ApplyMergePlanToStubs.Row row = ApplyMergePlanToStubs.process(f2, f, new int[] { 7, 8, 15 });
+			assertThat(row.mode()).isEqualTo("free-F2");
+			assertThat(row.recorded()).isEqualTo(568);
+			assertThat(row.rank()).as("F2⟨7,8,15⟩ after merges mod 2").isLessThanOrEqualTo(567);
+			assertThat(row.merges()).isPositive();
+		} finally {
+			MaterialiseDceRecombinations.useField("Q");
+		}
+	}
+
 	@Test
 	public void recombination_stub_goes_through_the_planner() {
 		Path f = MaterialiseDceRecombinations.ROOT.resolve("derived/section6/3x6x5-r68-derived-3ed65e2.json");

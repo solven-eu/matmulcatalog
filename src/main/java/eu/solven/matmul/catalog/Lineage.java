@@ -170,7 +170,9 @@ public final class Lineage {
 	 * <p>JSON: {@code {"op":"MergeShared","drop":[i…],"groups":[{"axis":"U","products":[i…],
 	 * "scale":[q…],"basisV":[i…],"basisW":[i…],"coefV":[[q…]…],"coefW":[[q…]…]}…],"child":…}}; the two
 	 * basis/coef keys name the other two axes (V,W for a U group; W,U for V; U,V for W); {@code q} an
-	 * exact rational (integer or {@code "a/b"}).</p>
+	 * exact rational (integer or {@code "a/b"}). An optional {@code "mod":p} (a prime) makes the layer a
+	 * merge in {@code GF(p)}: its input is read mod {@code p} and its output is valid over {@code GF(p)} only
+	 * (see {@link eu.solven.matmul.recombination.SharedFactorMerge}).</p>
 	 */
 	public record MergeShared(Node child, eu.solven.matmul.recombination.SharedFactorMerge.Step step) implements Node {}
 
@@ -1248,6 +1250,8 @@ public final class Lineage {
 
 	private static void appendMergeStep(StringBuilder sb, eu.solven.matmul.recombination.SharedFactorMerge.Step st) {
 		sb.append(",\"drop\":").append(java.util.Arrays.toString(st.drop()).replace(" ", ""));
+		// characteristic-p layer (F₂/F₃-only merges); absent = ℚ, the historical form
+		if (st.mod() != 0) sb.append(",\"mod\":").append(st.mod());
 		sb.append(",\"groups\":[");
 		boolean first = true;
 		for (eu.solven.matmul.recombination.SharedFactorMerge.Group g : st.groups()) {

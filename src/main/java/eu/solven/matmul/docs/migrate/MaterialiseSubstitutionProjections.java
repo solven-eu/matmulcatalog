@@ -128,7 +128,8 @@ public final class MaterialiseSubstitutionProjections {
 					if (pr <= 0 || pr >= eu.solven.matmul.recombination.Recombination.SotaResolver.UNKNOWN_RANK) {
 						continue;
 					}
-					if (hopeless(P, dn, dm, dp, pr, upper)) {
+					// free merges after the drop can win from a parent the margin alone calls hopeless
+					if (hopeless(P, dn, dm, dp, pr, upper + eu.solven.matmul.search.ProjectionMerge.slack(upper))) {
 						continue;
 					}
 					Optional<Parent> parent = parentCache.computeIfAbsent(P[0] + "x" + P[1] + "x" + P[2],
@@ -150,8 +151,12 @@ public final class MaterialiseSubstitutionProjections {
 							node = new Lineage.SubstProject(node, axis, idx);
 							how.append(" ⊖").append("nmp".charAt(axis)).append(idx).append("→").append(cur.r);
 						}
-						if (cur.r < upper && (best == null || cur.r < best.alg().r)) {
-							best = new Win(t, upper == Long.MAX_VALUE ? -1 : (int) upper, cur, node, how.toString());
+						// price after the free merges the drop exposes (ProjectionMerge; exact, recorded as MergeShared)
+						eu.solven.matmul.search.ProjectionMerge.Merged mg = eu.solven.matmul.search.ProjectionMerge
+								.after(cur, node, eu.solven.matmul.algebra.Field.Q);
+						if (mg.saved() > 0) how.append(" merge-").append(mg.saved()).append("→").append(mg.alg().r);
+						if (mg.alg().r < upper && (best == null || mg.alg().r < best.alg().r)) {
+							best = new Win(t, upper == Long.MAX_VALUE ? -1 : (int) upper, mg.alg(), mg.tree(), how.toString());
 						}
 					}
 				}
