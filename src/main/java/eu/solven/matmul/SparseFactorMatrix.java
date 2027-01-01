@@ -387,7 +387,13 @@ public final class SparseFactorMatrix implements FactorMatrix {
 	// ── FactorMatrix (double views, computed) ───────────────────────────────────────
 
 	private double valueAt(int i) {
-		if (inum != null) return lden == 1L ? inum[i] : (double) inum[i] / (double) lden;
+		if (inum != null) {
+			if (lden == 1L) return inum[i];
+			// Both exactly representable: one IEEE division, correctly rounded. Beyond 2^53 that division rounds
+			// twice (each operand first), so go exact.
+			if (inum[i] >= -(1L << 53) && inum[i] <= (1L << 53) && lden <= (1L << 53)) return (double) inum[i] / (double) lden;
+			return Rational.correctlyRounded(BigInteger.valueOf(inum[i]), BigInteger.valueOf(lden));
+		}
 		return new Rational(bnum[i], bden).doubleValue();
 	}
 

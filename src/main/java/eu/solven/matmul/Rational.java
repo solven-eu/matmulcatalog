@@ -142,10 +142,29 @@ public record Rational(BigInteger num, BigInteger den) implements Comparable<Rat
 	/** Nearest {@code double} (exact for integers and dyadic fractions within range). */
 	public double doubleValue() {
 		if (isInteger()) return num.doubleValue();
-		// A power-of-two denominator divides exactly in decimal: the double is then the exact
-		// binary value it was read from (numerical coefficients round-trip bit for bit).
-		if (den.bitCount() == 1) return new BigDecimal(num).divide(new BigDecimal(den)).doubleValue();
-		return new BigDecimal(num).divide(new BigDecimal(den), java.math.MathContext.DECIMAL128).doubleValue();
+		return correctlyRounded(num, den);
+	}
+
+	/**
+	 * {@code a / b} rounded ONCE to the nearest double (ties to even), {@code b > 0}. The quotient is computed to
+	 * 55+ bits plus a sticky bit, whose conversion by {@link BigInteger#doubleValue} (correctly rounded) is then the
+	 * correctly rounded quotient. The previous decimal route (34 digits, then to double) rounded twice, so a value a
+	 * double identifies could come back as its neighbour and re-read as another fraction: Orly's rational pins moved
+	 * their content hash through a double view (TestContentHashExact, 2027-01-01).
+	 */
+	public static double correctlyRounded(BigInteger a, BigInteger b) {
+		if (a.signum() == 0) return 0.0;
+		if (a.signum() < 0) return -correctlyRounded(a.negate(), b);
+		int s = 55 - (a.bitLength() - b.bitLength());
+		BigInteger n = s >= 0 ? a.shiftLeft(s) : a;
+		BigInteger d = s >= 0 ? b : b.shiftLeft(-s);
+		BigInteger[] qr = n.divideAndRemainder(d);
+		BigInteger q = qr[0];
+		if (qr[1].signum() != 0) {
+			q = q.shiftLeft(1).setBit(0); // sticky bit: the quotient is strictly above q·2^-s
+			s++;
+		}
+		return Math.scalb(q.doubleValue(), -s);
 	}
 
 	public Rational add(Rational o) {
