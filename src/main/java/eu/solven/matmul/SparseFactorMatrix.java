@@ -335,6 +335,20 @@ public final class SparseFactorMatrix implements FactorMatrix {
 
 	// ── exact reads ──────────────────────────────────────────────────────────────────
 
+	/**
+	 * Approximate retained heap of this matrix, for cache weighers: the small layout is two {@code int}s per
+	 * non-zero; the big layout holds one {@link BigInteger} per non-zero (object header, fields and its
+	 * {@code int[]} magnitude: ~56 bytes plus the digits), which a flat per-non-zero estimate undercounts
+	 * ~6× (a dense rational pin decoded into the parse cache, 2026-12-31).
+	 */
+	public long estimatedBytes() {
+		long base = 4L * rowIdx.length + 4L * colPtr.length + 48;
+		if (inum != null) return base + 4L * inum.length;
+		long big = 0;
+		for (BigInteger b : bnum) big += 56 + 4L * ((b.bitLength() + 31) / 32);
+		return base + 8L * bnum.length + big;
+	}
+
 	/** Are all coefficients integers (shared denominator 1)? */
 	public boolean isIntegral() {
 		return inum != null ? lden == 1L : bden.equals(BigInteger.ONE);

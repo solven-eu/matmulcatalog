@@ -32,6 +32,12 @@ import tools.jackson.databind.JsonNode;
  * (this catalog at its 2026-10-05 data commit): all 27 below every published rank →
  * {@code true}.</p>
  *
+ * <p>A contribution whose schemes do not share one verdict (some below every prior rank, some only
+ * re-encoding a known one as ternary) carries {@code by_original_source_path}: an object keyed by each
+ * scheme's {@code original_source_path} (content, never the filename) whose values override the meta's
+ * top-level keys for that scheme ({@link #provenanceFor}). First use: the six Perminov mirrors of
+ * 2026-12-20..30 (DzialoC's 109 schemes: 36 rank records over ℤ, 73 ternary re-encodings).</p>
+ *
  * <pre>mvn -q -ntp exec:java -Dexec.mainClass=eu.solven.matmul.docs.migrate.RestampContributedProvenance \
  *     -Dexec.args="--meta=references/contributions/cloudroom-math-2026.meta.json [--execute]"</pre>
  */
@@ -57,8 +63,8 @@ public final class RestampContributedProvenance {
 		JsonNode meta = SchemeIO.parseJson(new File(metaPath));
 		String source = meta.path("source").asString();
 		if (source.isBlank()) throw new IllegalArgumentException(metaPath + ": no \"source\"");
-		Map<String, Object> stamp = provenance(meta);
-		log.info("source \"{}\" → re-stamping {}", source, stamp.keySet());
+		log.info("source \"{}\" → re-stamping {} ({} per-scheme overrides)", source, provenance(meta).keySet(),
+				meta.path("by_original_source_path").size());
 
 		List<Path> files;
 		try (Stream<Path> w = Files.walk(SCHEMES_ROOT)) {
@@ -76,6 +82,7 @@ public final class RestampContributedProvenance {
 			JsonNode src = root.get("source");
 			if (src == null || !src.isTextual() || !source.equals(src.asString())) continue;
 			matched++;
+			Map<String, Object> stamp = provenanceFor(meta, root.path("original_source_path").asString(""));
 			boolean differs = false;
 			for (Map.Entry<String, Object> e : stamp.entrySet()) {
 				JsonNode current = root.get(e.getKey());
@@ -116,6 +123,17 @@ public final class RestampContributedProvenance {
 				out.put(key, v.asString());
 			}
 		}
+		return out;
+	}
+
+	/**
+	 * The provenance of one scheme: the meta's top-level keys, overridden key by key by its entry in
+	 * {@code by_original_source_path} when there is one.
+	 */
+	static Map<String, Object> provenanceFor(JsonNode meta, String originalSourcePath) {
+		Map<String, Object> out = provenance(meta);
+		JsonNode own = meta.path("by_original_source_path").path(originalSourcePath);
+		if (own.isObject()) out.putAll(provenance(own));
 		return out;
 	}
 

@@ -1302,10 +1302,14 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	 * default to --field=Q"); its F2 / F3 came from its coefficients, not from F_p leaves, so its
 	 * leaves resolve over Q (a Z-narrowest stub too: Q admits Z) — over F₂ a pinned rational leaf
 	 * without F2 dangles (⟨14,16,24⟩:3138 over Aviv Orly's ⟨2,8,8⟩:96, 2026-12-26) and a bare leaf
-	 * would rebuild other content. Characteristic-0 lookups keep replaying over their own field.
+	 * would rebuild other content. A Z lookup does the same for the same reason: a stub may carry Z from
+	 * its integer coefficients while a leaf is rational (⟨15,20,20⟩:3471 over AlphaEvolve's ⟨2,4,5⟩:32,
+	 * whose halves cancel); over Z that pin dangled, the stub was skipped as "not replayable" and every Z
+	 * concat through it was lost (⟨17,20,20⟩, ⟨19,20,20⟩, ⟨14,16,25⟩, ⟨14,16,27⟩, 2026-12-31). Q, R and C
+	 * lookups keep replaying over their own field. (VerifySchemes replays every char-0 stub over Q.)
 	 */
 	public Field replayFieldFor(List<String> tags) {
-		if ((field != Field.F2 && field != Field.F3) || tags.isEmpty()) return field;
+		if ((field != Field.F2 && field != Field.F3 && field != Field.Z) || tags.isEmpty()) return field;
 		Field own = fieldFromTags(tags);
 		if (own == Field.F2 || own == Field.F3) return field;
 		return own == Field.Z ? Field.Q : own;
@@ -1686,6 +1690,76 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		return findByHash(n, m, p, hash, true, ex);
 	}
 
+	/**
+	 * Whether a candidate's own stamps prove it cannot match {@code hash}, so {@link #findByHash} need not
+	 * decode it: it is stored in the ref's frame {@code ⟨n,m,p⟩} (its oriented hash IS its stored hash) and
+	 * carries a full 64-hex stamped content hash that does not start with {@code hash}.
+	 *
+	 * <p>Why (2026-12-31): every {@code shape@hash} ref decoded EVERY explicit file and upstream pin at its
+	 * shape to hash it — a pinned ref to a derived stub (the common case) decoded them all before falling
+	 * through to the stub. At dimension ≥ 22 a shape holds tens of pins of rank 5–10k, each a rational
+	 * decode of GBs of transient {@code Rational}/{@code BigInteger}: whole-catalog {@code RestampStubRanks}
+	 * and {@code VerifySchemes --check=rank} ran out of an 8 GB heap even on one thread. A candidate in
+	 * another frame (an oriented-form ref, e.g. a SerendipitousProduct base) or without a full stamp is
+	 * still decoded and hashed, so what matches is unchanged; a stale stamp can only make a file match
+	 * LESS, and every stamped writer stamps the content hash it computed.</p>
+	 */
+	boolean stampRulesOut(Path path, int n, int m, int p, String hash) {
+		Stamp st = stampOf(path);
+		return st.n() == n && st.m() == m && st.p() == p && st.hash() != null && st.hash().length() == 64
+				&& !st.hash().startsWith(hash);
+	}
+
+	/** Candidates {@link #findByHash} read (decoded or replayed) to hash them: the regression guard's probe. */
+	static final java.util.concurrent.atomic.AtomicLong HASH_CANDIDATES_READ = new java.util.concurrent.atomic.AtomicLong();
+
+	/**
+	 * A file's declared stored shape and stamped content hash (null when absent; -1 dims when unreadable),
+	 * whether it is an upstream pin stub, and whether it is a lineage-only stub (no matrices).
+	 */
+	public record Stamp(int n, int m, int p, String hash, boolean pin, boolean lineageStub) {}
+
+	/**
+	 * {@code path}'s {@link Stamp}, read once (memoised until {@link #invalidateCache} /
+	 * {@link #onSchemeWritten}): what a {@code shape@hash} scan needs without re-parsing every candidate.
+	 */
+	public static Stamp stampOf(Path path) {
+		long mtime = mtimeOf(path);
+		Stamped hit = stampMemo.get(path);
+		if (hit != null && hit.mtime() == mtime) return hit.stamp();
+		Stamp st = readStamp(path);
+		// A file rewritten behind the writers' back (no onSchemeWritten) is re-read: keyed by mtime too.
+		stampMemo.put(path, new Stamped(st, mtime));
+		return st;
+	}
+
+	private record Stamped(Stamp stamp, long mtime) {}
+
+	private static long mtimeOf(Path path) {
+		try {
+			return java.nio.file.Files.getLastModifiedTime(path).toMillis();
+		} catch (java.io.IOException e) {
+			return -1;
+		}
+	}
+
+	/** {@link Stamp} per path; dropped with the parse cache ({@link #invalidateCache}, {@link #onSchemeWritten}). */
+	private static final java.util.concurrent.ConcurrentHashMap<Path, Stamped> stampMemo = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static Stamp readStamp(Path path) {
+		try {
+			tools.jackson.databind.JsonNode root = SchemeIO.parseJson(path.toFile());
+			tools.jackson.databind.JsonNode d = root.path("n");
+			boolean pin = eu.solven.matmul.io.UpstreamPinStubs.pinOf(root).isPresent();
+			boolean lineageStub = SchemeIO.readLineage(root).isPresent() && !root.has("u") && !root.has("u_sparse");
+			if (!d.isArray() || d.size() != 3) return new Stamp(-1, -1, -1, SchemeIO.readHash(root), pin, lineageStub);
+			return new Stamp(d.get(0).asInt(), d.get(1).asInt(), d.get(2).asInt(), SchemeIO.readHash(root), pin,
+					lineageStub);
+		} catch (Exception e) {
+			return new Stamp(-1, -1, -1, null, false, false);
+		}
+	}
+
 	private static boolean isExcluded(Path path, Path exclude) {
 		return exclude != null && path.toAbsolutePath().normalize().equals(exclude);
 	}
@@ -1694,6 +1768,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		List<WithSource> exactHits = new ArrayList<>(), prefixHits = new ArrayList<>();
 		for (Path path : findFiles(n, m, p)) {
 			if (isExcluded(path, exclude)) continue;
+			if (stampRulesOut(path, n, m, p, hash)) continue;
+			HASH_CANDIDATES_READ.incrementAndGet();
 			NonCubicBilinearAlgorithm alg;
 			if (stubPass) {
 				if (!REPLAYED_PATHS.contains(path) && !isDerivedStubUnderCap(path, hash)) continue;
@@ -1800,6 +1876,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	public static void invalidateCache() {
 		INDEX_CACHE.clear();
 		PARSE_CACHE.invalidateAll();
+		stampMemo.clear();
+		eu.solven.matmul.io.UpstreamPin.invalidateDecoded();
 		REPLAYED_PATHS.clear();
 		FAILED_REPLAYS.clear();
 		// Drop the manifest-derived caches too — a bulk catalog mutation may have
@@ -1831,6 +1909,8 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 		// (in case it was loaded before the overwrite).
 		PARSE_CACHE.invalidate(file.toPath());
 		PARSE_CACHE.invalidate(file.toPath().toAbsolutePath());
+		stampMemo.remove(file.toPath());
+		stampMemo.remove(file.toPath().toAbsolutePath());
 		REPLAYED_PATHS.remove(file.toPath());
 		REPLAYED_PATHS.remove(file.toPath().toAbsolutePath());
 		FAILED_REPLAYS.remove(file.toPath());

@@ -48,7 +48,7 @@ public final class UpstreamPinStubs {
 			return Optional.empty();
 		}
 		try {
-			return Optional.of(pin.get().build());
+			return Optional.of(pin.get().buildCached());
 		} catch (IOException | RuntimeException e) {
 			LOG.warn("pin stub not decodable ({}): {}", pin.get().ref(), e.toString());
 			return Optional.empty();

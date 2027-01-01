@@ -311,8 +311,8 @@ public final class Lineage {
 	 * {@link SerendipitousBudProduct} and
 	 * {@code references/SERENDIPITOUS_PARTIAL_PRODUCT.md}.
 	 */
-	public record SerendipitousProduct(Node base, int n2, int m2, int p2, java.util.SortedMap<String, Node> innerPins)
-			implements Node {
+	public record SerendipitousProduct(Node base, int n2, int m2, int p2, java.util.SortedMap<String, Node> innerPins,
+			SerendipitousBudProduct.Grouping grouping) implements Node {
 		/**
 		 * @param innerPins the inner blocks the product was built from, frozen: oriented shape
 		 *                  {@code "NxMxP"} (the second factor ⟨n2,m2,p2⟩ and every enlarged fusion
@@ -323,19 +323,35 @@ public final class Lineage {
 		 *                  present, a shape absent from the map is unavailable to the replay (it
 		 *                  was not used by the recorded build), so the build is reproduced exactly.
 		 *                  Unit-axis blocks are never recorded: they are the naive scheme, built in code.
+		 * @param grouping  the bud grouping of {@code base} the build used (JSON key {@code grouping}):
+		 *                  when present the replay builds exactly that grouping
+		 *                  ({@link SerendipitousBudProduct#productFromGrouping}) instead of searching
+		 *                  {@link SerendipitousBudProduct#candidateDecompositions} for the cheapest, so the
+		 *                  build no longer depends on that family or its greedy. {@code null} = legacy:
+		 *                  re-derived at every replay.
 		 */
 		public SerendipitousProduct {
 			if (innerPins != null) innerPins = java.util.Collections.unmodifiableSortedMap(new java.util.TreeMap<>(innerPins));
 		}
 
+		/** A node without a recorded grouping (re-derived at replay). */
+		public SerendipitousProduct(Node base, int n2, int m2, int p2, java.util.SortedMap<String, Node> innerPins) {
+			this(base, n2, m2, p2, innerPins, null);
+		}
+
 		/** A legacy (unfrozen) node: inner blocks follow the catalog-best. */
 		public SerendipitousProduct(Node base, int n2, int m2, int p2) {
-			this(base, n2, m2, p2, null);
+			this(base, n2, m2, p2, null, null);
 		}
 
 		/** This node with its inner blocks frozen to {@code pins}. */
 		public SerendipitousProduct withInnerPins(java.util.Map<String, Node> pins) {
-			return new SerendipitousProduct(base, n2, m2, p2, new java.util.TreeMap<>(pins));
+			return new SerendipitousProduct(base, n2, m2, p2, new java.util.TreeMap<>(pins), grouping);
+		}
+
+		/** This node with its bud grouping recorded. */
+		public SerendipitousProduct withGrouping(SerendipitousBudProduct.Grouping g) {
+			return new SerendipitousProduct(base, n2, m2, p2, innerPins, g);
 		}
 	}
 
@@ -362,6 +378,38 @@ public final class Lineage {
 	public record SubstProject(Node child, int axis, int index) implements Node {}
 
 	private static final char[] AXIS_LETTERS = { 'n', 'm', 'p' };
+
+	/**
+	 * The JSON of a recorded bud grouping, in build order:
+	 * {@code {"trivial":[…],"buds":[["U",t,…],…],"grids":[["AxBxC",t,…],…]}} — each bud a tuple of its type
+	 * then its terms, each combined bud a tuple of its {@code ⟨a,b,c⟩} then its terms (row-major), so the
+	 * formatter keeps one bud per line — plus {@code "fused":false} only for the unfused fallback. Empty
+	 * {@code buds} / {@code grids} are omitted.
+	 */
+	public static String groupingJson(SerendipitousBudProduct.Grouping g) {
+		StringBuilder sb = new StringBuilder("{\"trivial\":[").append(joinInts(g.dec().trivial())).append("]");
+		if (!g.dec().buds().isEmpty()) {
+			sb.append(",\"buds\":[");
+			for (int i = 0; i < g.dec().buds().size(); i++) {
+				SerendipitousBudProduct.Bud b = g.dec().buds().get(i);
+				if (i > 0) sb.append(",");
+				sb.append("[\"").append(b.type()).append("\",").append(joinInts(b.terms())).append("]");
+			}
+			sb.append("]");
+		}
+		if (!g.dec().grids().isEmpty()) {
+			sb.append(",\"grids\":[");
+			for (int i = 0; i < g.dec().grids().size(); i++) {
+				SerendipitousBudProduct.GridBud gb = g.dec().grids().get(i);
+				if (i > 0) sb.append(",");
+				sb.append("[\"").append(gb.a()).append("x").append(gb.b()).append("x").append(gb.c()).append("\",")
+						.append(joinInts(gb.terms())).append("]");
+			}
+			sb.append("]");
+		}
+		if (!g.fused()) sb.append(",\"fused\":false");
+		return sb.append("}").toString();
+	}
 
 	/**
 	 * τ-theorem-style disjoint-MM-sum decomposition (Pan 1980 / Schönhage
@@ -1050,6 +1098,8 @@ public final class Lineage {
 						.append(",\"n2\":").append(sp.n2).append(",\"m2\":").append(sp.m2)
 						.append(",\"p2\":").append(sp.p2).append(",\"base\":");
 				renderJson(sp.base, sb, seen, sameIds, nextId);
+				// grouping after base, before innerPins: MatrixJsonFormatter.canonicalOrder keeps that order.
+				if (sp.grouping != null) sb.append(",\"grouping\":").append(groupingJson(sp.grouping));
 				// innerPins LAST (after base): MatrixJsonFormatter.canonicalOrder keeps it there, so a
 				// JSON-tree writer that appends it (FreezeLineageLeaves) agrees with this renderer.
 				if (sp.innerPins != null) {

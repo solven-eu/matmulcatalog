@@ -116,12 +116,16 @@ it is canonical: "drop every zero product" has one answer).
 - **`mergeable_products`** [exists, 2026-12-30] — dead products + the best axis's slice saving
   (`SharedProductCensus`): realisable by one merge layer, a **bound** on what merging saves (not the
   optimum: merging can create new coincidences on another axis). Absent = not computed.
-- **`shared_savings`** [proposed] — products saved *inside the lineage*, by mechanism, read from the
-  nodes' `saved` (§3b): `{"serendipitous": 12, "merge": 3, "ta": 8, "pair_fused": 2}`. Today only
-  `ta_fusion` exists (re-derived).
-- **SPA** [proposed] — a "shared products" column (`mergeable_products`, and `shared_savings` total)
-  with a filter "has mergeable products" (the free-record hunting list); in the lineage view, fusion
-  and merge nodes highlighted with their `saved` (a serendipitous node lists its buds → target blocks).
+- **`shared_savings`** [exists for the merge mechanism, 2026-12-31] — an integer: the products the
+  `MergeShared` layers of the file's *own* lineage saved (`Lineage.mergeSharedSavings`, summed `saved`),
+  i.e. the rank under the merges minus the scheme's rank. Read from the lineage record, no replay; not
+  inherited through pinned leaves; omitted when 0. Guard: `TestManifestSharedSavings` (replays both
+  sides). A per-mechanism split (`{"serendipitous": 12, "merge": 3, "ta": 8, "pair_fused": 2}`) is
+  still proposed; `ta_fusion` carries the TA part (re-derived).
+- **SPA** — the rank cell shows a `−k shared` badge when `shared_savings > 0`, and the sort menu has
+  "shared savings ↓" [exists, 2026-12-31]. Proposed: a `mergeable_products` column with a filter "has
+  mergeable products" (the free-record hunting list); in the lineage view, fusion and merge nodes
+  highlighted with their `saved` (a serendipitous node lists its buds → target blocks).
 
 ### (d) Related external techniques
 

@@ -1,0 +1,19 @@
+{
+  "_comment": "Per-scheme provenance of the 2 Paradigma 2026 pins written by ImportUpstreamSchemeRepos --pin-large on 2026-12-31, audited the same day (RestampContributedProvenance, by_original_source_path).",
+  "source": "Paradigma 2026",
+  "year": 2026,
+  "source_url": "https://github.com/paradigma-inc/matmul",
+  "discovery": "TBD",
+  "notes": "Paradigma (Alessio Morosini), Perminov's issue #30 (2026-12-17), github.com/paradigma-inc/matmul (Apache-2.0): a GF(2) flip-graph scheme for <7,7,9> at rank 313 and its 2-adic lift to a rational scheme (denominators 1, 3, 9).",
+  "by_original_source_path": {
+    "7x7x9_m313_Q.json": {
+      "discovery": "true",
+      "discovery_note": "Audit 2026-12-31 against Perminov's status.json at b764e5c, the catalogue when issue #30 was posted (2026-12-17): ZT/Z/Q = 314/314/314. Q rank 314 → 313: the first characteristic-0 scheme at 313 (rational, denominators 1, 3, 9; valid over Q, R, C, F2, not Z or F3). Perminov's integer Z<7,7,9>=313 (schemes/results/Z/, 8e63d705) followed on 2026-12-20, after the issue."
+    },
+    "7x7x9_m313_Z2.json": {
+      "discovery": "false",
+      "attribution_for_rank": "Perminov 2023 (GF(2) rank 313: schemes/results/improved_Z2/7x7x9_m313_Z2.json, commit 30ca877f, before 2026-12-17)",
+      "discovery_note": "The GF(2) scheme Paradigma lifted to Q<7,7,9>=313 (issue #30). GF(2) rank 313 was already known; this scheme is not equivalent to Perminov's (that one has no lift mod 4, certificate in the origin repository)."
+    }
+  }
+}
