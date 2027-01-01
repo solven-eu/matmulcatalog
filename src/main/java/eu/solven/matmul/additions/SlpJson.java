@@ -136,6 +136,34 @@ public final class SlpJson {
 		return slp;
 	}
 
+	/**
+	 * The {@code slp} object of a scheme whose program stays <b>upstream</b>: the counts, the honesty
+	 * tier and who produced it, plus {@code upstream}, the pin ({@code Upstream(...)} ref) of the
+	 * contributor's addition-reduced file that holds the program. No {@code a}/{@code b}/{@code out}
+	 * sides: a third party's program is never copied (the pin-only rule, 2026-12-22, covers programs
+	 * as well as coefficients). {@link #isPinnedProgram} recognises it; {@code VerifySchemes --check=slp}
+	 * replays the pinned file's program against the scheme's matrices.
+	 */
+	public static ObjectNode toPinnedJson(JsonMapper mapper, SchemeSlp s, String optimality, String method,
+			String source, String upstreamRef) {
+		ObjectNode slp = mapper.createObjectNode();
+		slp.put("additions", s.additions());
+		slp.put("scalar_mults", s.scalarMults());
+		slp.put("optimality", optimality);
+		slp.put("optimality_method", method);
+		if (source != null) {
+			slp.put("source", source);
+		}
+		slp.put("upstream", upstreamRef);
+		return slp;
+	}
+
+	/** Is {@code slp} a program held upstream ({@link #toPinnedJson}): an {@code upstream} ref, no sides? */
+	public static boolean isPinnedProgram(JsonNode slp) {
+		return slp != null && slp.isObject() && slp.path("upstream").isString() && !slp.has("a") && !slp.has("b")
+				&& !slp.has("out");
+	}
+
 	/** Reads our object layout; empty for a missing / array-form / malformed {@code slp}. */
 	public static Optional<SchemeSlp> readScheme(JsonNode slp) {
 		if (slp == null || !slp.isObject() || !slp.has("a") || !slp.has("b") || !slp.has("out")) {

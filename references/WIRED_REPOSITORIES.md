@@ -36,7 +36,7 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 | `ganador1` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [Ganador1/FastMatrixMultiplication](https://github.com/Ganador1/FastMatrixMultiplication) | perminov-mirror | MIT | 0 | Perminov | Arangio 2026 | [\[112\]](../REFERENCES.md#112-arangio-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 | `hawktalktech` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [hawktalktech/FastMatrixMultiplication](https://github.com/hawktalktech/FastMatrixMultiplication) | perminov-mirror | MIT | 0 | Perminov | hawktalktech 2026 | [\[113\]](../REFERENCES.md#113-hawktalktech-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 | `paradigma` | [paradigma-inc/matmul](https://github.com/paradigma-inc/matmul) `main` | direct | Apache-2.0 | 0 | Perminov | Paradigma 2026 | [\[114\]](../REFERENCES.md#114-paradigma-2026) | [solven-eu/matmul](https://github.com/solven-eu/matmul) |
-| `smrt` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [lclarko/smrt-fmm-schemes](https://github.com/lclarko/smrt-fmm-schemes) | perminov-mirror | MIT | 0 | Perminov + SLP | Clark 2026 | [\[115\]](../REFERENCES.md#115-clark-2026-smrt) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
+| `smrt` | [lclarko/smrt-fmm-schemes](https://github.com/lclarko/smrt-fmm-schemes) `main` | direct | MIT | 0 | Perminov + SLP | Clark 2026 | [\[115\]](../REFERENCES.md#115-clark-2026-smrt) | [solven-eu/smrt-fmm-schemes](https://github.com/solven-eu/smrt-fmm-schemes) |
 | `taiwancapex` | [dronperminov/FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) `master`<br>origin [taiwancapex/nullcline](https://github.com/taiwancapex/nullcline) | perminov-mirror | MIT | 0 | Perminov | TaiwanCapex 2026 | [\[116\]](../REFERENCES.md#116-taiwancapex-2026) | [solven-eu/FastMatrixMultiplication](https://github.com/solven-eu/FastMatrixMultiplication) |
 
 ## Entries
@@ -70,9 +70,9 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 
 - **Authors**: Greg Sidebottom ([GitHub](https://github.com/gsidebottom))
 - **Citation**: Greg Sidebottom, mat_mul: matrix multiplication schemes — rank and operation-count records, in PLinOpt format, with Lean 4 proofs, github.com/gsidebottom/mat_mul — licensed Apache-2.0
-- **Path pattern**: `^(?:schemes|large|products)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
+- **Path pattern**: `^(?:schemes|large|products|oblique)/[^/]+/(\d+)x(\d+)x(\d+)_m(\d+)(?:_(ZT|Z|Q))?\.json\.gz$`
 - **Perminov mirror**: `schemes/known/gsidebottom`
-- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom.
+- **Notes**: Above dimension 16 every file is a pinned stub (Upstream(...) lineage atom). Perminov mirrors four schemes under known/gsidebottom. oblique/ (the oblique-deletion records of 2026-11-29) is read since 2026-12-31; constructions/ holds no scheme file (rebuilt on demand upstream).
 
 ### `he-oblique` — He 2026
 
@@ -268,11 +268,10 @@ The third-party repositories the 3-hourly sync (`ImportUpstreamSchemeRepos`) rea
 ### `smrt` — Clark 2026
 
 - **Authors**: Lane Clark ([GitHub](https://github.com/lclarko))
-- **Citation**: Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50; origin github.com/lclarko/smrt-fmm-schemes, MIT), read from Andrew Perminov's FastMatrixMultiplication (schemes/known/smrt-fmm-schemes)
-- **Path pattern**: `^schemes/known/smrt-fmm-schemes/(\d+)x(\d+)x(\d+)_m(\d+)(?:_cr\d+)?(?:_alt)?(?:_cn\d+)?_([A-Za-z0-9]+?)(_reduced)?\.json$`
+- **Citation**: Lane Clark (lclarko), SMRT addition-reduced ternary schedules (Perminov's issues #33, #34, #50), github.com/lclarko/smrt-fmm-schemes — licensed MIT
+- **Path pattern**: `^(?:schemes(?:/[^/]+)?|examples/[^/]+)/(\d+)x(\d+)x(\d+)_m(\d+)(?:_cr\d+)?(?:_alt)?(?:_cn\d+)?_([A-Za-z0-9]+?)(_reduced)?\.json$`
 - **Perminov mirror**: `schemes/known/smrt-fmm-schemes`
-- **Licence note**: MIT is the licence of Perminov's repository and of the origin lclarko/smrt-fmm-schemes
-- **Notes**: Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks. The origin holds more (196 programs, releases 1.1-1.4 under schemes/<version>/) but is a SHA-256 object-format repository (64-hex commit ids), which an Upstream(...) pin (commit=<40 hex>) cannot name yet: read from Perminov's mirror (2026-12-20, 12-23, 12-30) until UpstreamPin accepts SHA-256 commits. solven-eu/smrt-fmm-schemes (a fork of the origin) exists for that day.
+- **Notes**: Addition-reduced ternary programs (Perminov's _reduced layout) at known ranks: releases under schemes/<version>/ (1.1-1.4), schemes/supplement/ and examples/. A SHA-256 object-format repository: its pins carry 64-hex commit ids (UpstreamPin.COMMIT_ID, since 2027-01). Until then it was read from Perminov's mirror (known/smrt-fmm-schemes, 161 of its programs, 2026-12-20, 12-23, 12-30), where no _reduced file was ever pinned. paths/ holds flip-graph paths (move sequences), not schemes: not read.
 
 ### `taiwancapex` — TaiwanCapex 2026
 

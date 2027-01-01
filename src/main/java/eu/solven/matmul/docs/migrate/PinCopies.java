@@ -330,7 +330,7 @@ public final class PinCopies {
 			}
 			String out = new String(raw, StandardCharsets.UTF_8).trim();
 			String sha = out.isEmpty() ? "" : out.split("\\s+")[0];
-			if (!sha.matches("[0-9a-f]{40}")) throw new IOException("cannot resolve " + repo + "@" + branch + ": " + out);
+			if (!UpstreamPin.isCommitId(sha)) throw new IOException("cannot resolve " + repo + "@" + branch + ": " + out);
 			return sha;
 		}
 
