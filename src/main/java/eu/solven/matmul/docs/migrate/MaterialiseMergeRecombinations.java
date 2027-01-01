@@ -162,6 +162,46 @@ public final class MaterialiseMergeRecombinations {
 		return best;
 	}
 
+	/** Opaque per-thread leaf memo for {@link #searchWithBase} callers outside this package. */
+	public static final class LeafMemo {
+		final Map<String, List<MaterialiseDceRecombinations.Leaf>> map = new HashMap<>();
+	}
+
+	/** Selects the catalog field every helper below prices against (e.g. {@code "Q"}). */
+	public static void useField(String field) {
+		MaterialiseDceRecombinations.useField(field);
+	}
+
+	/** Every catalog file of shape {@code d} over the selected field. */
+	public static List<Path> catalogFiles(int[] d) {
+		return MaterialiseDceRecombinations.CAT.files(d[0], d[1], d[2]);
+	}
+
+	/** The catalog-best rank of {@code d} over the selected field. */
+	public static int catalogBest(int[] d) {
+		return MaterialiseDceRecombinations.CAT.best(d[0], d[1], d[2]);
+	}
+
+	/**
+	 * {@link #search} over ONE explicit base (every orientation, deduped by supports) — for probes that
+	 * generate bases (flip walks) rather than read them from the catalog. {@code node} is the lineage the
+	 * base would carry once registered; a probe may pass a placeholder atom.
+	 */
+	public static Found searchWithBase(LineageReplayer replayer, NonCubicBilinearAlgorithm base, Lineage.Node node,
+			LeafMemo memo, int[] d, int top, int restarts) {
+		List<MaterialiseDceRecombinations.Base> bases = new ArrayList<>();
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		for (int[] perm : NonCubicBilinearAlgorithm.ORIENT_PERMS) {
+			NonCubicBilinearAlgorithm o = base.orientByPerm(perm);
+			if (!seen.add(eu.solven.matmul.recombination.BlockSplitSearch.poolContentKey(o))) continue;
+			Lineage.Node on = Arrays.equals(perm, new int[] { 0, 1, 2 }) ? node
+					: new Lineage.OrientAs(node, o.n, o.m, o.p, perm.clone());
+			bases.add(new MaterialiseDceRecombinations.Base(o.n + "x" + o.m + "x" + o.p + "/" + Lineage.axisMapToStr(perm), o,
+					on, AnalyticalMaskSearch.SchemeSupports.extract(o)));
+		}
+		return search(replayer, bases, memo.map, d, top, restarts);
+	}
+
 	/** The representative with the most rank-one factors among the rank-best ones. */
 	static MaterialiseDceRecombinations.Leaf pickLeaf(List<MaterialiseDceRecombinations.Leaf> reps) {
 		if (reps.isEmpty()) return null;
