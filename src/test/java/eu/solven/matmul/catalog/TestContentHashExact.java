@@ -144,11 +144,12 @@ public class TestContentHashExact {
 	/** Every exact coefficient is what {@link Rational#ofDouble} reads back from its own double. */
 	static boolean doubleIdentifiable(NonCubicBilinearAlgorithm a) {
 		for (eu.solven.matmul.FactorMatrix f : List.of(a.u(), a.v(), a.w())) {
-			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s) || s.isIntegral()) continue;
+			// Small integers are exact in a double; a big-layout integer may not be (Orly's 90-digit Z pins).
+			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s) || (s.isIntegral() && !s.isBig())) continue;
 			boolean[] ok = { true };
 			for (int k = 0; k < s.cols() && ok[0]; k++) {
 				s.forEachExactInColumn(k, (row, q) -> {
-					if (ok[0] && !q.isInteger() && !Rational.ofDouble(q.doubleValue()).equals(q)) ok[0] = false;
+					if (ok[0] && !Rational.ofDouble(q.doubleValue()).equals(q)) ok[0] = false;
 				});
 			}
 			if (!ok[0]) return false;
