@@ -138,6 +138,9 @@ public final class SchemeIO {
 			if (pinned.isPresent()) return pinned.get();
 		}
 		if (isReduced(root)) return readReduced(root);
+		// dimension/format + rank + dense rows (Lyle's repositories; Perminov's results/ since 2026-12-29):
+		// never claims a file carrying "n", so our own layouts are unaffected.
+		if (eu.solven.matmul.io.DenseRowSchemeJson.matches(root)) return eu.solven.matmul.io.DenseRowSchemeJson.read(root);
 		return root.has("u_sparse") ? fromJsonSparse(root) : fromJson(root);
 	}
 

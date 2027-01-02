@@ -76,7 +76,9 @@ jobs:
       # factor matrices must be imported too, or the catalog keeps STALE schemes while
       # the digest advertises better ranks (the 186-shape ≤16 gap: digest ⟨13,15,16⟩=1885
       # but the imported scheme was 1908). This is the Java port of the removed
-      # tools/import_dronperminov.py — it imports any NEW or strictly-better upstream scheme.
+      # tools/import_dronperminov.py — it pins (commit + sha256, never copies) any NEW or strictly-better
+      # upstream scheme, plus a known/tensor file that beats the catalog in its class. A file it cannot read
+      # is a workflow warning annotation: 22 files in Perminov's 2026-12-29 layout failed silently for 3 days.
       - name: Import Perminov schemes (factor matrices)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # authenticated tree listing (rate limit)
