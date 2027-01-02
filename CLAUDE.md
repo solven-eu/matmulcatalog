@@ -260,7 +260,10 @@ canonical user-facing version is the "Fields covered" legend in the SPA
 - **Sweeps default to `--field=Q`** (user requirement). All char-0 NC
   search/sweep/gap-closing work runs over `Q` — the FMM/Perminov digest
   scope; a `Q` lookup admits Z+Q ingredients. R and Q are often the same
-  in practice (the catalog holds ~1 R-only scheme), but `Q` is required
+  in practice (2027-01: the catalog holds no R-only scheme and 3 C-only
+  ones — AlphaEvolve ⟨4,4,4⟩=48 and ⟨3,4,7⟩=63, Kaporin ⟨4,4,4⟩=48 — each
+  with a Q scheme at the same rank; turning a numerical or complex scheme
+  into an exact Q one: `search.SnapAndSolve`), but `Q` is required
   by default. Pass `R` only when R-only ingredients are deliberately
   wanted — and treat an R-only *derived* stub (a composition of Q/Z
   atoms stamped `["R","C"]`, e.g. `17x19x20-r3780`) as field drift to
