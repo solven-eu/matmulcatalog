@@ -68,6 +68,9 @@ import tools.jackson.databind.JsonNode;
  *   --min-dim=N / --max-dim=N          restrict to schemes whose largest dimension lies in [N, M]
  *                                      (e.g. --check=rank --min-dim=22: the heavy replays alone)
  *   --stubs-only                       restrict to lineage-only stubs
+ *   --no-group                         rank check: keep the directory-walk order (default: stubs that
+ *                                      share lineage leaves are checked next to each other, so the
+ *                                      replayer's bounded caches hit; see groupBySharedLeaves)
  *   --files=@list.txt                  only the files the list names (one path per line, e.g. the
  *                                      changed files of a pull request; missing files are skipped)
  *   --sample-above=D                   the rank check (a full replay) runs on every scheme of max dim
@@ -145,32 +148,71 @@ public final class VerifySchemes {
 		if (sampleAbove != Integer.MAX_VALUE && checks.contains(Check.RANK)) {
 			log.info("rank check: derived stubs above dim {} sampled, slot {}/{}", sampleAbove, rotation[0] + 1, rotation[1]);
 		}
-		AtomicInteger rankSampledOut = new AtomicInteger();
 		log.info("VerifySchemes: {} files under {} | checks={} field={} shapes={}",
 				files.size(), root, checks, fieldFilter.map(Enum::name).orElse("*"),
 				shapeFilter.isEmpty() ? "*" : shapeFilter);
+		if (checks.contains(Check.RANK) && !argv.contains("--no-group")) {
+			long tg = System.nanoTime();
+			files = groupBySharedLeaves(files);
+			log.info("rank check: files ordered by shared lineage leaves ({}ms; --no-group keeps the walk order)",
+					(System.nanoTime() - tg) / 1_000_000);
+		}
 
+		Run run = run(files, new Filter(fieldFilter, shapeFilter, minDim, maxDim, stubsOnly),
+				new RankSample(sampleAbove, rotation[0], rotation[1]), checks, lookup);
+		List<String> failures = run.failures();
+		log.info("=== VerifySchemes done: scanned={} skipped={} failures={} (rank check sampled out on {}) ===",
+				run.scanned(), run.skipped(), failures.size(), run.rankSampledOut());
+		failures.stream().limit(maxReport).forEach(m -> log.error("  [FAIL] {}", m));
+		if (failures.size() > maxReport) {
+			log.error("  … and {} more (raise --max-report to see all)", failures.size() - maxReport);
+		}
+		if (!failures.isEmpty()) {
+			System.exit(1);
+		}
+		log.info("OK: all selected checks passed.");
+	}
+
+	/** Which files a run checks. */
+	record Filter(Optional<Field> field, Set<String> shapes, int minDim, int maxDim, boolean stubsOnly) {
+		static final Filter ALL = new Filter(Optional.empty(), Set.of(), 0, Integer.MAX_VALUE, false);
+	}
+
+	/** {@code --sample-above=D --rotation=K/N}: which derived stubs above D get the rank check this run. */
+	record RankSample(int above, int slot, int of) {
+		static final RankSample NONE = new RankSample(Integer.MAX_VALUE, 0, 1);
+	}
+
+	/**
+	 * A run's outcome: failure messages (in completion order), files checked, files skipped by the filter, and
+	 * files whose rank check the sample left out.
+	 */
+	record Run(List<String> failures, int scanned, int skipped, int rankSampledOut) {}
+
+	/** The selected checks over {@code files}, in parallel, in list order per worker (the driver's loop). */
+	static Run run(List<Path> files, Filter filter, RankSample sample, Set<Check> checks, FieldAwareLookup lookup) {
 		List<String> failures = java.util.Collections.synchronizedList(new ArrayList<>());
 		AtomicInteger scanned = new AtomicInteger(), skipped = new AtomicInteger(), processed = new AtomicInteger();
+		AtomicInteger rankSampledOut = new AtomicInteger();
 		long t0 = System.nanoTime();
 		// Parallel: every check is per-file (the lookup and the replayer are shared and
 		// thread-safe); the `rank` check replays ~8k stubs, which is hours sequentially.
 		files.parallelStream().forEach(f -> {
 			try {
 				JsonNode root2 = SchemeIO.parseJson(f.toFile());
-				if (!matchesShape(root2, shapeFilter) || !matchesDims(root2, minDim, maxDim)
-						|| stubsOnly && !SchemeIO.isStub(root2)) {
+				if (!matchesShape(root2, filter.shapes()) || !matchesDims(root2, filter.minDim(), filter.maxDim())
+						|| filter.stubsOnly() && !SchemeIO.isStub(root2)) {
 					skipped.incrementAndGet();
 					return;
 				}
 				List<String> declared = SchemeIO.fieldTags(root2);
-				if (fieldFilter.isPresent() && !declared.contains(fieldFilter.get().name())) {
+				if (filter.field().isPresent() && !declared.contains(filter.field().get().name())) {
 					skipped.incrementAndGet();
 					return;
 				}
 				scanned.incrementAndGet();
 				Set<Check> fileChecks = checks;
-				if (checks.contains(Check.RANK) && !inRankSample(f, root2, sampleAbove, rotation[0], rotation[1])) {
+				if (checks.contains(Check.RANK) && !inRankSample(f, root2, sample.above(), sample.slot(), sample.of())) {
 					fileChecks = java.util.EnumSet.copyOf(checks);
 					fileChecks.remove(Check.RANK);
 					rankSampledOut.incrementAndGet();
@@ -189,17 +231,71 @@ public final class VerifySchemes {
 						done, files.size(), failures.size(), (System.nanoTime() - t0) / 1_000_000);
 			}
 		});
+		return new Run(new ArrayList<>(failures), scanned.get(), skipped.get(), rankSampledOut.get());
+	}
 
-		log.info("=== VerifySchemes done: scanned={} skipped={} failures={} (rank check sampled out on {}) ===",
-				scanned.get(), skipped.get(), failures.size(), rankSampledOut.get());
-		failures.stream().limit(maxReport).forEach(m -> log.error("  [FAIL] {}", m));
-		if (failures.size() > maxReport) {
-			log.error("  … and {} more (raise --max-report to see all)", failures.size() - maxReport);
+	/**
+	 * {@code files} reordered so that stubs standing on the same lineage leaves are checked next to each other
+	 * (2027-01-01). The rank check replays every stub, and at dim ≥ 22 a replay is mostly its leaves: dim-9..16
+	 * stubs replayed in turn, and pins of rank 5–10k decoded. The replayer's caches are bounded (an eighth of the
+	 * heap for stubs, an eighth for pins), and the directory walk interleaves shapes so that a leaf shared by many
+	 * stubs of different sections had been evicted by the time the next one needed it: the same leaves were
+	 * rebuilt over and over (17,188 stubs at dim ≥ 22 took 2 h 50 min). A parallel stream over a list splits it
+	 * into contiguous runs, so adjacency in the list is adjacency in each worker.
+	 *
+	 * <p>The key is the stub's leaf refs, heaviest first (by the ref's shape volume), so stubs sharing their
+	 * heaviest leaf form one run, sub-grouped by the next. Files without a lineage (explicit schemes, unreadable
+	 * ones) keep their relative order after the stubs. Only the order changes: every file is still checked once,
+	 * with the same checks, so the failures are the same set (TestVerifySchemesGrouping).</p>
+	 */
+	static List<Path> groupBySharedLeaves(List<Path> files) {
+		record Keyed(Path path, String key, int index) {}
+		List<Path> in = new ArrayList<>(files);
+		List<Keyed> keyed = java.util.stream.IntStream.range(0, in.size()).parallel().mapToObj(i -> {
+			Path f = in.get(i);
+			String key = null;
+			try {
+				JsonNode lineage = eu.solven.matmul.search.ProvenOuterBases.readHeadLineage(f.toFile());
+				if (lineage != null) key = leafKey(lineage);
+			} catch (Exception e) {
+				// unreadable here: the check itself reports it, in walk order
+			}
+			return new Keyed(f, key, i);
+		}).collect(Collectors.toList());
+		keyed.sort(java.util.Comparator.comparing((Keyed k) -> k.key() == null)
+				.thenComparing(k -> k.key() == null ? "" : k.key())
+				.thenComparingInt(Keyed::index));
+		return keyed.stream().map(Keyed::path).collect(Collectors.toList());
+	}
+
+	/** The lineage's leaf refs ({@code ref} of every {@code Atom}, pins included), distinct, heaviest first. */
+	static String leafKey(JsonNode lineage) {
+		java.util.Set<String> refs = new java.util.TreeSet<>();
+		collectRefs(lineage, refs);
+		return refs.stream()
+				.sorted(java.util.Comparator.comparingLong(VerifySchemes::refVolume).reversed()
+						.thenComparing(java.util.Comparator.naturalOrder()))
+				.collect(Collectors.joining("|"));
+	}
+
+	private static void collectRefs(JsonNode node, java.util.Set<String> refs) {
+		if (node == null) return;
+		if (node.isObject()) {
+			JsonNode ref = node.get("ref");
+			if (ref != null && ref.isString()) refs.add(ref.asString());
+			for (JsonNode child : node) collectRefs(child, refs);
+		} else if (node.isArray()) {
+			for (JsonNode child : node) collectRefs(child, refs);
 		}
-		if (!failures.isEmpty()) {
-			System.exit(1);
-		}
-		log.info("OK: all selected checks passed.");
+	}
+
+	private static final java.util.regex.Pattern REF_SHAPE = java.util.regex.Pattern.compile("(\\d+)x(\\d+)x(\\d+)");
+
+	/** {@code n·m·p} of the first {@code NxMxP} in a ref ({@code 10x12x9@636c3f5}, {@code naive-1x1x2}), else 0. */
+	static long refVolume(String ref) {
+		java.util.regex.Matcher mt = REF_SHAPE.matcher(ref);
+		if (!mt.find()) return 0;
+		return Long.parseLong(mt.group(1)) * Long.parseLong(mt.group(2)) * Long.parseLong(mt.group(3));
 	}
 
 	/** Run the selected checks on one scheme; returns the (possibly empty) failure messages. */
