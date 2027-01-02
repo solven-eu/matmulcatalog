@@ -2336,7 +2336,7 @@
       ],
       "rank": 2630,
       "has_buds": true,
-      "buds": "57×U⟨1,1,2⟩ + 2×U⟨1,1,4⟩ + 23×V⟨2,1,1⟩ + 47×W⟨1,2,1⟩",
+      "buds": "72×U⟨1,1,2⟩ + 23×V⟨2,1,1⟩ + 46×W⟨1,2,1⟩",
       "buds_certainty": "structural-estimate",
       "source": "unknown",
       "verified": true,
@@ -2354,7 +2354,7 @@
       "external_best_rank": 2630,
       "external_best_source": "fmm-lille",
       "external_cited": false,
-      "bud_score": 262
+      "bud_score": 282
     },
     {
       "format": [11, 17, 23],
@@ -10792,6 +10792,42 @@
         "R",
         "C"
       ],
+      "rank": 4166,
+      "additions": 321307,
+      "has_buds": true,
+      "buds": "251×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 4×U⟨1,1,4⟩ + 55×V⟨2,1,1⟩ + 20×V⟨8,1,1⟩ + 73×W⟨1,2,1⟩ + 3229×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 97,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x17x19-r844.json,sha256=5431e58eddd235e554f1e1c9530bf669746dbc0a08a840a3684415ea779290b9)→⟨17,19,4⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/balanced/17x19x19_m3322_Q.json.gz,sha256=d532995ceb0b1334e4752ec580d8559b9ff16dad913f57840ff9e8bdd7c35826)",
+      "file": "derived/section23/17x19x23-r4166-derived-be010bb.json",
+      "hash7": "be010bb",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 4240, "details_url": "https://fmm.univ-lille.fr/17x19x23.html"},
+      "external_best_rank": 4240,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 937,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [17, 19, 23],
+      "max_dim": 23,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
       "rank": 4167,
       "has_buds": true,
       "buds": "236×U⟨1,1,2⟩ + 3×U⟨1,1,3⟩ + 93×V⟨2,1,1⟩ + 4×V⟨4,1,1⟩ + 2×V⟨7,1,1⟩ + 18×V⟨8,1,1⟩ + 251×W⟨1,2,1⟩ + 3×W⟨1,3,1⟩ + 1×W⟨1,4,1⟩ + 1×W⟨1,8,1⟩ + 17×W⟨1,9,1⟩",
@@ -13264,7 +13300,8 @@
       "external_cited": false,
       "solven_discovery": true,
       "bud_score": 878,
-      "pareto_rank_buds": true
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_concat": 2, "total": 2}
     },
     {
       "format": [19, 20, 23],
@@ -13507,6 +13544,43 @@
       "external_cited": false,
       "bud_score": 918,
       "pareto_rank_buds": true
+    },
+    {
+      "format": [19, 21, 23],
+      "max_dim": 23,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4921,
+      "additions": 460690,
+      "has_buds": true,
+      "buds": "287×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 71×V⟨2,1,1⟩ + 21×V⟨9,1,1⟩ + 99×W⟨1,2,1⟩ + 3815×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 164,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/2x19x21-r563.json,sha256=09a0a60d839a0eb5a07f1e862c2293160a892bb771a386c36c6b7875edb3ff18)→⟨19,21,2⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/balanced/19x21x21_m4358_Q.json.gz,sha256=73030dd2c1b775f6363196cfcbffca9d8420279c8aee59d5abf22ad5a9f4f472)",
+      "file": "derived/section23/19x21x23-r4921-derived-7cf86e0.json",
+      "hash7": "7cf86e0",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 5190, "details_url": "https://fmm.univ-lille.fr/19x21x23.html"},
+      "external_best_rank": 5190,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 1106,
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_concat": 2, "total": 2}
     },
     {
       "format": [19, 21, 23],
@@ -14211,7 +14285,8 @@
       "external_cited": false,
       "solven_discovery": true,
       "bud_score": 946,
-      "pareto_rank_buds": true
+      "pareto_rank_buds": true,
+      "used_as_base": {"by_concat": 1, "total": 1}
     },
     {
       "format": [20, 20, 23],
@@ -21694,6 +21769,42 @@
       "bud_score": 0,
       "pareto_rank_buds": true,
       "used_as_base": {"by_sum": 1, "by_concat": 1, "total": 2}
+    },
+    {
+      "format": [3, 5, 23],
+      "max_dim": 23,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 255,
+      "additions": 2721,
+      "has_buds": true,
+      "buds": "23×U⟨1,1,2⟩ + 3×U⟨1,1,3⟩ + 1×U⟨1,1,4⟩ + 1×U⟨1,1,5⟩ + 191×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 54,
+      "buds_certainty": "exact",
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=lclarko/smrt-fmm-schemes,class=ZT,commit=71209681273ca968e1b0903e82f3a3829d11242cbd3ef2d2ba0bde9ed706ec9c,path=schemes/1.4/3x5x7_m79_cr288_cn598_ZT_reduced.json,sha256=f77a93e0a4366fa190b92144e5c87e0b25a307e0254b21e689333e6d69b1e997) +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/3x5x16_m176_Q.json.gz,sha256=5171404c6871b9de8572d4241f15f73f2668b82c00f34e590a77eeb021ff3b41)",
+      "file": "derived/section23/3x5x23-r255-derived-b23c791.json",
+      "hash7": "b23c791",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 259, "details_url": "https://fmm.univ-lille.fr/3x5x23.html"},
+      "external_best_rank": 259,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 64,
+      "pareto_rank_buds": true
     },
     {
       "format": [3, 5, 23],

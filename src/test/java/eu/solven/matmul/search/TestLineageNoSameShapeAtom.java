@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import eu.solven.matmul.catalog.SchemeIO;
 
@@ -31,6 +32,12 @@ import eu.solven.matmul.catalog.SchemeIO;
  * test encodes that stronger invariant over the committed catalog so the corruption can
  * never silently return. An orientation/transpose atom (same multiset, different order —
  * e.g. ⟨2,3,2⟩ from ⟨2,2,3⟩) is legitimate and intentionally NOT flagged.</p>
+ *
+ * <p>Nor is a {@code MergeShared} chain at the root over a same-shape atom: that REDUCES an existing scheme
+ * (the atom has strictly more products, a merge saves at least one), it does not derive the shape from itself.
+ * The kin-row pass writes exactly that over pins, e.g. ⟨13,19,22⟩:3200 = Orly's pinned 3201 with one merge
+ * (schemes#40); this test flagged the three of them until 2027-01-01. Below the chain the rule applies
+ * unchanged.</p>
  */
 public class TestLineageNoSameShapeAtom {
 
@@ -53,7 +60,7 @@ public class TestLineageNoSameShapeAtom {
 					throw new RuntimeException("unreadable " + p, e);
 				}
 				if (lineage == null || lineage.isNull()) return;
-				if (hasSameShapeAtom(lineage, root)) {
+				if (isViolation(lineage, root)) {
 					violations.add(p.toString().replace(DERIVED + "/", ""));
 				}
 			});
@@ -62,6 +69,38 @@ public class TestLineageNoSameShapeAtom {
 				.as("derived lineages that build a shape from an Atom of the SAME ordered shape "
 						+ "(degenerate self-derivation) — purge + re-derive these")
 				.isEmpty();
+	}
+
+	@Test
+	public void a_root_merge_over_a_same_shape_pin_is_a_reduction_not_a_self_derivation() {
+		int[] root = { 13, 19, 22 };
+		String pin = "{\"op\":\"Atom\",\"ref\":\"13x19x22@0123456\"}";
+		String concat = "{\"op\":\"ConcatCols\",\"left\":{\"op\":\"Atom\",\"ref\":\"13x19x1@0123456\"},\"right\":"
+				+ pin + "}";
+		assertThat(isViolation(json("{\"op\":\"MergeShared\",\"child\":{\"op\":\"MergeShared\",\"child\":" + pin
+				+ "}}"), root)).isFalse();
+		// the corruption this test exists for is still caught, inside or outside a merge
+		assertThat(isViolation(json(concat), root)).isTrue();
+		assertThat(isViolation(json("{\"op\":\"MergeShared\",\"child\":" + concat + "}"), root)).isTrue();
+	}
+
+	private static JsonNode json(String s) {
+		return JsonMapper.builder().build().readTree(s);
+	}
+
+	/**
+	 * True iff the lineage builds {@code root} from an atom of the same ordered shape, not counting the atom a
+	 * root-level {@code MergeShared} chain reduces.
+	 */
+	static boolean isViolation(JsonNode lineage, int[] root) {
+		JsonNode node = lineage;
+		while (node != null && "MergeShared".equals(node.path("op").asText(""))) {
+			node = node.get("child");
+		}
+		if (node != null && node.isObject() && "Atom".equals(node.path("op").asText(""))) {
+			return false;
+		}
+		return hasSameShapeAtom(node, root);
 	}
 
 	/** True iff any descendant {@code op:"Atom"} ref decodes to the same ordered shape as {@code root}. */

@@ -29,7 +29,7 @@ public class TestUpstreamSchemeReposMatchesLegacy {
 						+ "github.com/MerlijnW70/fmm-schemes — licensed CC BY 4.0"),
 			// CLOUDROOM
 			new UpstreamSchemeRepo("cloudroom", "matyasstoch/cloudroom-math",
-					"main", Pattern.compile("^schemes/(\\d+)x(\\d+)x(\\d+)_rank(\\d+)\\.json$"), "cloudroom_2026",
+					"main", Pattern.compile("^schemes/(?:ties/)?(\\d+)x(\\d+)x(\\d+)_rank(\\d+)\\.json$"), "cloudroom_2026",
 					"Cloudroom Math 2026", 2026,
 					"Cloudroom Math Campaign, Cloudroom Math: new matrix multiplication algorithms found by AI agents, "
 						+ "github.com/matyasstoch/cloudroom-math — licensed Apache-2.0"),

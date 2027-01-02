@@ -55,7 +55,11 @@ public class TestSpaRendersEveryDerivedRow {
 				new Lineage.SubstProject(atom("3x3x4"), 2, 1),
 				new Lineage.Transpose(atom("3x4x5"), "ABC->ACB"),
 				new Lineage.AxisFlip(atom("3x3x3"), 1),
-				new Lineage.AxisPermute(atom("2x2x2"), new int[] { 1, 0 }, new int[] { 0, 1 }, new int[] { 0, 1 }));
+				new Lineage.AxisPermute(atom("2x2x2"), new int[] { 1, 0 }, new int[] { 0, 1 }, new int[] { 0, 1 }),
+				// a shared-product merge straight over a pin renders "<pin>^merge" and nothing else (the
+				// three kin-row stubs of schemes#40 over Orly / Zortex pins read "(unknown)" until 2027-01-01)
+				new Lineage.MergeShared(atom("13x19x22"),
+						new eu.solven.matmul.recombination.SharedFactorMerge.Step(new int[0], List.of())));
 		for (Lineage.Node n : nodes) {
 			String compact = Lineage.prettyCompact(n);
 			assertThat(composed.matcher(compact).find()).as("SPA does not recognise %s", compact).isTrue();
