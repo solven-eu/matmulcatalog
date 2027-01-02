@@ -67,6 +67,39 @@ a:hover { text-decoration: underline; }
   min-width: 120px;
 }
 
+/* One-click clear (×) inside a text filter; hidden while the input is empty. */
+.filters .clearable {
+  position: relative;
+  display: inline-flex;
+}
+
+.filters .clearable input {
+  padding-right: 24px;
+  width: 100%;
+}
+
+.filters .clear-input {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.filters .clear-input:hover, .filters .clear-input:focus-visible {
+  color: var(--fg);
+}
+
+.filters .clearable input:placeholder-shown + .clear-input {
+  display: none;
+}
+
 .filters input[type="checkbox"] {
   min-width: auto;
   margin-top: 2px;

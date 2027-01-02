@@ -1071,6 +1071,22 @@ function bindControls() {
     el.addEventListener("input", handler);
     el.addEventListener("change", handler);
   });
+  // One-click clear (×) on text filters: <button class="clear-input" data-clear="<input id>">.
+  // Visibility is pure CSS (hidden while the placeholder shows, i.e. the input is empty), so a
+  // value restored from the URL hash shows the × with no extra bookkeeping. Clearing fires
+  // "input" so the hash and the table update exactly as if the user had deleted the text.
+  // Esc in the input does the same.
+  document.querySelectorAll("button.clear-input[data-clear]").forEach((btn) => {
+    const input = document.getElementById(btn.dataset.clear);
+    if (!input) return;
+    const clear = () => {
+      if (input.value === "") return;
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    btn.addEventListener("click", (e) => { e.preventDefault(); clear(); input.focus(); });
+    input.addEventListener("keydown", (e) => { if (e.key === "Escape") clear(); });
+  });
   // External hash changes (Back/Forward, manual edit, paste-in-new-tab) — reflect into controls.
   window.addEventListener("hashchange", () => { readHashState(); render(); syncModalFromHash(); });
 }
