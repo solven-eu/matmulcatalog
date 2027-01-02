@@ -260,8 +260,11 @@ public final class RecursiveMaterialiser {
 	 *  shape's orbit the moment {@link #persist} writes a better scheme there, so a
 	 *  cascade win in the same pass is never masked. PER-INSTANCE (not static): the
 	 *  resolved parent depends on this materialiser's {@code schemesRoot}, so a shared
-	 *  cache would leak parents across roots. Access-ordered + size-capped LRU. */
-	private static final int PARENT_CACHE_MAX = 48;
+	 *  cache would leak parents across roots. Access-ordered + size-capped LRU.
+	 *  {@code -Dmatmul.projection.parentCacheMax=N} (default 48): 48 replayed dim-32 parents do not fit an
+	 *  8 GB heap (the 17–32 scatter sweep resolves the largest parents first and ran out of memory,
+	 *  2027-01-01); the scatter resolves each parent shape once per pass, so it needs only a few. */
+	private static final int PARENT_CACHE_MAX = Integer.getInteger("matmul.projection.parentCacheMax", 48);
 	/** A resolved projection/recombination parent paired with the on-disk file it
 	 *  came from. The {@code path} is what lets a building-block leaf be pinned by the
 	 *  SOURCE file's (always-resolvable) stamped hash rather than the in-memory
@@ -875,6 +878,9 @@ public final class RecursiveMaterialiser {
 	private static final java.util.concurrent.atomic.AtomicLong PRUNED_PARENTS =
 			new java.util.concurrent.atomic.AtomicLong();
 
+	/** Projection wins whose rank includes free merges ({@link ProjectionMerge}) since JVM start. */
+	public static final java.util.concurrent.atomic.AtomicLong MERGED_PROJECTIONS = new java.util.concurrent.atomic.AtomicLong();
+
 	/** Total disk parents skipped by the projection margin prune since JVM start. */
 	public static long prunedParents() { return PRUNED_PARENTS.get(); }
 
@@ -929,22 +935,24 @@ public final class RecursiveMaterialiser {
 		long upper = currentUpper(n, m, p);
 		int delta = Math.max(N - n, Math.max(M - m, P - p));
 		var hit = eu.solven.matmul.catalog.ProjectionSearch.bestFor(
-				n, m, p, java.util.List.of(par), upper, Math.max(delta, PROJECTION_MAX_DELTA));
+				n, m, p, java.util.List.of(par), upper + ProjectionMerge.slack(upper), Math.max(delta, PROJECTION_MAX_DELTA));
 		if (hit.isEmpty()) return Optional.empty();
 		var h = hit.get();
-		if (!verifies(h.scheme())) return Optional.empty();
 		// Pin the EXACT parent: native shape@hash + exact-perm Transpose when oriented.
 		// Projection DCE is parent-sensitive, so a bare "@sota" parent would make the
 		// projection non-reproducible — and an oriented N×M×P@hash re-orients ambiguously
 		// for equal-axis parents (⟨30,31,31⟩ via ⟨31,32,31⟩: evaluated 14129, replayed 14197).
-		Lineage.Node tree = new Lineage.Project(projectionParentNode(parHit.path(), par, N, M, P),
-				h.keepN(), h.keepM(), h.keepP());
-		if (!replaysConsistently(tree, h.scheme())) {
+		ProjectionMerge.Merged mg = ProjectionMerge.after(h.scheme(), new Lineage.Project(
+				projectionParentNode(parHit.path(), par, N, M, P), h.keepN(), h.keepM(), h.keepP()), diskLookup.field());
+		if (mg.alg().r >= upper || !verifies(mg.alg())) return Optional.empty();
+		Lineage.Node tree = mg.tree();
+		if (!replaysConsistently(tree, mg.alg())) {
 			log.warn("projectEdge ⟨{},{},{}⟩=r{} via ⟨{},{},{}⟩ produced a NON-replayable lineage"
-					+ " — discarding.", n, m, p, h.scheme().r, N, M, P);
+					+ " — discarding.", n, m, p, mg.alg().r, N, M, P);
 			return Optional.empty();
 		}
-		Result r = new Result(h.scheme(), tree, false);
+		if (mg.saved() > 0) MERGED_PROJECTIONS.incrementAndGet();
+		Result r = new Result(mg.alg(), tree, false);
 		persist(n, m, p, r);
 		return Optional.of(r);
 	}
@@ -1089,7 +1097,7 @@ public final class RecursiveMaterialiser {
 				for (int ci : kidIdx) {
 					int[] c = children.get(ci);
 					int k = (P[0] > c[0] ? 1 : 0) + (P[1] > c[1] ? 1 : 0) + (P[2] > c[2] ? 1 : 0);
-					if ((long) R - (long) k * mu < upper[ci]) { anyHopeful = true; break; }
+					if ((long) R - (long) k * mu < upper[ci] + ProjectionMerge.slack(upper[ci])) { anyHopeful = true; break; }
 				}
 			}
 			if (!anyHopeful) { PRUNED_PARENTS.incrementAndGet(); continue; }
@@ -1124,7 +1132,7 @@ public final class RecursiveMaterialiser {
 				int ci = kidIdx.get(j);
 				int[] c = children.get(ci);
 				kidShapes[j] = new int[] { c[0], c[1], c[2] };
-				kidUppers[j] = upper[ci];
+				kidUppers[j] = upper[ci] + ProjectionMerge.slack(upper[ci]); // merged pricing below
 			}
 			for (NamedParent np : cands) {
 				List<Optional<eu.solven.matmul.catalog.ProjectionSearch.Hit>> hits =
@@ -1135,10 +1143,13 @@ public final class RecursiveMaterialiser {
 					var h = hits.get(j).get();
 					int ci = kidIdx.get(j);
 					int[] c = children.get(ci);
-					if (h.scheme().r >= upper[ci]) continue; // strict improvement over live best
-					Lineage.Node tree = new Lineage.Project(np.node(), h.keepN(), h.keepM(), h.keepP());
+					ProjectionMerge.Merged mg = ProjectionMerge.after(h.scheme(),
+							new Lineage.Project(np.node(), h.keepN(), h.keepM(), h.keepP()), diskLookup.field());
+					if (mg.alg().r >= upper[ci]) continue; // strict improvement over live best, after merges
+					if (mg.saved() > 0 && !verifies(mg.alg())) continue;
+					Lineage.Node tree = mg.tree();
 					try {
-						if (!replaysConsistently(tree, h.scheme())) continue;
+						if (!replaysConsistently(tree, mg.alg())) continue;
 					} catch (IllegalStateException divergence) {
 						// Predict/build divergence on THIS candidate: nothing persisted. Record it and
 						// keep the campaign going; projectScatter re-throws at the end (fail loud).
@@ -1148,12 +1159,13 @@ public final class RecursiveMaterialiser {
 						log.error("[scatter-divergence] {} — candidate skipped, campaign continues", msg);
 						continue;
 					}
-					persist(c[0], c[1], c[2], new Result(h.scheme(), tree, false)); // immediate, crash-safe
-					upper[ci] = h.scheme().r;   // live bound for the rest of the pass
-					kidUppers[j] = h.scheme().r; // tighten for the next candidate parent
+					persist(c[0], c[1], c[2], new Result(mg.alg(), tree, false)); // immediate, crash-safe
+					if (mg.saved() > 0) MERGED_PROJECTIONS.incrementAndGet();
+					upper[ci] = mg.alg().r;   // live bound for the rest of the pass
+					kidUppers[j] = mg.alg().r + ProjectionMerge.slack(mg.alg().r); // tighten for the next candidate parent
 					improved.add(ci);
-					log.info("  [scatter win p{}] ⟨{},{},{}⟩ → {} (gap {})",
-							pass, c[0], c[1], c[2], h.scheme().r, gap[ci]);
+					log.info("  [scatter win p{}] ⟨{},{},{}⟩ → {} (gap {}, merged {})",
+							pass, c[0], c[1], c[2], mg.alg().r, gap[ci], mg.saved());
 				}
 			}
 			if (processed % 50 == 0) {
@@ -1180,6 +1192,9 @@ public final class RecursiveMaterialiser {
 	 * ⟨n,m,p⟩.</p>
 	 */
 	private Result tryProjection(int n, int m, int p, long upper) {
+		// Candidates are priced after their free merges (ProjectionMerge): search a little above the
+		// incumbent so one that wins only once merged is produced; the strict test below is on `upper`.
+		long searchUpper = upper + ProjectionMerge.slack(upper);
 		List<NonCubicBilinearAlgorithm> parents = new ArrayList<>();
 		// Lineage ref per candidate parent, so the emitted Project node replays the
 		// EXACT parent — crucial because the projection-best parent is NOT always the
@@ -1208,7 +1223,7 @@ public final class RecursiveMaterialiser {
 						int mu = diskLookup.projectionMarginUpperBound(N, M, P);
 						if (R > 0 && R < Recombination.SotaResolver.UNKNOWN_RANK && mu >= 0) {
 							int k = (dn > 0 ? 1 : 0) + (dm > 0 ? 1 : 0) + (dp > 0 ? 1 : 0);
-							if ((long) R - (long) k * mu >= upper) {
+							if ((long) R - (long) k * mu >= searchUpper) {
 								pruneDisk = true;
 								PRUNED_PARENTS.incrementAndGet();
 							}
@@ -1243,24 +1258,28 @@ public final class RecursiveMaterialiser {
 				}
 		if (parents.isEmpty()) return null;
 		var hit = eu.solven.matmul.catalog.ProjectionSearch.bestFor(
-				n, m, p, parents, upper, PROJECTION_MAX_DELTA);
+				n, m, p, parents, searchUpper, PROJECTION_MAX_DELTA);
 		if (hit.isEmpty()) return null;
 		var h = hit.get();
-		if (!verifies(h.scheme())) return null;
 		Lineage.Node baseNode = parentRef.getOrDefault(h.parent(),
 				new Lineage.Atom(h.parent().n + "x" + h.parent().m + "x" + h.parent().p));
-		Lineage.Node tree = new Lineage.Project(baseNode, h.keepN(), h.keepM(), h.keepP());
+		ProjectionMerge.Merged mg = ProjectionMerge.after(h.scheme(),
+				new Lineage.Project(baseNode, h.keepN(), h.keepM(), h.keepP()), diskLookup.field());
+		if (mg.alg().r >= upper) return null;
+		if (!verifies(mg.alg())) return null;
+		Lineage.Node tree = mg.tree();
 		// Enforce replayability before we persist: a written scheme (especially a
 		// stub above MATERIALISE_MAX_DIM) is only its lineage on disk, so the
 		// emitted Project node MUST reconstruct an equivalent scheme. Reject (and
 		// warn) rather than persist a scheme whose lineage we cannot replay.
-		if (!replaysConsistently(tree, h.scheme())) {
+		if (!replaysConsistently(tree, mg.alg())) {
 			log.warn("projection ⟨{},{},{}⟩=r{} via ⟨{},{},{}⟩ produced a NON-replayable lineage"
 					+ " — discarding the win to keep the catalog replay-clean.",
-					n, m, p, h.scheme().r, h.parent().n, h.parent().m, h.parent().p);
+					n, m, p, mg.alg().r, h.parent().n, h.parent().m, h.parent().p);
 			return null;
 		}
-		return new Result(h.scheme(), tree, false);
+		if (mg.saved() > 0) MERGED_PROJECTIONS.incrementAndGet();
+		return new Result(mg.alg(), tree, false);
 	}
 
 	/**

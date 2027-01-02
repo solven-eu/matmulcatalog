@@ -849,7 +849,8 @@ public final class SchemeIO {
 					rats(g.path("scale")), ints(g.path("basis" + x)), ints(g.path("basis" + y)), rats2(g.path("coef" + x)),
 					rats2(g.path("coef" + y))));
 		}
-		return new eu.solven.matmul.recombination.SharedFactorMerge.Step(ints(node.path("drop")), groups);
+		int mod = node.has("mod") ? node.get("mod").asInt() : 0;
+		return new eu.solven.matmul.recombination.SharedFactorMerge.Step(ints(node.path("drop")), groups, mod);
 	}
 
 	private static int[] ints(JsonNode a) {
