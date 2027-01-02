@@ -38,13 +38,16 @@ import tools.jackson.databind.JsonNode;
  * entry), mod 2 / 3 for F2 / F3 (an exact proof there).</li>
  * </ul>
  *
+ * <p>{@code --files=list} (one path per line, {@code @} prefix optional) checks only the listed stubs instead of
+ * walking {@code --schemes-root}; the full-check selection then applies to that list.</p>
+ *
  * <p>First run, 2027-01-01, schemes ad8cdba: 506 stubs, all OK; the full check on 93 of them (every stub at dim ≤ 20
  * and 60 sampled up to ⟨30,32,32⟩:14153). About 3 h on 3 threads, most of it the dim-32 full checks
  * (⟨30,32,32⟩ alone: 2 h 10 min); the spot checks take about a second each.</p>
  *
  * <pre>
  * mvn -q exec:java -Dexec.mainClass=eu.solven.matmul.docs.verify.VerifyMergeSharedStubs \
- *     -Dexec.args="--threads=3 --full-max-dim=20 --full-sample=60"
+ *     -Dexec.args="--threads=3 --full-max-dim=20 --full-sample=60 [--files=@list.txt]"
  * </pre>
  */
 @Slf4j
@@ -98,8 +101,18 @@ public final class VerifyMergeSharedStubs {
 
 		List<Path> files = new ArrayList<>();
 		java.util.Map<Path, int[]> dimRank = new java.util.HashMap<>();
-		try (Stream<Path> s = Files.walk(root)) {
-			for (Path p : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".json"))::iterator) {
+		String only = arg(argv, "--files", null);
+		List<Path> candidates;
+		if (only != null) {
+			candidates = Files.readAllLines(Path.of(only.startsWith("@") ? only.substring(1) : only)).stream()
+					.map(String::strip).filter(l -> !l.isEmpty()).map(Path::of).toList();
+		} else {
+			try (Stream<Path> s = Files.walk(root)) {
+				candidates = s.filter(x -> x.toString().endsWith(".json")).toList();
+			}
+		}
+		{
+			for (Path p : candidates) {
 				if (!Files.readString(p).contains("\"MergeShared\"")) continue;
 				JsonNode r = SchemeIO.parseJson(p.toFile());
 				if (!hasMergeShared(r)) continue;
