@@ -3114,7 +3114,8 @@
         "F3",
         "Z"
       ],
-      "explicitable": true
+      "explicitable": true,
+      "used_as_base": {"by_projection": 1, "total": 1}
     },
     {
       "format": [14, 15, 40],
@@ -20395,6 +20396,34 @@
       "used_as_base": {"by_sum": 4, "total": 4}
     },
     {
+      "format": [4, 6, 40],
+      "max_dim": 40,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 675,
+      "additions": 11549,
+      "mergeable_products": 0,
+      "projection_margin": 87,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/4fb086c6bda6f268ffda177eb67433058f9c1ee2/construction/cyclic_families/blocks/4x6x40_m675_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=4fb086c6bda6f268ffda177eb67433058f9c1ee2,path=construction/cyclic_families/blocks/4x6x40_m675_ZT.json.gz,sha256=878c6a6148ac689161bf417576c3ff8972c02f1e805008857a8abd315723d34a)",
+      "file": "known/section40/4x6x40-r675-paprzycki_2026-86e12ed.json",
+      "hash7": "86e12ed",
+      "explicitable": true
+    },
+    {
       "format": [4, 7, 40],
       "max_dim": 40,
       "fields": [
@@ -20421,6 +20450,91 @@
         "F3",
         "Z"
       ],
+      "explicitable": true
+    },
+    {
+      "format": [4, 7, 40],
+      "max_dim": 40,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 784,
+      "additions": 37229,
+      "mergeable_products": 0,
+      "projection_margin": 52,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/4fb086c6bda6f268ffda177eb67433058f9c1ee2/schemes/4x7x40_m784_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=4fb086c6bda6f268ffda177eb67433058f9c1ee2,path=schemes/4x7x40_m784_Q.json.gz,sha256=e425218bcaa03ee16dc1745147a25fff4e66de5d6d748906ec22d76f8e42f6dd)",
+      "file": "known/section40/4x7x40-r784-paprzycki_2026-2a71abe.json",
+      "hash7": "2a71abe",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [4, 7, 40],
+      "max_dim": 40,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 789,
+      "additions": 15259,
+      "mergeable_products": 0,
+      "projection_margin": 108,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/4fb086c6bda6f268ffda177eb67433058f9c1ee2/construction/cyclic_families/blocks/4x7x40_m789_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=4fb086c6bda6f268ffda177eb67433058f9c1ee2,path=construction/cyclic_families/blocks/4x7x40_m789_ZT.json.gz,sha256=ca9a572902c71de3e79cffef29e8c2207c2137b6c6efe6b54d8dce6784c00bc1)",
+      "file": "known/section40/4x7x40-r789-paprzycki_2026-63725a3.json",
+      "hash7": "63725a3",
+      "explicitable": true
+    },
+    {
+      "format": [5, 7, 40],
+      "max_dim": 40,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 960,
+      "additions": 19032,
+      "mergeable_products": 0,
+      "projection_margin": 101,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/4fb086c6bda6f268ffda177eb67433058f9c1ee2/construction/cyclic_families/blocks/5x7x40_m960_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=4fb086c6bda6f268ffda177eb67433058f9c1ee2,path=construction/cyclic_families/blocks/5x7x40_m960_ZT.json.gz,sha256=073456fa044f1437f3a0eb62cd74c6a0696cc914ce3982017c7dab95fb30afa1)",
+      "file": "known/section40/5x7x40-r960-paprzycki_2026-a13041c.json",
+      "hash7": "a13041c",
       "explicitable": true
     },
     {

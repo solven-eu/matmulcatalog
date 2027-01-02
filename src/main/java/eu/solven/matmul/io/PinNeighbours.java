@@ -115,16 +115,19 @@ public final class PinNeighbours {
 		return out;
 	}
 
-	/** Distinct neighbour formats of every pin, largest max-axis first (parents before children). */
+	/**
+	 * Distinct neighbour formats of every pin, largest max-axis first (parents before children). A format
+	 * that holds a pin of its own is still a target: a neighbour pin can beat it (Paprzycki's ⟨4,7,45⟩=860
+	 * projects to ⟨4,7,44⟩ ≤ 860, under his own ⟨4,7,44⟩ pin at 863; skipping pinned formats left it stale
+	 * while {@code TestPinNeighboursProjected} flagged it, 2027-01-02). The projection writes only wins.
+	 */
 	public static List<int[]> neighbourFormats(List<Pin> pins, int maxStep) {
-		Set<String> pinned = new LinkedHashSet<>();
-		for (Pin p : pins) pinned.add(key(p.sortedShape()));
 		Set<String> seen = new LinkedHashSet<>();
 		List<int[]> out = new ArrayList<>();
 		for (Pin p : pins) {
 			for (int[] s : below(p, maxStep)) {
 				String k = key(s);
-				if (pinned.contains(k) || !seen.add(k)) continue;
+				if (!seen.add(k)) continue;
 				out.add(s);
 			}
 		}
