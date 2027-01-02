@@ -937,6 +937,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	static final long PARSE_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
 	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder()
 			.maximumWeight(PARSE_CACHE_BYTE_BUDGET)
+			// One segment: Guava's default 4 split the budget, so a replayed stub above 1/32 of the heap was
+			// evicted on insert and replayed again by the next lookup (2027-01-01).
+			.concurrencyLevel(1)
 			// Bytes, plus a per-entry floor so the count bound of the small-scheme working set holds.
 			.weigher((Path k, CompactScheme c) -> (int) Math.min(Integer.MAX_VALUE,
 					Math.max(PARSE_CACHE_BYTE_BUDGET / PARSE_CACHE_CAPACITY, c.byteSize())))

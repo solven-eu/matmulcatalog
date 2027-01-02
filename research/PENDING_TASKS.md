@@ -154,13 +154,12 @@ yet) are tagged **(new)**. Keep this in sync when items close.
 - **One-level closure guard** *(test shipped)* — `TestCatalogOneLevelClosure`
   asserts no catalog scheme (char-0, non-commutative) is strictly beaten by a
   single concat (direct-sum) or Kronecker composition of catalogued sub-shapes,
-  up to `GUARD_MAX_DIM=17` (the dense + first-stub band, currently fully closed).
+  up to `GUARD_MAX_DIM=32` (raised from 17 on 2027-01-01).
   Encodes the "derive what we can; an import is representative only when our own
   derivation isn't equal-or-better" rule (the recurring ⟨7,7,9⟩-style report).
-- **18–32 one-level-closure frontier (new)** — ~700 char-0 NC shapes (all
-  maxDim ≥ 18) are strictly beaten by a one-level derivation the *bounded*
-  recursive search doesn't reach (it doesn't compose arbitrary catalog-best
-  halves). Needs a **direct one-level-composition closer** (apply the known
-  concat/Kron of catalog bests, verify, write) rather than the search. Raising
-  `GUARD_MAX_DIM` tracks progress. (Note: many earlier "2371 dominated" were
-  illusory — they mixed commutative/F₂ sub-ranks that don't lift to NC.)
+- **18–32 one-level-closure frontier** *(closed 2027-01-01, schemes#47)*. The
+  guard was red at 17 (7 shapes) and found 150 beaten shapes up to 32. 167 Q
+  concat/Kron stubs close them; the direct closer is a DP over per-field bests plus
+  `SchemeSweep --mode=materialize --strategies=concat,kron --shape-file=…`, rerun
+  until the DP predicts nothing. Rerun it after a resync that moves per-shape
+  bests. Above 32 is open.

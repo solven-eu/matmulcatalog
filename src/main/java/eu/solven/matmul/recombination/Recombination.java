@@ -227,10 +227,12 @@ public final class Recombination {
 		int[] effC = applyPeel(allocC, peelC);
 		long totalRank = 0;
 		int[][] subSizes = new int[baseRank][3];
+		// Dense base factors once, not per product (each denseX() call copies the whole factor).
+		double[][] bu = base.denseU(), bv = base.denseV(), bw = base.denseW();
 		for (int r = 0; r < baseRank; r++) {
-			int[] uu = processAdditions(base.denseU(), r, baseA, baseB, effA, effB);
-			int[] vv = processAdditions(base.denseV(), r, baseB, baseC, effB, effC);
-			int[] ww = processAdditions(base.denseW(), r, baseA, baseC, effA, effC);
+			int[] uu = processAdditions(bu, r, baseA, baseB, effA, effB);
+			int[] vv = processAdditions(bv, r, baseB, baseC, effB, effC);
+			int[] ww = processAdditions(bw, r, baseA, baseC, effA, effC);
 			int subA = Math.min(uu[0], ww[0]);
 			int subB = Math.min(uu[1], vv[0]);
 			int subC = Math.min(vv[1], ww[1]);
@@ -274,6 +276,8 @@ public final class Recombination {
 		int[][] bestAlloc = null;
 		int[][] bestSubSizes = null;
 
+		// Dense base factors once for the whole allocation enumeration, not per (allocation, product).
+		double[][] bu = base.denseU(), bv = base.denseV(), bw = base.denseW();
 		for (int[] allocA : fillingsA) {
 			for (int[] allocB : fillingsB) {
 				for (int[] allocC : fillingsC) {
@@ -281,9 +285,9 @@ public final class Recombination {
 					int[][] subSizes = new int[baseRank][3];
 
 					for (int r = 0; r < baseRank; r++) {
-						int[] uu = processAdditions(base.denseU(), r, baseA, baseB, allocA, allocB);
-						int[] vv = processAdditions(base.denseV(), r, baseB, baseC, allocB, allocC);
-						int[] ww = processAdditions(base.denseW(), r, baseA, baseC, allocA, allocC);
+						int[] uu = processAdditions(bu, r, baseA, baseB, allocA, allocB);
+						int[] vv = processAdditions(bv, r, baseB, baseC, allocB, allocC);
+						int[] ww = processAdditions(bw, r, baseA, baseC, allocA, allocC);
 
 						// The sub-problem only needs the part of the product that
 						// reaches the non-zero output region — hence the mins.
