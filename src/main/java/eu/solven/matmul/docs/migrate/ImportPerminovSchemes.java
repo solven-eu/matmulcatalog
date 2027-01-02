@@ -20,7 +20,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import eu.solven.matmul.NonCubicBilinearAlgorithm;
-import eu.solven.matmul.verifiers.Verifier;
+import eu.solven.matmul.catalog.FieldAwareLookup;
+import eu.solven.matmul.catalog.Lineage;
+import eu.solven.matmul.io.UpstreamPin;
+import eu.solven.matmul.algebra.Field;
 import eu.solven.matmul.catalog.SchemeIO;
 
 import lombok.extern.slf4j.Slf4j;
@@ -33,12 +36,20 @@ import tools.jackson.databind.json.JsonMapper;
  * — the Java port of {@code tools/import_dronperminov.py}.
  *
  * <p>Perminov publishes the actual U/V/W per format under {@code schemes/results/<FIELD>/}
- * (2.5k files; {@code <n>x<m>x<p>_m<rank>_<tag>.json}). We rely on those <b>direct
- * scheme JSONs</b> (the {@code status.json} {@code path} pointers are stale / 404),
- * and {@link SchemeIO#read} parses Perminov's native shape ({@code n}, {@code m}=rank,
- * {@code u}/{@code v}/{@code w}) directly — so importing is: list the git tree →
- * download → {@link SchemeIO#read} → {@link Verifier#isExactNonCubic} → write the
- * canonical {@code known/section{maxdim}/<shape>-r<rank>-perminov_<tag>-<hash7>.json}.</p>
+ * ({@code <n>x<m>x<p>_m<rank>_<tag>.json}). We rely on those <b>direct scheme JSONs</b> (the
+ * {@code status.json} {@code path} pointers are stale / 404): list the tree at the branch head's commit →
+ * download at that commit → {@link UpstreamPin#decode} (every layout he has used: dense {@code n}/{@code m},
+ * the sparse {@code _reduced} lists, and since 2026-12-29 {@code dimension}/{@code rank} dense rows) → the
+ * import gate ({@link ImportContributedSchemes#gate}) → a <b>pin stub</b>
+ * {@code known/section{maxdim}/<shape>-r<rank>-perminov_<class>-<hash7>.json} whose lineage is
+ * {@code Upstream(repo=dronperminov/FastMatrixMultiplication,class=…,commit=…,path=…,sha256=…)}. Never a
+ * copy (CLAUDE.md, 2026-12-22): until 2027-01-02 this driver still wrote explicit files, 70 of them after
+ * the 2026-12-21 conversion.</p>
+ *
+ * <p>{@code schemes/known/tensor/} (his mirror of FMM-Lille's Maple dumps) is read too, narrowly: a file
+ * there is pinned when {@code status.json} lists it at the best rank of a class and it beats, in that
+ * class, everything the catalog holds at the shape ({@link #tensorCandidates}, {@link #heldAtOrBelow}).
+ * Without it the ternary ⟨4,8,12⟩=272 and ⟨6,8,9⟩=296 were reachable by no channel.</p>
  *
  * <p>Idempotent: a {@code (shape, rank, class)} we already carry under {@code known/}
  * (from any source; class = {@code ZT ⊂ Z ⊂ Q}, read from content by
@@ -66,10 +77,10 @@ public final class ImportPerminovSchemes {
 
 	private ImportPerminovSchemes() {}
 
-	private static final String TREE_URL =
-			"https://api.github.com/repos/dronperminov/FastMatrixMultiplication/git/trees/master?recursive=1";
-	private static final String RAW_BASE =
-			"https://raw.githubusercontent.com/dronperminov/FastMatrixMultiplication/master/";
+	/** The repository this channel reads; every scheme it records is a pin stub on it, never a copy. */
+	static final String REPO = "dronperminov/FastMatrixMultiplication";
+	/** The branch head, resolved once per run: the listing, the downloads and every pin use that commit. */
+	private static final String HEAD_URL = "https://api.github.com/repos/" + REPO + "/commits/master";
 	/** Human-browsable GitHub blob base for {@code source_scheme_url} (the scheme's
 	 *  file in Perminov's own repo — distinct from {@code source_paper_url}, the paper). */
 	static final String BLOB_BASE =
@@ -111,8 +122,14 @@ public final class ImportPerminovSchemes {
 		Set<String> have = KnownSchemeKeys.scan(KNOWN);
 		log.info("already carry {} (shape, rank, class) keys under known/", have.size());
 
-		log.info("listing upstream scheme tree …");
-		JsonNode tree = MAPPER.readTree(fetch(TREE_URL)).get("tree");
+		// One commit for the whole run: listed, downloaded and pinned at the same tree, so a push
+		// upstream during the run cannot pair one file's path with another commit's bytes.
+		String commit = MAPPER.readTree(fetch(HEAD_URL)).path("sha").asString();
+		if (!UpstreamPin.isCommitId(commit)) throw new IOException("cannot resolve " + REPO + "@master: " + commit);
+		String rawAtCommit = "https://raw.githubusercontent.com/" + REPO + "/" + commit + "/";
+		log.info("listing upstream scheme tree at {} …", commit);
+		JsonNode tree = MAPPER.readTree(fetch("https://api.github.com/repos/" + REPO + "/git/trees/" + commit
+				+ "?recursive=1")).get("tree");
 		List<String> paths = new ArrayList<>();
 		List<String> allPaths = new ArrayList<>();
 		for (JsonNode t : tree) {
@@ -121,6 +138,22 @@ public final class ImportPerminovSchemes {
 			if (p.startsWith("schemes/results/") && p.endsWith(".json")) paths.add(p);
 		}
 		log.info("found {} upstream result schemes", paths.size());
+		// Perminov's FMM-Lille mirror (known/tensor): a file there is pinned when it beats, in its own
+		// class, everything the catalog holds at the shape. Its names carry no rank; status.json does.
+		Map<String, TensorCandidate> tensors = Map.of();
+		if (flag(args, "--no-tensor")) {
+			log.info("--no-tensor: known/tensor not considered");
+		} else {
+			List<TensorCandidate> classBest = tensorCandidates(MAPPER.readTree(fetch(rawAtCommit + "schemes/status.json")));
+			Set<String> everywhere = KnownSchemeKeys.scan(KNOWN.getParent());
+			tensors = new LinkedHashMap<>();
+			for (TensorCandidate t : classBest) {
+				if (!heldAtOrBelow(everywhere, t.n(), t.m(), t.p(), t.rank(), t.cls())) tensors.put(t.path(), t);
+			}
+			log.info("known/tensor: {} class-best files upstream, {} below the catalog in their class: {}",
+					classBest.size(), tensors.size(), tensors.keySet());
+			paths.addAll(tensors.keySet());
+		}
 		reportUnmappedSubtrees(unmappedKnownSubtrees(allPaths));
 		// Upstream paths of serendipitous bases we already hold (bud-bases/ + the known/
 		// files at the same (shape, rank) keys) — the idempotence key for that directory.
@@ -128,17 +161,25 @@ public final class ImportPerminovSchemes {
 		log.info("already carry {} serendipitous-base upstream paths", havePaths.size());
 
 		int wrote = 0, skipExisting = 0, skipRange = 0, fail = 0, processed = 0;
+		List<String> failed = new ArrayList<>();
+		FieldAwareLookup lookup = null;
 		long t0 = System.nanoTime();
 		for (String path : paths) {
 			String base = path.substring(path.lastIndexOf('/') + 1);
-			Matcher m = NAME.matcher(base);
-			if (!m.matches()) continue;
-			int n = Integer.parseInt(m.group(1)), mm = Integer.parseInt(m.group(2)), p = Integer.parseInt(m.group(3));
-			int rank = Integer.parseInt(m.group(4));
-			String tag = m.group(5);
+			TensorCandidate tensor = tensors.get(path);
+			int n, mm, p, rank;
+			String cls;
+			if (tensor != null) {
+				n = tensor.n(); mm = tensor.m(); p = tensor.p(); rank = tensor.rank(); cls = tensor.cls();
+			} else {
+				Matcher m = NAME.matcher(base);
+				if (!m.matches()) continue;
+				n = Integer.parseInt(m.group(1)); mm = Integer.parseInt(m.group(2)); p = Integer.parseInt(m.group(3));
+				rank = Integer.parseInt(m.group(4));
+				cls = fieldOf(path, m.group(5));
+			}
 			int maxd = Math.max(n, Math.max(mm, p));
 			if (maxd < minDim || maxd > maxDim) { skipRange++; continue; }
-			String cls = fieldOf(path, tag);
 			boolean serBase = path.startsWith(SER_BASE_DIR);
 			// Rank results: one file per (shape, rank, class) is enough. Serendipitous
 			// bases: every content-distinct file matters (bud profile) → key by path.
@@ -153,21 +194,36 @@ public final class ImportPerminovSchemes {
 				continue;
 			}
 
+			// Attribute by Perminov's OWN directory layout, not blindly to "Perminov 2023": his
+			// schemes/known/<sub> subtree re-hosts others' work (e.g. known/meta_flip_graph = Kauers &
+			// Wood 2025). This loop only lists schemes/results/* (Perminov's own), so forPath returns
+			// PERMINOV_OWN here — except for the few third-party files he filed under results/
+			// (THIRD_PARTY_IN_RESULTS, e.g. Witteveen's ⟨2,p,n⟩ ternary schemes), which come back
+			// EXTERNAL. SKIP_FRESH_IMPORT mirrors (tensor=FMM, matmulcatalog=ours, MerlijnW70/lita=pulled
+			// from their origin) are never freshly pulled. Path-only: decided before any download.
+			var attr = eu.solven.matmul.catalog.PerminovKnownAttribution.forPath(path)
+					.orElse(new eu.solven.matmul.catalog.PerminovKnownAttribution.Attribution("Perminov 2023",
+							eu.solven.matmul.catalog.PerminovKnownAttribution.Disposition.PERMINOV_OWN));
+			// known/tensor is a mirror we otherwise skip; a file that beats the catalog in its class was
+			// selected above (tensorCandidates) and is pinned like any other.
+			if (tensor == null
+					&& attr.disposition() == eu.solven.matmul.catalog.PerminovKnownAttribution.Disposition.SKIP_FRESH_IMPORT) {
+				log.info("[skip-mirror] {} — obtained by other means ({})", base, attr.source());
+				skipExisting++;
+				continue;
+			}
+
 			try {
-				String body = fetch(RAW_BASE + path);
-				// "_reduced" schemes use Perminov's sparse-list JSON shape (index/value
-				// lists), read by SchemeIO.readReduced; the rest are dense u/v/w.
-				NonCubicBilinearAlgorithm alg = base.contains("reduced")
-						? SchemeIO.readReduced(MAPPER.readTree(body))
-						: SchemeIO.read(body);
+				byte[] raw = fetchBytes(rawAtCommit + path);
+				// Every layout Perminov has used: dense n/m/u/v/w, the sparse "_reduced" lists, and
+				// since 2026-12-29 dimension/rank dense rows (DenseRowSchemeJson). SchemeIO.read knew
+				// only the first two, so each new file failed with "expected array at key 'n'" while
+				// the step reported success (22 files, ⟨12,16,16⟩ Q 1800 among them).
+				NonCubicBilinearAlgorithm alg = decode(raw, path);
 				if (alg.n != n || alg.m != mm || alg.p != p || alg.r != rank) {
 					log.warn("[SKIP] {} content {}x{}x{} r{} != filename", base, alg.n, alg.m, alg.p, alg.r);
 					fail++;
-					continue;
-				}
-				if (!Verifier.isExactNonCubic(alg)) {
-					log.warn("[FAIL] {} did not verify as exact matmul", base);
-					fail++;
+					failed.add(base + ": content ⟨" + alg.n + "," + alg.m + "," + alg.p + "⟩ r" + alg.r);
 					continue;
 				}
 				String hash = SchemeIO.contentHash(alg);
@@ -181,37 +237,42 @@ public final class ImportPerminovSchemes {
 					skipExisting++;
 					continue;
 				}
+				// The import gate of every upstream channel: exact identity + exact spot-check; the class
+				// (ZT / Z / Q) and the fields come from the coefficients, not from the upstream folder.
+				if (lookup == null) lookup = new FieldAwareLookup(Field.fromTag("Q"), KNOWN.getParent());
+				ImportContributedSchemes.Gate g = ImportContributedSchemes.gate(alg, lookup);
+				if (!g.passed()) {
+					log.warn("[FAIL] {} did not pass the gate (exact={}, spot-check={})", base, g.exactSymbolic(),
+							g.spotCheck());
+					fail++;
+					failed.add(base + ": gate");
+					continue;
+				}
+				String pinCls = ImportUpstreamSchemeRepos.classOf(g);
+				if (tensor != null && LADDER.indexOf(pinCls) > LADDER.indexOf(cls)) {
+					// status.json said ZT, the coefficients say Z (or Q): not the record it was selected as.
+					log.warn("[FAIL] {} is class {}, status.json says {}", base, pinCls, cls);
+					fail++;
+					failed.add(base + ": class " + pinCls + ", status.json says " + cls);
+					continue;
+				}
+				UpstreamPin pin = new UpstreamPin(REPO, pinCls, commit, path, UpstreamPin.sha256(raw));
 				// Clean cosmetic label: perminov_{ZT|Z|Q} (the raw tag carries cr/cn/
 				// hash cruft); content + metadata are authoritative, the name is a label.
-				String note = (serBase ? "perminov_serbase_" : "perminov_") + cls;
+				String note = (serBase ? "perminov_serbase_" : tensor != null ? "perminov_tensor_" : "perminov_") + pinCls;
 				Path dir = (serBase ? BUD_BASES : KNOWN).resolve("section" + maxd);
 				Files.createDirectories(dir);
 				File out = dir.resolve(n + "x" + mm + "x" + p + "-r" + rank + "-" + note + "-" + hash7 + ".json").toFile();
 				if (out.exists() && !overwrite) { skipExisting++; continue; }
-				SchemeIO.write(alg, out);
-				// Metadata the importer is authoritative for; fields stamped from the
-				// upstream field-class (integer ⇒ all fields; rational ⇒ Q/R/C). zt and
-				// additions are (re)computed downstream by GenerateCatalogManifest.
+				// Never a copy (2026-12-22): a stub whose lineage pins commit + sha256; the bytes stay
+				// upstream (and in the solven-eu mirror fork). Seed the cache so replay needs no second
+				// download.
+				Files.createDirectories(UpstreamPin.cacheDir());
+				Files.write(UpstreamPin.cacheDir().resolve(pin.sha256()), raw);
+				List<String> fields = pin.stubFields(g.fields());
+				SchemeIO.writeStub(alg, out, new Lineage.Atom(pin.ref()), fields);
 				Map<String, Object> meta = new LinkedHashMap<>();
-				// Attribute by Perminov's OWN directory layout, not blindly to "Perminov
-				// 2023": his schemes/known/<sub> subtree re-hosts others' work (e.g.
-				// known/meta_flip_graph = Kauers & Wood 2025). This loop only lists
-				// schemes/results/* (Perminov's own), so forPath returns PERMINOV_OWN here
-				// — except for the few third-party files he filed under results/
-				// (THIRD_PARTY_IN_RESULTS, e.g. Witteveen's ⟨2,p,n⟩ ternary schemes), which
-				// come back EXTERNAL. SKIP_FRESH_IMPORT mirrors (tensor=FMM,
-				// matmulcatalog=ours, MerlijnW70/lita=pulled from their origin) are never
-				// freshly pulled.
-				var attr = eu.solven.matmul.catalog.PerminovKnownAttribution.forPath(path)
-						.orElse(new eu.solven.matmul.catalog.PerminovKnownAttribution.Attribution(
-								"Perminov 2023",
-								eu.solven.matmul.catalog.PerminovKnownAttribution.Disposition.PERMINOV_OWN));
-				if (attr.disposition()
-						== eu.solven.matmul.catalog.PerminovKnownAttribution.Disposition.SKIP_FRESH_IMPORT) {
-					log.info("[skip-mirror] {} — obtained by other means ({})", base, attr.source());
-					skipExisting++;
-					continue;
-				}
+				meta.put("fields", fields);
 				if (serBase) {
 					// A REACTION base, not a rank claim: the bud-rich representative behind
 					// Perminov's published serendipitous products. Stamp the content hash —
@@ -232,12 +293,14 @@ public final class ImportPerminovSchemes {
 					}
 				}
 				meta.put("original_source_path", path);
-				// Clear pointer to the scheme's file in Perminov's own repo (the file,
-				// not the author/paper) — carried into catalog.json and the SPA.
-				meta.put("source_scheme_url", BLOB_BASE + path);
+				// Clear pointer to the scheme's file in Perminov's own repo, at the pinned commit.
+				meta.put("source_scheme_url", pin.blobUrl());
+				meta.put("upstream_mirror", "https://github.com/" + pin.mirror());
 				meta.put("commutative", false);
 				meta.put("verified", true);
-				meta.put("fields", fieldsForField(cls));
+				meta.put("verification", "exact identity (Verifier.isExactNonCubic) + random matmul spot-check mod a"
+						+ " 31-bit prime on the exact coefficients, run by ImportPerminovSchemes on the pinned bytes"
+						+ " (sha256 " + pin.sha256() + ")");
 				SchemeIO.addFields(out, meta, /* apply */ true);
 				if (serBase) havePaths.add(path);
 				else KnownSchemeKeys.add(have, n, mm, p, rank, cls);
@@ -249,6 +312,7 @@ public final class ImportPerminovSchemes {
 			} catch (RuntimeException | IOException e) {
 				log.warn("[ERR] {}: {}", base, e.toString());
 				fail++;
+				failed.add(base + ": " + e);
 			}
 			if (limit > 0 && wrote >= limit) break;
 			processed++;
@@ -257,6 +321,73 @@ public final class ImportPerminovSchemes {
 		log.info("Done: {} imported, {} skipped-existing, {} out-of-range, {} failed ({}ms). "
 				+ "Next: StampFields / StampAdditions / GenerateCatalogManifest.",
 				wrote, skipExisting, skipRange, fail, ms);
+		reportFailures(failed);
+	}
+
+	/**
+	 * A file that fails here fails on every run until the code changes, and the step still succeeds:
+	 * the 22 files in Perminov's 2026-12-29 layout sat behind "[ERR]" log lines for three days while
+	 * the job was green. On GitHub Actions each failure becomes a workflow warning annotation, shown on
+	 * the run page and in the summary.
+	 */
+	static void reportFailures(List<String> failed) {
+		if (failed.isEmpty()) return;
+		log.warn("{} upstream result file(s) could not be pinned: {}", failed.size(), failed);
+		if (System.getenv("GITHUB_ACTIONS") != null) {
+			for (String f : failed) {
+				System.out.println("::warning title=ImportPerminovSchemes::" + f.replace('\n', ' '));
+			}
+		}
+	}
+
+	/** The class ladder, finest first ({@code ZT ⊂ Z ⊂ Q}). */
+	private static final List<String> LADDER = List.of("ZT", "Z", "Q");
+
+	/** {@code schemes/known/tensor/<n>x<m>x<p>_tensor.mpl}: FMM-Lille's Maple dump, as Perminov mirrors it. */
+	private static final Pattern TENSOR = Pattern.compile("^schemes/known/tensor/(\\d+)x(\\d+)x(\\d+)_tensor\\.mpl$");
+
+	/** A {@code known/tensor} file that is Perminov's best for its class: rank and class from status.json. */
+	record TensorCandidate(String path, int n, int m, int p, int rank, String cls) {}
+
+	/**
+	 * Every {@code known/tensor} file that status.json lists at the best rank of a class, once, with the
+	 * finest such class. The tensor filenames carry no rank, and the results/ loop never saw them: the
+	 * ternary ⟨4,8,12⟩=272 and ⟨6,8,9⟩=296 (FMM-Lille, mirrored 2026-02-05) sat upstream while we held the
+	 * rank only as non-ternary compositions.
+	 */
+	static List<TensorCandidate> tensorCandidates(JsonNode status) {
+		Map<String, TensorCandidate> out = new LinkedHashMap<>();
+		for (var e : status.properties()) {
+			JsonNode ranks = e.getValue().path("ranks");
+			JsonNode schemes = e.getValue().path("schemes");
+			for (String cls : LADDER) {
+				if (!ranks.path(cls).isInt()) continue;
+				int best = ranks.path(cls).asInt();
+				for (JsonNode sch : schemes.path(cls)) {
+					String src = sch.path("source").asString("");
+					Matcher m = TENSOR.matcher(src);
+					if (!m.matches() || sch.path("rank").asInt(-1) != best) continue;
+					TensorCandidate was = out.get(src);
+					if (was != null && LADDER.indexOf(was.cls()) <= LADDER.indexOf(cls)) continue;
+					out.put(src, new TensorCandidate(src, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
+							Integer.parseInt(m.group(3)), best, cls));
+				}
+			}
+		}
+		return List.copyOf(out.values());
+	}
+
+	/** Does the catalog hold a scheme of class {@code cls} or finer at the shape, at rank {@code rank} or below? */
+	static boolean heldAtOrBelow(Set<String> keys, int n, int m, int p, int rank, String cls) {
+		for (int r = 1; r <= rank; r++) {
+			if (KnownSchemeKeys.covers(keys, n, m, p, r, cls)) return true;
+		}
+		return false;
+	}
+
+	/** Decode a Perminov result file in any of its layouts (see {@link UpstreamPin#decode}). */
+	static NonCubicBilinearAlgorithm decode(byte[] raw, String path) throws IOException {
+		return UpstreamPin.decode(raw, path);
 	}
 
 	/** Upstream field-class for an import, from the {@code schemes/results/<FIELD>/} path
@@ -271,14 +402,6 @@ public final class ImportPerminovSchemes {
 		if (t.contains("ZT")) return "ZT";
 		if (t.contains("Q")) return "Q";
 		return "Z"; // integer default (serendipitous_base etc. are ZT/Z)
-	}
-
-	/** Integer schemes (Z/ZT) reduce over every field; rational (Q) only Q/R/C.
-	 *  Conservative — never claims F2/F3 from a rational (that needs verification). */
-	private static List<String> fieldsForField(String field) {
-		return field.equals("Q")
-				? List.of("Q", "R", "C")
-				: List.of("F2", "F3", "Z", "Q", "R", "C");
 	}
 
 	/**
@@ -388,6 +511,10 @@ public final class ImportPerminovSchemes {
 	private static boolean flag(String[] args, String key) {
 		for (String a : args) if (a.equals(key) || a.equals(key + "=true")) return true;
 		return false;
+	}
+
+	static byte[] fetchBytes(String url) throws IOException, InterruptedException {
+		return fetch(url).getBytes(java.nio.charset.StandardCharsets.UTF_8);
 	}
 
 	static String fetch(String url) throws IOException, InterruptedException {
