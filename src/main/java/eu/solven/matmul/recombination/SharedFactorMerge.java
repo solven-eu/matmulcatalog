@@ -67,14 +67,32 @@ public final class SharedFactorMerge {
 			return new Arith(mod);
 		}
 
+		/**
+		 * Shared instances of the small integers: a dim-32 scheme holds millions of ±1 coefficients, one
+		 * {@code Rational} (two {@code BigInteger}s) each, and the 17–32 projection sweep ran out of memory on
+		 * them (2027-01-01, 18M live Rationals at 8 GB).
+		 */
+		private static final Rational[] SMALL = new Rational[33];
+		static {
+			for (int i = 0; i < SMALL.length; i++) SMALL[i] = Rational.of(i - 16);
+		}
+
+		static Rational intern(Rational q) {
+			if (q.isInteger() && q.num().bitLength() < 5) {
+				int v = q.num().intValue();
+				if (v >= -16 && v <= 16) return SMALL[v + 16];
+			}
+			return q;
+		}
+
 		Rational norm(Rational q) {
-			if (p == 0) return q;
+			if (p == 0) return intern(q);
 			java.math.BigInteger d = q.den().mod(bigP);
 			if (d.signum() == 0)
 				throw new ArithmeticException("coefficient " + q + " has a denominator divisible by " + p);
 			long v = q.num().mod(bigP).multiply(d.modInverse(bigP)).mod(bigP).longValue();
 			if (v > p / 2) v -= p;
-			return Rational.of(v);
+			return intern(Rational.of(v));
 		}
 
 		Rational add(Rational a, Rational b) {

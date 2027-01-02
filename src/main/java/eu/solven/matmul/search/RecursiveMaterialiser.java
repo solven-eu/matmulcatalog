@@ -260,8 +260,11 @@ public final class RecursiveMaterialiser {
 	 *  shape's orbit the moment {@link #persist} writes a better scheme there, so a
 	 *  cascade win in the same pass is never masked. PER-INSTANCE (not static): the
 	 *  resolved parent depends on this materialiser's {@code schemesRoot}, so a shared
-	 *  cache would leak parents across roots. Access-ordered + size-capped LRU. */
-	private static final int PARENT_CACHE_MAX = 48;
+	 *  cache would leak parents across roots. Access-ordered + size-capped LRU.
+	 *  {@code -Dmatmul.projection.parentCacheMax=N} (default 48): 48 replayed dim-32 parents do not fit an
+	 *  8 GB heap (the 17–32 scatter sweep resolves the largest parents first and ran out of memory,
+	 *  2027-01-01); the scatter resolves each parent shape once per pass, so it needs only a few. */
+	private static final int PARENT_CACHE_MAX = Integer.getInteger("matmul.projection.parentCacheMax", 48);
 	/** A resolved projection/recombination parent paired with the on-disk file it
 	 *  came from. The {@code path} is what lets a building-block leaf be pinned by the
 	 *  SOURCE file's (always-resolvable) stamped hash rather than the in-memory
