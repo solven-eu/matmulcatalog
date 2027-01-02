@@ -34,12 +34,34 @@ public record Rational(BigInteger num, BigInteger den) implements Comparable<Rat
 			num = num.negate();
 			den = den.negate();
 		}
-		BigInteger g = num.gcd(den);
-		if (!g.equals(BigInteger.ONE) && g.signum() != 0) {
-			num = num.divide(g);
-			den = den.divide(g);
+		if (num.bitLength() < 63 && den.bitLength() < 63) {
+			// Both fit a long: reduce in longs (same result as the BigInteger gcd below). Every coefficient a
+			// sweep reads or multiplies is built here, and the BigInteger gcd was 29% of a 49..56 Q materialize
+			// sweep's CPU (JFR, 2027-01-02).
+			long a = num.longValue(), b = den.longValue();
+			long g = gcdLong(Math.abs(a), b);
+			if (g > 1L) {
+				num = BigInteger.valueOf(a / g);
+				den = BigInteger.valueOf(b / g);
+			}
+		} else {
+			BigInteger g = num.gcd(den);
+			if (!g.equals(BigInteger.ONE) && g.signum() != 0) {
+				num = num.divide(g);
+				den = den.divide(g);
+			}
 		}
 		if (num.signum() == 0) den = BigInteger.ONE;
+	}
+
+	/** gcd of {@code a ≥ 0} and {@code b > 0} (binary-free Euclid; both below 2^62). */
+	private static long gcdLong(long a, long b) {
+		while (b != 0L) {
+			long t = a % b;
+			a = b;
+			b = t;
+		}
+		return a;
 	}
 
 	public static Rational of(long num, long den) {
@@ -206,6 +228,10 @@ public record Rational(BigInteger num, BigInteger den) implements Comparable<Rat
 	/** {@code "-3"}, {@code "1/3"}: the canonical on-disk literal. */
 	@Override
 	public String toString() {
+		// Long.toString prints exactly what BigInteger.toString does; BigInteger's path was 9.5% of a sweep.
+		if (num.bitLength() < 64 && den.bitLength() < 64) {
+			return isInteger() ? Long.toString(num.longValue()) : num.longValue() + "/" + den.longValue();
+		}
 		return isInteger() ? num.toString() : num + "/" + den;
 	}
 

@@ -91,7 +91,7 @@ public final class FieldRefutation {
 					for (int k = 0; k < s.cols(); k++) {
 						for (long num : s.columnNumerators(k)) {
 							long d = den / gcd(Math.abs(num), den);
-							if (d != 1L) note(BigInteger.valueOf(d), f);
+							if (d != 1L) noteLong(d, f);
 						}
 					}
 					continue;
@@ -123,6 +123,17 @@ public final class FieldRefutation {
 		}
 		if (!den.testBit(0)) f[1] = true;
 		if (den.mod(BigInteger.valueOf(3)).signum() == 0) f[2] = true;
+	}
+
+	/** {@link #note} for a reduced denominator {@code d > 1} that fits a long, without a BigInteger. */
+	private static void noteLong(long d, boolean[] f) {
+		f[0] = true;
+		if (Long.bitCount(d) == 1 && 64 - Long.numberOfLeadingZeros(d) > NUMERICAL_DYADIC_BITS) {
+			f[3] = true;
+			return;
+		}
+		if ((d & 1L) == 0L) f[1] = true;
+		if (d % 3L == 0L) f[2] = true;
 	}
 
 	static boolean isNumerical(BigInteger den) {
