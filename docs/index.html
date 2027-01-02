@@ -142,7 +142,10 @@
        comma list pulls several exact formats together. -->
   <label title="Filter by shape, positional on ⟨n,m,p⟩. Per axis: N exact, N+ means ≥N (30+), N- means ≤N (16-), * wildcard. Two-level separators: WITHIN a shape use . or x or a dash-between-digits (2-3-16 = exact ⟨2,3,16⟩); BETWEEN shapes use comma or space to OR a list (9.17.17, 9.17.18 = either). Fewer tokens sub-match leading axes. Examples: 2.*.16, 30+.2.16, 2-3-16, '9.17.17 9.17.18'">
     Shape (e.g. 2.*.16):
-    <input type="text" id="f-shape" placeholder="2.*.16 or 9.17.17,9.17.18">
+    <span class="clearable">
+      <input type="text" id="f-shape" placeholder="2.*.16 or 9.17.17,9.17.18">
+      <button type="button" class="clear-input" data-clear="f-shape" title="Clear the shape filter (Esc)" aria-label="Clear the shape filter">×</button>
+    </span>
   </label>
 
   <label>
