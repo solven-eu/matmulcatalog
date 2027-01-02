@@ -57,7 +57,7 @@ public class TestRecursiveMaterialiserZGate {
 				SparseFactorMatrix.fromExactDense(bad, 2),
 				SparseFactorMatrix.fromExactDense(new Rational[][] { { Rational.ONE, Rational.ONE } }, 2),
 				SparseFactorMatrix.fromExactDense(new Rational[][] { { Rational.ONE, Rational.of(-1) } }, 2));
-		assertThat(Verifier.passesRandomMatmulSpotCheck(wrong)).as("the double check misses a residual of ab").isTrue();
+		assertThat(Verifier.passesRandomMatmulSpotCheck(wrong)).as("the default check is exact (TestExactOnlyDecisions)").isFalse();
 		assertThat(RecursiveMaterialiser.verifiesOver(Field.Q, wrong)).as("computes 2ab, not ab").isFalse();
 	}
 

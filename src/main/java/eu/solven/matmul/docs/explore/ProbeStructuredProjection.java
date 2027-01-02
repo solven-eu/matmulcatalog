@@ -98,7 +98,7 @@ public final class ProbeStructuredProjection {
 		// Proof by construction: rebuild + verify the winning projection.
 		if (bestDir < bestCoord) {
 			NonCubicBilinearAlgorithm proj = buildProjection(cube, best[0], best[1], best[2], uMask, wMask);
-			boolean ok = Verifier.passesRandomMatmulSpotCheck(proj, 20_000, 1e-9);
+			boolean ok = Verifier.passesRandomMatmulSpotCheckNumerical(proj, 20_000, 1e-9);
 			log.info("VERIFIED winner ⟨{},{},{}⟩ r={} exact={}  (beats coord-drop {} by {})",
 					proj.n, proj.m, proj.p, proj.r, ok, bestCoord, bestCoord - proj.r);
 		} else {

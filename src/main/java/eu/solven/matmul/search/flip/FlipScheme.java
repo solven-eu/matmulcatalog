@@ -71,7 +71,8 @@ public final class FlipScheme {
 		for (int i = 0; i < dense.length; i++) {
 			double v = dense[i][col];
 			long iv = Math.round(v);
-			if (Math.abs(v - iv) > 1e-9 || Math.abs(iv) > Integer.MAX_VALUE) {
+			// Exact: a flip seed must BE integral (TestExactOnlyDecisions); rounding a near-integer seeds another scheme.
+			if (v != iv || Math.abs(iv) > Integer.MAX_VALUE) {
 				throw new IllegalArgumentException(
 						"non-integer coefficient " + v + " — integer/ZT seeds only");
 			}

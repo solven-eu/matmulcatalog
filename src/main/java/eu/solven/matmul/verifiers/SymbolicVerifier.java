@@ -123,28 +123,16 @@ public final class SymbolicVerifier {
 
 	/** Convenience: verify an in-memory {@link NonCubicBilinearAlgorithm}. */
 	public static Result verifyBilinear(NonCubicBilinearAlgorithm alg, Algebra declared) {
-		// Field-membership + exact identity.
-		BigInteger D = BigInteger.ONE;
-		for (int phase = 0; phase < 3; phase++) {
-			double[][] mat = switch (phase) { case 0 -> alg.denseU(); case 1 -> alg.denseV(); default -> alg.denseW(); };
-			for (int i = 0; i < mat.length; i++) {
-				for (int k = 0; k < mat[i].length; k++) {
-					double v = mat[i][k];
-					BigInteger d = denominatorOf(v);
-					if (d.bitLength() > 20) {
-						return Result.fail(declared,
-								"coefficient " + v + " not representable in " + declared);
-					}
-					if (declared == Algebra.Z && !d.equals(BigInteger.ONE)) {
-						return Result.fail(Algebra.Z,
-								"non-integer coefficient " + v + " in Z-declared scheme");
-					}
-					D = lcm(D, d);
-				}
-			}
+		// Field membership and identity on the EXACT coefficients, never the double view (which rounds 1 + 1/d to 1.0
+		// and scaled by the lcm loses the low digits): exact-only decisions, TestExactOnlyDecisions.
+		eu.solven.matmul.catalog.FieldRefutation.Denominators d = eu.solven.matmul.catalog.FieldRefutation.denominators(alg);
+		if (d.numerical()) {
+			return Result.fail(declared, "a coefficient is not a rational (a raw double expansion): not representable in " + declared);
 		}
-		boolean ok = verifyBilinearExactScaled(alg, D);
-		return ok ? Result.ok(declared)
+		if (declared == Algebra.Z && d.nonInteger()) {
+			return Result.fail(Algebra.Z, "non-integer coefficient " + firstNonIntegerEntry(alg).orElse("?") + " in Z-declared scheme");
+		}
+		return Verifier.isExactNonCubic(alg) ? Result.ok(declared)
 				: Result.fail(declared, declared + " trilinear identity fails (exact)");
 	}
 
@@ -497,33 +485,6 @@ public final class SymbolicVerifier {
 		return verifyBilinear(alg, declared);
 	}
 
-	private static boolean verifyBilinearExactScaled(NonCubicBilinearAlgorithm alg, BigInteger D) {
-		int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
-		BigInteger D3 = D.multiply(D).multiply(D);
-		int dimU = n * m, dimV = m * p, dimW = n * p;
-		BigInteger[][] U = scaleToInt(alg.denseU(), D);
-		BigInteger[][] V = scaleToInt(alg.denseV(), D);
-		BigInteger[][] W = scaleToInt(alg.denseW(), D);
-		for (int a = 0; a < dimU; a++) {
-			int aI = a / m, aJ = a % m;
-			for (int b = 0; b < dimV; b++) {
-				int bJ = b / p, bL = b % p;
-				for (int c = 0; c < dimW; c++) {
-					int i = c / p, l = c % p;
-					int target = (aI == i && aJ == bJ && bL == l) ? 1 : 0;
-					BigInteger sum = BigInteger.ZERO;
-					for (int k = 0; k < r; k++) {
-						BigInteger uv = U[a][k].multiply(V[b][k]);
-						if (uv.signum() == 0) continue;
-						sum = sum.add(uv.multiply(W[c][k]));
-					}
-					BigInteger expected = BigInteger.valueOf(target).multiply(D3);
-					if (!sum.equals(expected)) return false;
-				}
-			}
-		}
-		return true;
-	}
 
 	private static BigInteger[][] scaleToInt(double[][] m, BigInteger D) {
 		BigInteger[][] out = new BigInteger[m.length][];
@@ -542,18 +503,28 @@ public final class SymbolicVerifier {
 	// Helpers
 	// ──────────────────────────────────────────────────────────────────────
 
+	/** The first non-integer coefficient, read EXACTLY (TestExactOnlyDecisions), or empty. */
 	private static Optional<String> firstNonIntegerEntry(NonCubicBilinearAlgorithm alg) {
+		String[] names = { "U", "V", "W" };
+		eu.solven.matmul.FactorMatrix[] fs = { alg.u(), alg.v(), alg.w() };
 		for (int phase = 0; phase < 3; phase++) {
-			double[][] mat = switch (phase) { case 0 -> alg.denseU(); case 1 -> alg.denseV(); default -> alg.denseW(); };
-			String name = switch (phase) { case 0 -> "U"; case 1 -> "V"; default -> "W"; };
-			for (int i = 0; i < mat.length; i++) {
-				for (int k = 0; k < mat[i].length; k++) {
-					double v = mat[i][k];
-					if (Math.abs(v - Math.round(v)) > 1e-9) {
-						return Optional.of(name + "[" + i + "," + k + "]=" + v);
-					}
+			String[] hit = { null };
+			String name = names[phase];
+			eu.solven.matmul.FactorMatrix f = fs[phase];
+			if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				if (s.isIntegral()) continue;
+				for (int k = 0; k < s.cols() && hit[0] == null; k++) {
+					final int col = k;
+					s.forEachExactInColumn(k, (row, q) -> {
+						if (hit[0] == null && !q.isInteger()) hit[0] = name + "[" + row + "," + col + "]=" + q;
+					});
 				}
+			} else {
+				f.forEachNonZero((row, col, v) -> {
+					if (hit[0] == null && v != Math.rint(v)) hit[0] = name + "[" + row + "," + col + "]=" + v;
+				});
 			}
+			if (hit[0] != null) return Optional.of(hit[0]);
 		}
 		return Optional.empty();
 	}

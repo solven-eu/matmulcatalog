@@ -428,6 +428,18 @@ Canonical examples (all from real silent regressions in this repo):
   `TestSubstitutionProjection.drop_is_exact_on_rational_coefficients` +
   `ScanStubHashDrift`'s `numerical` column (run with `-Dmatmul.replay.cache=`).
 
+- **Exact-only decisions (2027-01-02).** A floating-point result never decides anything the catalog records:
+  accepting or rejecting a scheme, stamping a field (Z vs Q, F2/F3, ZT), calling a coefficient an integer, rank,
+  hash. Not even as a first check — a floating-point rejection is untrustworthy (the valid Z⟨22,24,26⟩, integers up
+  to 3.8·10⁵³, was rejected on every pass, #150) and the exact check mod a prime costs the same. Integer tests read
+  the exact coefficients (`NonCubicBilinearAlgorithm.isIntegral`, never `denseU()` + a tolerance: `1 + 1/d` rounds to
+  `1.0`, which pinned 17 of Aviv Orly's Q schemes as Z); validity is `Verifier.passesRandomMatmulSpotCheck` (exact
+  residues; only a scheme with non-rational coefficients falls back to the labelled `…Numerical` check),
+  `isExactNonCubic`, `isExactNonBilinear`, `spotCheckFailuresOverFields`; a plain double becomes a rational through
+  `Rational.ofDouble` only. Floating point stays in numerical searches (gated exactly before a write), R/C-only
+  schemes and displays. Guard: `TestExactOnlyDecisions` (every tolerance comparison or numerical check outside
+  `docs.explore` sits in an allowlisted file, with the reason it cannot reach a catalog write).
+
 **Two registries must never be able to contradict each other in silence.** When
 you add a source of truth (a bounds file, a curated list, a formula helper),
 also add the cross-check that compares it with the existing ones —
