@@ -70,6 +70,26 @@ public final class VerifyAllSchemes {
 			new LineageVerifier(new FieldAwareLookup(Field.Q));
 
 	/**
+	 * Stub verifiers for finite-field-only stubs, whose pinned atoms are finite-field-only files too: a
+	 * {@link Field#Q} lookup does not admit an F₃-only file, so every F₃-only stub standing on an F₃-only
+	 * stub read "pinned ref … no longer resolves" although the file was on disk (schemes#55, 2027-01-02:
+	 * 22 BROKEN). Lazy: most runs never need them.
+	 */
+	private static final java.util.concurrent.ConcurrentMap<Field, LineageVerifier> FINITE_STUB_VERIFIERS =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * The stub verifier whose lookup admits the stub's own atoms: characteristic 0 if it claims any
+	 * char-0 field (a char-0 stub stands on char-0 atoms), else its finite field (F₃ first, then F₂).
+	 */
+	static LineageVerifier stubVerifierFor(JsonNode root) {
+		EnumSet<CheckField> toCheck = fieldsToCheck(root);
+		if (toCheck.contains(CheckField.CHAR0)) return STUB_VERIFIER;
+		Field f = toCheck.contains(CheckField.F3) ? Field.F3 : Field.F2;
+		return FINITE_STUB_VERIFIERS.computeIfAbsent(f, k -> new LineageVerifier(new FieldAwareLookup(k)));
+	}
+
+	/**
 	 * Shape and rank from the filename label, for the ETA weight only (never for a verdict):
 	 * the current {@code {n}x{m}x{p}-r{rank}-…} naming, and the legacy {@code …_{n}x{m}x{p}_r{rank}}.
 	 * Only the legacy form used to match, so nearly every file weighed 1 and the progress line
@@ -246,7 +266,7 @@ public final class VerifyAllSchemes {
 			if (SchemeIO.isStub(root)) {
 				java.util.Optional<Lineage.Node> ln = SchemeIO.readLineage(root);
 				LineageVerifier.Result vr = ln.isPresent()
-						? STUB_VERIFIER.verify(ln.get())
+						? stubVerifierFor(root).verify(ln.get())
 						: LineageVerifier.Result.fail("stub missing lineage");
 				record(vr.certified(), verified, broken, brokenList,
 						String.format("BROKEN  %s  (stub: %s)",
