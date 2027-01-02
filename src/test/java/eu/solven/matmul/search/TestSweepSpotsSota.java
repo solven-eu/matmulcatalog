@@ -268,7 +268,7 @@ public class TestSweepSpotsSota {
 	 * Disk-presence guards for the merge-after-projection sweeps (2027-01-01, {@code ProjectionMerge}): the
 	 * closure now prices a projection after its free merges, in the sweep's characteristic. One row per field and
 	 * mechanism: Q⟨7,11,22⟩ 1091 → 1088 (projection + 10 rational merges); F₂⟨15,23,23⟩ 4744 → 4723 (67 merges
-	 * mod 2); F₃⟨3,19,24⟩ 989 → 973 (merges mod 3); Z⟨9,23,23⟩ → 2843 (26 integer merges of a projection, still
+	 * mod 2); F₃⟨16,17,18⟩ 2884 → 2844 (projection of ⟨16,18,18⟩ + 48 merges mod 3); Z⟨9,23,23⟩ → 2843 (26 integer merges of a projection, still
 	 * valid over every field); F₂⟨15,15,15⟩ 2014 → 2008 (free merges
 	 * mod 2 of an F₂-only stub, {@code ApplyMergePlanToStubs --field=F2}). The mechanism is guarded by
 	 * {@code TestProjectionMerge} / {@code TestSharedFactorMerge}. Bounds, ≤.
@@ -279,8 +279,8 @@ public class TestSweepSpotsSota {
 		FieldAwareLookup f2 = new FieldAwareLookup("F2");
 		assertThat(f2.findRank(15, 23, 23)).as("F2⟨15,23,23⟩ projection merged mod 2").isLessThanOrEqualTo(4723);
 		assertThat(f2.findRank(15, 15, 15)).as("F2⟨15,15,15⟩ F2-only stub merged mod 2").isLessThanOrEqualTo(2008);
-		assertThat(new FieldAwareLookup("F3").findRank(3, 19, 24)).as("F3⟨3,19,24⟩ projection merged mod 3")
-				.isLessThanOrEqualTo(973);
+		assertThat(new FieldAwareLookup("F3").findRank(16, 17, 18)).as("F3⟨16,17,18⟩ projection merged mod 3")
+				.isLessThanOrEqualTo(2844);
 		assertThat(new FieldAwareLookup("Z").findRank(9, 23, 23)).as("Z⟨9,23,23⟩ integer merges of a projection")
 				.isLessThanOrEqualTo(2843);
 	}
