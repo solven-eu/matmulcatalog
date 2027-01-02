@@ -53,9 +53,10 @@ public final class SlpJson {
 
 		/** True iff every side replays to the scheme's factor matrices exactly. */
 		public boolean reconstructs(NonCubicBilinearAlgorithm alg) {
-			return a.reconstructs(SchemeAdditiveComplexity.columnsAsForms(alg.denseU(), alg.r))
-					&& b.reconstructs(SchemeAdditiveComplexity.columnsAsForms(alg.denseV(), alg.r))
-					&& out.reconstructs(alg.denseW());
+			// Exact coefficients, not the double view (TestExactOnlyDecisions).
+			return a.reconstructs(SchemeAdditiveComplexity.exactForms(alg.u(), true))
+					&& b.reconstructs(SchemeAdditiveComplexity.exactForms(alg.v(), true))
+					&& out.reconstructs(SchemeAdditiveComplexity.exactForms(alg.w(), false));
 		}
 	}
 

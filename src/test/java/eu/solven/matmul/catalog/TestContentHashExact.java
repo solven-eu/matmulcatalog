@@ -144,8 +144,9 @@ public class TestContentHashExact {
 	/** Every exact coefficient is what {@link Rational#ofDouble} reads back from its own double. */
 	static boolean doubleIdentifiable(NonCubicBilinearAlgorithm a) {
 		for (eu.solven.matmul.FactorMatrix f : List.of(a.u(), a.v(), a.w())) {
-			// Small integers are exact in a double; a big-layout integer may not be (Orly's 90-digit Z pins).
-			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s) || (s.isIntegral() && !s.isBig())) continue;
+			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s)) continue;
+			// Integers too: beyond 2^53 a double holds only a neighbour (Orly's 2x14x22-r441 carries 40-digit
+			// integer coefficients; the integral factors used to be skipped and the stub reported as "moved").
 			boolean[] ok = { true };
 			for (int k = 0; k < s.cols() && ok[0]; k++) {
 				s.forEachExactInColumn(k, (row, q) -> {

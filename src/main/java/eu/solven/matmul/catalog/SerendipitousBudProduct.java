@@ -1112,6 +1112,10 @@ public final class SerendipitousBudProduct {
 		int n1 = t1.n, m1 = t1.m, p1 = t1.p, k = bud.terms().length;
 		int N = n1 * n2, M = m1 * m2, P = p1 * p2, r3 = s3.r;
 		double[][] U = new double[N * M][r3], V = new double[M * P][r3], W = new double[N * P][r3];
+		// S3's dense factors ONCE per block: the helpers below used to call s3.denseU()/V()/W() per product j and
+		// per bud term l, i.e. r3·k full dense copies of S3 per block — the allocation churn that took whole-catalog
+		// replays of dim-30+ serendipitous stubs out of heap (2027-01-01).
+		double[][] s3U = s3.denseU(), s3V = s3.denseV(), s3W = s3.denseW();
 
 		// Shared vector = the bud's common factor (rescale terms so it is exact).
 		double[][] shared = switch (bud.type()) { case U -> srcU; case V -> srcV; case W -> srcW; };
@@ -1126,19 +1130,19 @@ public final class SerendipitousBudProduct {
 				double[] uL = column(srcU, term), vL = column(srcV, term), wL = column(srcW, term);
 				switch (bud.type()) {
 					case U -> { // shared u; S3=⟨n2,m2,k·p2⟩; split p; sum v,w; scale→v
-						if (l == 0) kronU(U, sbar, n1, m1, s3, j, n2, m2, M, /*off*/ 0, /*span*/ m2, true);
-						addV(V, mul(vL, sc), m1, p1, s3, j, m2, p2, k, l, P, BudType.U);
-						addW(W, wL, n1, p1, s3, j, n2, p2, k, l, P, BudType.U);
+						if (l == 0) kronU(U, sbar, n1, m1, s3U, j, n2, m2, M, /*off*/ 0, /*span*/ m2, true);
+						addV(V, mul(vL, sc), m1, p1, s3V, j, m2, p2, k, l, P, BudType.U);
+						addW(W, wL, n1, p1, s3W, j, n2, p2, k, l, P, BudType.U);
 					}
 					case V -> { // shared v; S3=⟨k·n2,m2,p2⟩; split n; sum u,w; scale→u
-						if (l == 0) kronV(V, sbar, m1, p1, s3, j, m2, p2, P);
-						addU(U, mul(uL, sc), n1, m1, s3, j, n2, m2, k, l, M, BudType.V);
-						addW(W, wL, n1, p1, s3, j, n2, p2, k, l, P, BudType.V);
+						if (l == 0) kronV(V, sbar, m1, p1, s3V, j, m2, p2, P);
+						addU(U, mul(uL, sc), n1, m1, s3U, j, n2, m2, k, l, M, BudType.V);
+						addW(W, wL, n1, p1, s3W, j, n2, p2, k, l, P, BudType.V);
 					}
 					case W -> { // shared w; S3=⟨n2,k·m2,p2⟩; split m; sum u,v; scale→u
-						if (l == 0) kronW(W, sbar, n1, p1, s3, j, n2, p2, P);
-						addU(U, mul(uL, sc), n1, m1, s3, j, n2, m2, k, l, M, BudType.W);
-						addV(V, vL, m1, p1, s3, j, m2, p2, k, l, P, BudType.W);
+						if (l == 0) kronW(W, sbar, n1, p1, s3W, j, n2, p2, P);
+						addU(U, mul(uL, sc), n1, m1, s3U, j, n2, m2, k, l, M, BudType.W);
+						addV(V, vL, m1, p1, s3V, j, m2, p2, k, l, P, BudType.W);
 					}
 				}
 			}
@@ -1147,9 +1151,8 @@ public final class SerendipitousBudProduct {
 	}
 
 	// shared-factor Kronecker (the common vector ⊗ S3's column, full not split)
-	private static void kronU(double[][] U, double[] ubar, int n1, int m1, NonCubicBilinearAlgorithm s3,
+	private static void kronU(double[][] U, double[] ubar, int n1, int m1, double[][] srcU,
 			int j, int n2, int m2, int M, int off, int span, boolean ignore) {
-		double[][] srcU = s3.denseU();
 		for (int i1 = 0; i1 < n1; i1++) for (int j1 = 0; j1 < m1; j1++) {
 			double uu = ubar[i1 * m1 + j1]; if (uu == 0) continue;
 			for (int i2 = 0; i2 < n2; i2++) for (int j2 = 0; j2 < m2; j2++) {
@@ -1159,9 +1162,8 @@ public final class SerendipitousBudProduct {
 		}
 	}
 
-	private static void kronV(double[][] V, double[] vbar, int m1, int p1, NonCubicBilinearAlgorithm s3,
+	private static void kronV(double[][] V, double[] vbar, int m1, int p1, double[][] srcV,
 			int j, int m2, int p2, int P) {
-		double[][] srcV = s3.denseV();
 		for (int j1 = 0; j1 < m1; j1++) for (int k1 = 0; k1 < p1; k1++) {
 			double vv = vbar[j1 * p1 + k1]; if (vv == 0) continue;
 			for (int j2 = 0; j2 < m2; j2++) for (int k2 = 0; k2 < p2; k2++) {
@@ -1171,9 +1173,8 @@ public final class SerendipitousBudProduct {
 		}
 	}
 
-	private static void kronW(double[][] W, double[] wbar, int n1, int p1, NonCubicBilinearAlgorithm s3,
+	private static void kronW(double[][] W, double[] wbar, int n1, int p1, double[][] srcW,
 			int j, int n2, int p2, int P) {
-		double[][] srcW = s3.denseW();
 		for (int i1 = 0; i1 < n1; i1++) for (int k1 = 0; k1 < p1; k1++) {
 			double ww = wbar[i1 * p1 + k1]; if (ww == 0) continue;
 			for (int i2 = 0; i2 < n2; i2++) for (int k2 = 0; k2 < p2; k2++) {
@@ -1184,11 +1185,10 @@ public final class SerendipitousBudProduct {
 	}
 
 	// summed-factor contributions: per-bud-term ⊗ the l-th split block of S3
-	private static void addU(double[][] U, double[] uL, int n1, int m1, NonCubicBilinearAlgorithm s3,
+	private static void addU(double[][] U, double[] uL, int n1, int m1, double[][] srcU,
 			int j, int n2, int m2, int k, int l, int M, BudType type) {
 		// U index in S3 depends on which axis is split: V-bud splits n (S3 U is (k·n2)×m2);
 		// W-bud splits m (S3 U is n2×(k·m2)).
-		double[][] srcU = s3.denseU();
 		for (int i1 = 0; i1 < n1; i1++) for (int j1 = 0; j1 < m1; j1++) {
 			double uu = uL[i1 * m1 + j1]; if (uu == 0) continue;
 			for (int i2 = 0; i2 < n2; i2++) for (int j2 = 0; j2 < m2; j2++) {
@@ -1200,10 +1200,9 @@ public final class SerendipitousBudProduct {
 		}
 	}
 
-	private static void addV(double[][] V, double[] vL, int m1, int p1, NonCubicBilinearAlgorithm s3,
+	private static void addV(double[][] V, double[] vL, int m1, int p1, double[][] srcV,
 			int j, int m2, int p2, int k, int l, int P, BudType type) {
 		// V index: U-bud splits p (S3 V is m2×(k·p2)); W-bud splits m (S3 V is (k·m2)×p2).
-		double[][] srcV = s3.denseV();
 		for (int j1 = 0; j1 < m1; j1++) for (int k1 = 0; k1 < p1; k1++) {
 			double vv = vL[j1 * p1 + k1]; if (vv == 0) continue;
 			for (int j2 = 0; j2 < m2; j2++) for (int k2 = 0; k2 < p2; k2++) {
@@ -1215,10 +1214,9 @@ public final class SerendipitousBudProduct {
 		}
 	}
 
-	private static void addW(double[][] W, double[] wL, int n1, int p1, NonCubicBilinearAlgorithm s3,
+	private static void addW(double[][] W, double[] wL, int n1, int p1, double[][] srcW,
 			int j, int n2, int p2, int k, int l, int P, BudType type) {
 		// W index: U-bud splits p (S3 W is n2×(k·p2)); V-bud splits n (S3 W is (k·n2)×p2).
-		double[][] srcW = s3.denseW();
 		for (int i1 = 0; i1 < n1; i1++) for (int k1 = 0; k1 < p1; k1++) {
 			double ww = wL[i1 * p1 + k1]; if (ww == 0) continue;
 			for (int i2 = 0; i2 < n2; i2++) for (int k2 = 0; k2 < p2; k2++) {

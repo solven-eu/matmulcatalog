@@ -35,9 +35,10 @@ public final class SchemeAdditiveComplexity {
 
 		/** True iff every side's SLP reproduces the scheme's factor matrices. */
 		public boolean reconstructs(NonCubicBilinearAlgorithm alg) {
-			return aSlp.reconstructs(columnsAsForms(alg.denseU(), alg.r))
-					&& bSlp.reconstructs(columnsAsForms(alg.denseV(), alg.r))
-					&& outSlp.reconstructs(alg.denseW());
+			// Exact coefficients, not the double view (TestExactOnlyDecisions).
+			return aSlp.reconstructs(exactForms(alg.u(), true))
+					&& bSlp.reconstructs(exactForms(alg.v(), true))
+					&& outSlp.reconstructs(exactForms(alg.w(), false));
 		}
 
 		@Override
@@ -71,5 +72,28 @@ public final class SchemeAdditiveComplexity {
 			}
 		}
 		return forms;
+	}
+
+	/**
+	 * A factor's EXACT coefficients as linear forms ({@code null} = 0): one form per column (product) over the rows
+	 * when {@code byColumn} (the U / V sides), one per row over the columns otherwise (the output side, W).
+	 */
+	static eu.solven.matmul.Rational[][] exactForms(eu.solven.matmul.FactorMatrix f, boolean byColumn) {
+		eu.solven.matmul.Rational[][] out = byColumn ? new eu.solven.matmul.Rational[f.cols()][f.rows()]
+				: new eu.solven.matmul.Rational[f.rows()][f.cols()];
+		for (int k = 0; k < f.cols(); k++) {
+			final int col = k;
+			if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				s.forEachExactInColumn(k, (row, q) -> put(out, byColumn, row, col, q));
+			} else {
+				f.forEachInColumn(k, (row, v) -> put(out, byColumn, row, col, eu.solven.matmul.Rational.ofDouble(v)));
+			}
+		}
+		return out;
+	}
+
+	private static void put(eu.solven.matmul.Rational[][] out, boolean byColumn, int row, int col, eu.solven.matmul.Rational q) {
+		if (byColumn) out[col][row] = q;
+		else out[row][col] = q;
 	}
 }

@@ -233,7 +233,7 @@ public final class HopcroftKerr2bcAsymmetric {
 						if (w == 0.0) continue;
 						// Internal W entries are small integers (the HK emitters use ±1).
 						long wl = Math.round(w);
-						if (Math.abs(w - wl) > 1e-9) {
+						if (w != wl) { // exact (TestExactOnlyDecisions)
 							throw new IllegalStateException("non-integer internal W entry " + w);
 						}
 						s = s.add(Mjinv[i][bi].multiply(new org.apache.commons.math3.fraction.BigFraction(wl)));
@@ -329,7 +329,7 @@ public final class HopcroftKerr2bcAsymmetric {
 			for (int kk = 0; kk < r; kk++) {
 				double w = srcW[out][kk];
 				long wl = Math.round(w);
-				if (Math.abs(w - wl) > 1e-9) {
+				if (w != wl) { // exact (TestExactOnlyDecisions)
 					throw new IllegalStateException("non-integer internal W entry " + w);
 				}
 				row[kk] = wl == 0 ? ZERO : new org.apache.commons.math3.fraction.BigFraction(wl);

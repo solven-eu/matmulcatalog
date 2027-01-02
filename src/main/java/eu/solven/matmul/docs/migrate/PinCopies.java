@@ -282,14 +282,7 @@ public final class PinCopies {
 	/** The coefficient class the pin names: every entry in {-1,0,1} → ZT, integer → Z, else Q. */
 	static String coefficientClass(NonCubicBilinearAlgorithm alg) {
 		if (SchemeIO.isTernary(alg)) return "ZT";
-		for (double[][] mat : List.of(alg.denseU(), alg.denseV(), alg.denseW())) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					if (Math.abs(v - Math.rint(v)) > 1e-9) return "Q";
-				}
-			}
-		}
-		return "Z";
+		return alg.isIntegral() ? "Z" : "Q"; // exact (TestExactOnlyDecisions)
 	}
 
 	// ── git, at one pinned commit per repository ────────────────────────────────────────────────
