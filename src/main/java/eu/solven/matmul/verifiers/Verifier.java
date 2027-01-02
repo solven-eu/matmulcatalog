@@ -1253,37 +1253,18 @@ public class Verifier {
 	}
 
 	/**
-	 * F₂-aware residual: the trilinear sum is computed in integer arithmetic
-	 * and then reduced mod 2 before comparing against the matmul tensor. Many
-	 * F₂-specific schemes (e.g. AlphaTensor) use {0, 1} coefficients where
-	 * real-arithmetic sums can hit 2 or 3 — the F₂ verifier identifies those
-	 * as 0 or 1 respectively.
+	 * F₂ residual: the number of matmul-tensor cells the scheme gets wrong mod 2, or
+	 * {@link Integer#MAX_VALUE} when a coefficient does not reduce mod 2 (an even denominator).
+	 *
+	 * <p>Exact and sparse: delegates to {@link #residualNonCubicFp}, which reads the exact coefficients.
+	 * It was a dense loop over {@code dimU·dimV·dimW·r} cells on {@code Math.round} of the double view:
+	 * 97% of a whole-catalog {@code VerifyAllSchemes} once F2/F3-only stubs were verified in their own
+	 * field (JFR, 2027-01-02), and wrong on an integer beyond 2^53, whose double loses its parity, and on a
+	 * fraction, which it rounded. Same count as before on every coefficient a double holds exactly.
+	 * Guard: {@code TestVerifierFiniteFieldResidual}.</p>
 	 */
 	public static int residualNonCubicF2(NonCubicBilinearAlgorithm alg) {
-		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
-		int[][][] target = intMatmulTensor(alg.n, alg.m, alg.p);
-		int dimU = alg.n * alg.m, dimV = alg.m * alg.p, dimW = alg.n * alg.p;
-		int wrong = 0;
-		for (int a = 0; a < dimU; a++) {
-			for (int b = 0; b < dimV; b++) {
-				for (int c = 0; c < dimW; c++) {
-					int sum = 0;
-					for (int k = 0; k < alg.r; k++) {
-						int u = (int) Math.round(srcU[a][k]);
-						int v = (int) Math.round(srcV[b][k]);
-						int w = (int) Math.round(srcW[c][k]);
-						// GF(2) bilinear product, masked to bit 0: the parity of a product
-						// is the AND of the parities (incl. two's-complement negatives),
-						// but for coefficients outside {0,1} (e.g. three -1s: -1&-1&-1 =
-						// -1) the upper bits of u&v&w are garbage and would pollute the
-						// XOR accumulator — falsely rejecting mod-2-exact Z schemes.
-						sum ^= (u & v & w) & 1;
-					}
-					if (sum != target[a][b][c]) wrong++;
-				}
-			}
-		}
-		return wrong;
+		return wrongCells(residualNonCubicFp(alg, 2));
 	}
 
 	public static boolean isExactNonCubicF2(NonCubicBilinearAlgorithm alg) {
@@ -1291,44 +1272,19 @@ public class Verifier {
 	}
 
 	/**
-	 * F₃-aware residual: trilinear sum computed in integer arithmetic and
-	 * then reduced mod 3 before comparing against the matmul tensor.
-	 *
-	 * <p>Caller assumes integer (or 1/2-style) coefficients; this method
-	 * rounds each entry to a long and reduces mod 3, so non-integer
-	 * coefficients with denominators coprime-to-3 (e.g. 1/2 = 2 in F₃)
-	 * silently round to the nearest integer — pre-filter via
-	 * {@code firstNonIntegerEntry} if that distinction matters.</p>
+	 * F₃ residual, as {@link #residualNonCubicF2} mod 3: a fraction whose denominator is coprime to 3
+	 * reduces ({@code 1/2 ≡ 2}), one divisible by 3 does not ({@link Integer#MAX_VALUE}).
 	 */
 	public static int residualNonCubicF3(NonCubicBilinearAlgorithm alg) {
-		double[][] srcU = alg.denseU(), srcV = alg.denseV(), srcW = alg.denseW();
-		int[][][] target = intMatmulTensor(alg.n, alg.m, alg.p);
-		int dimU = alg.n * alg.m, dimV = alg.m * alg.p, dimW = alg.n * alg.p;
-		int wrong = 0;
-		for (int a = 0; a < dimU; a++) {
-			for (int b = 0; b < dimV; b++) {
-				for (int c = 0; c < dimW; c++) {
-					int sum = 0;
-					for (int k = 0; k < alg.r; k++) {
-						int u = mod3((long) Math.round(srcU[a][k]));
-						int v = mod3((long) Math.round(srcV[b][k]));
-						int w = mod3((long) Math.round(srcW[c][k]));
-						sum = (sum + u * v * w) % 3;
-					}
-					if (sum != mod3(target[a][b][c])) wrong++;
-				}
-			}
-		}
-		return wrong;
+		return wrongCells(residualNonCubicFp(alg, 3));
 	}
 
 	public static boolean isExactNonCubicF3(NonCubicBilinearAlgorithm alg) {
 		return residualNonCubicF3(alg) == 0;
 	}
 
-	private static int mod3(long x) {
-		int r = (int) (x % 3);
-		return r < 0 ? r + 3 : r;
+	private static int wrongCells(FpReduction r) {
+		return r.representable() ? r.wrong() : Integer.MAX_VALUE;
 	}
 
 	// ── rational reduction mod a prime ─────────────────────────────────────────

@@ -34,13 +34,24 @@ public final class SparseFactorMatrix implements FactorMatrix {
 
 	private SparseFactorMatrix(int rows, int cols, int[] colPtr, int[] rowIdx, int[] inum, long lden, BigInteger[] bnum,
 			BigInteger bden) {
+		this(rows, cols, colPtr, rowIdx, inum, lden, bnum, bden, false);
+	}
+
+	/**
+	 * {@code alreadyShared}: {@code bnum} is a rearrangement of another matrix's numerators, which
+	 * {@link #shareEqualValues} already deduplicated, so hashing them again finds nothing to share. A row
+	 * permutation ({@link #mapRows}: every orientation and transpose) re-hashed every numerator: 8% of a
+	 * 49..56 Q materialize sweep (JFR, 2027-01-02).
+	 */
+	private SparseFactorMatrix(int rows, int cols, int[] colPtr, int[] rowIdx, int[] inum, long lden, BigInteger[] bnum,
+			BigInteger bden, boolean alreadyShared) {
 		this.rows = rows;
 		this.cols = cols;
 		this.colPtr = colPtr;
 		this.rowIdx = rowIdx;
 		this.inum = inum;
 		this.lden = lden;
-		this.bnum = bnum == null ? null : shareEqualValues(bnum);
+		this.bnum = bnum == null ? null : alreadyShared ? bnum : shareEqualValues(bnum);
 		this.bden = bden;
 	}
 
@@ -351,7 +362,8 @@ public final class SparseFactorMatrix implements FactorMatrix {
 			for (int i = 0; i < nnz; i++) in[i] = nums[i].intValue();
 			return new SparseFactorMatrix(rows, cols, colPtr, rowIdx, in, lcm.longValue(), null, null);
 		}
-		return new SparseFactorMatrix(rows, cols, colPtr, rowIdx, null, 0L, nums, lcm);
+		// Shared above: the constructor need not hash them a second time.
+		return new SparseFactorMatrix(rows, cols, colPtr, rowIdx, null, 0L, nums, lcm, true);
 	}
 
 	// ── exact reads ──────────────────────────────────────────────────────────────────
@@ -436,7 +448,9 @@ public final class SparseFactorMatrix implements FactorMatrix {
 			if (inum[i] >= -(1L << 53) && inum[i] <= (1L << 53) && lden <= (1L << 53)) return (double) inum[i] / (double) lden;
 			return Rational.correctlyRounded(BigInteger.valueOf(inum[i]), BigInteger.valueOf(lden));
 		}
-		return new Rational(bnum[i], bden).doubleValue();
+		// The quotient rounded once, as Rational.doubleValue does, without reducing the fraction first: the value
+		// (and so its rounding) does not depend on the reduction, and the gcd cost 5% of a sweep (JFR, 2027-01-02).
+		return Rational.correctlyRounded(bnum[i], bden);
 	}
 
 	@Override
@@ -536,7 +550,7 @@ public final class SparseFactorMatrix implements FactorMatrix {
 		}
 		BigInteger[] nv = new BigInteger[nnz];
 		for (int i = 0; i < nnz; i++) nv[i] = bnum[perm[i]];
-		return new SparseFactorMatrix(newRows, cols, colPtr, nRow, null, 0L, nv, bden);
+		return new SparseFactorMatrix(newRows, cols, colPtr, nRow, null, 0L, nv, bden, true);
 	}
 
 	/**

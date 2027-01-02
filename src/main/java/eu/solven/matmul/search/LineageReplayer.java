@@ -930,13 +930,14 @@ public final class LineageReplayer {
 	private NonCubicBilinearAlgorithm resolveParametric(String ref) {
 		Matcher d = DIS09_LEMMA4.matcher(ref);
 		if (d.matches()) {
-			return eu.solven.matmul.papers.dis2009.PanTrilinearAggregation
-					.build(Integer.parseInt(d.group(1)));
+			int nn = Integer.parseInt(d.group(1));
+			return cachedCube(ref, () -> eu.solven.matmul.papers.dis2009.PanTrilinearAggregation.build(nn));
 		}
 		Matcher lita = TA_LITA.matcher(ref);
 		if (lita.matches()) {
-			return eu.solven.matmul.papers.khoruzhii2026.LitaTaConstruction
-					.build(Integer.parseInt(lita.group(1)));
+			// Deterministic formula, rebuilt per replay before: 8% of a 49..56 Q materialize sweep (JFR, 2027-01-02).
+			int nn = Integer.parseInt(lita.group(1));
+			return cachedCube(ref, () -> eu.solven.matmul.papers.khoruzhii2026.LitaTaConstruction.build(nn));
 		}
 		Matcher litaNpz = TA_LITA_NPZ.matcher(ref);
 		if (litaNpz.matches()) {
@@ -949,8 +950,8 @@ public final class LineageReplayer {
 		}
 		Matcher sz = TA_SZ.matcher(ref);
 		if (sz.matches()) {
-			return eu.solven.matmul.papers.schwartzzwecher2025.TaNew25Construction
-					.build(Integer.parseInt(sz.group(1)));
+			int nn = Integer.parseInt(sz.group(1));
+			return cachedCube(ref, () -> eu.solven.matmul.papers.schwartzzwecher2025.TaNew25Construction.build(nn));
 		}
 		// A scheme held in an external repository, pinned by commit + sha256 (too large to
 		// commit here); fetched on demand from the origin or our solven-eu mirror fork.
@@ -972,6 +973,19 @@ public final class LineageReplayer {
 	 * it every stub standing on a cube decoded it again: a whole-catalog rank check replays thousands of stubs
 	 * over the same few large leaves (2026-12-31).
 	 */
+	/**
+	 * A parametric cube (a deterministic formula of its ref) from {@link #CUBE_CACHE}, built on a miss. Algorithms
+	 * are immutable, so every replay may share the instance.
+	 */
+	private static NonCubicBilinearAlgorithm cachedCube(String ref,
+			java.util.function.Supplier<NonCubicBilinearAlgorithm> build) {
+		NonCubicBilinearAlgorithm hit = CUBE_CACHE.getIfPresent(ref);
+		if (hit != null) return hit;
+		NonCubicBilinearAlgorithm built = build.get();
+		if (built != null) CUBE_CACHE.put(ref, built);
+		return built;
+	}
+
 	private static final com.google.common.cache.Cache<String, NonCubicBilinearAlgorithm> CUBE_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.concurrencyLevel(1) // one segment: the whole budget for a few large entries

@@ -122,3 +122,68 @@ optimum is its own NP-hard LSP-minimisation (`LinearCircuitMinimizer`, #190),
 run *after* the rank-optimal scheme is chosen. Keep the two pipelines separate;
 don't let addition counts influence rank election (and vice-versa) unless we
 explicitly want a Pareto front.
+
+## 5. Profiling session, 2027-01-02: where a materialize sweep's CPU goes
+
+JFR (`settings=profile`, 10 min) on the two live coverage sweeps, plus a whole-catalog
+`VerifyAllSchemes`. Percentages are of execution samples; a sample counts toward every phase
+on its stack.
+
+| Phase | Q ⟨49..56⟩ sweep (60,626 samples) | Z ⟨33..40⟩ sweep (18,899) |
+|---|---:|---:|
+| persist: writing the stub (`RecursiveMaterialiser.writeToDisk`) | 69% | 73% |
+| ↳ `ProvenMetrics` (shared-product census, bud classes) | 34% | 43% |
+| ↳ content hash | 11% | 10% |
+| replaying lineages (`LineageReplayer`) | 24% | 26% |
+| ↳ LITA cube construction | 8% | 0% |
+| exact spot checks | 7% | 10% |
+| the search itself (recombination, block split, allocation, concat/Kron) | < 1% | < 1% |
+
+By owning method: `Rational`'s constructor (a `BigInteger` gcd per value, even for ±1/2)
+was 29–30%, `Rational.toString` 8–10%, re-sharing numerators on every row permutation
+(`SparseFactorMatrix.shareEqualValues`) 7–8%. `VerifyAllSchemes` spent **97%** in the dense
+F2/F3 residuals (`Verifier.residualNonCubicF2/F3`), a `dimU·dimV·dimW·r` loop.
+
+Thread use: the Q sweep kept 6 workers at 430–610% CPU (no lock contention; all RUNNABLE).
+The Z sweep, at the tail of a pass, ran at 60–130%: the light queue had drained and 5 of 6
+workers were parked while the single heavy-lane thread (one per 8 GB of heap) worked through
+the heavy shapes one by one.
+
+**Fixed** (`sweep-profiling-2027-01`; every result unchanged):
+- `Rational`: reduce and print in longs when both parts fit (`TestRationalLongFastPath`).
+- `SparseFactorMatrix`: no re-hashing of already-shared numerators after a row permutation
+  or `pack`; a big-layout double view rounds `num/den` once without reducing first.
+- `LineageReplayer`: `TA_lita`, `DIS09Lemma4` and `TA_sz` cubes are cached like `TA_lita_npz`.
+- `Verifier.residualNonCubicF2/F3` delegate to the exact sparse `residualNonCubicFp`. The dense
+  loop was also **wrong**: it read `Math.round` of the double view, so it lost the parity of an
+  integer beyond 2^53 and rounded fractions. It found 9,414 wrong cells in the F3-valid
+  DPS⟨4,4,4⟩:48 ⊗ naive⟨2,3,3⟩ (now 0). Guard: `TestVerifierFiniteFieldResidual`.
+- `FieldRefutation`: small-layout denominators in longs.
+
+**Measured** (`-Xmx4g`, 2 threads, same catalog, before = `37c4c70`):
+- Q materialize of 8 shapes ⟨20..31, 34..39, 49⟩: sweep phase 116 s → 81 s (−30%), run
+  169 s → 133 s. The 8 stubs written are byte-identical.
+- 50 light shapes ⟨2..16, k, 49..50⟩ (integral, one heavy shape sets the wall time): 112 s →
+  111 s, byte-identical. The gain is on rational schemes.
+- `BenchPersistPath` (`@Tag("benchmark")`, ⟨16,16,20⟩:3840 rational): content hash about
+  14 → 5 ms, metrics about 115 → 95 ms; F3 residual on ⟨8,12,12⟩:864 6.3 s → 3 ms.
+
+**Remaining, ranked by expected gain:**
+1. **Memory-aware scheduling instead of fixed lanes.** Replace the heavy lane with a shared
+   queue (heaviest first) plus a byte-weighted semaphore sized to the heap, so idle light
+   workers take heavy shapes while memory allows. The pass tails currently run one shape at
+   a time (Z sweep: 5 of 6 workers idle). Order changes no result, but the out-of-memory
+   retry path needs a test under pressure first.
+2. **Compute `ProvenMetrics` once per written stub, lazily or off the hot path.** It is a third
+   of the sweep and only feeds metadata. Options: cache per content hash (a stub re-persisted
+   on another pass recomputes it); compute the census on residues mod a prime with long
+   arithmetic instead of `Rational` keys.
+3. **A long-only small-layout path in `SharedProductCensus.Col.of`** (normalised ratios as reduced
+   long pairs, no `Rational`/`toString`): its general path is still the largest single
+   owner after this pass.
+4. **Orientation without copying** (`NonCubicBilinearAlgorithm.orientAs` → `mapRows`, 5–6%): a
+   view with an index map instead of a re-sorted copy, or caching the oriented parent in the
+   materialiser's parent cache (#153) under its orientation.
+5. **`SerendipitousBudProduct.directionKey`** (3–8%) keys proportionality classes on doubles
+   rounded to 1e-6. It only feeds the bud metrics, but under the exact-only rule it should key
+   on exact ratios (or residues), which would also drop the `valueAt` conversions.
