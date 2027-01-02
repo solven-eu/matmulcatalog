@@ -120,15 +120,23 @@ public final class CompactScheme {
 	}
 
 	public static CompactScheme of(NonCubicBilinearAlgorithm alg) {
-		if (hasNonIntegerExact(alg.u()) || hasNonIntegerExact(alg.v()) || hasNonIntegerExact(alg.w())) {
+		if (notDoubleExact(alg.u()) || notDoubleExact(alg.v()) || notDoubleExact(alg.w())) {
 			return new CompactScheme(alg.n, alg.m, alg.p, alg.r, null, null, null, alg);
 		}
 		return new CompactScheme(alg.n, alg.m, alg.p, alg.r,
 				bestPack(alg.denseU()), bestPack(alg.denseV()), bestPack(alg.denseW()), null);
 	}
 
-	private static boolean hasNonIntegerExact(eu.solven.matmul.FactorMatrix f) {
-		return f instanceof eu.solven.matmul.SparseFactorMatrix s && !s.isIntegral();
+	/**
+	 * Would packing {@code f} as doubles lose a coefficient? A non-integer rational, or an integer of the
+	 * big layout (a numerator above 31 bits, so possibly above 2^53, where a double rounds). The packed form
+	 * is doubles only for small integers, which a double holds exactly. Until 2027-01-02 only non-integers
+	 * were kept exact: Aviv Orly's Z pins hold 90-digit integers (2x14x30-r606), the parse cache served
+	 * them rounded, and the closure (schemes#50) stamped 4 concat stubs with the hash of the rounded
+	 * (not exactly valid) matrices; an exact replay gave another hash. Guard: TestCompactSchemeExact.
+	 */
+	static boolean notDoubleExact(eu.solven.matmul.FactorMatrix f) {
+		return f instanceof eu.solven.matmul.SparseFactorMatrix s && (!s.isIntegral() || s.isBig());
 	}
 
 	public long byteSize() {

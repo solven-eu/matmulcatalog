@@ -53,7 +53,8 @@ public class TestPinNeighboursProjected {
 				.as("⟨1,18,19⟩ would be degenerate (an axis < 2) and is skipped");
 		assertThat(PinNeighbours.neighbourFormats(List.of(pin, new PinNeighbours.Pin(Path.of("y.json"), 2, 17, 19, 470)),
 				1)).extracting(java.util.Arrays::toString)
-				.as("a pinned format is never its own neighbour target; duplicates collapse")
-				.containsExactly("[2, 16, 19]", "[2, 17, 18]", "[2, 18, 18]");
+				.as("a pinned format is still a target (a neighbour pin may beat it: ⟨4,7,44⟩=863 under "
+						+ "⟨4,7,45⟩=860, 2027-01-02); duplicates collapse")
+				.containsExactly("[2, 16, 19]", "[2, 17, 19]", "[2, 17, 18]", "[2, 18, 18]");
 	}
 }

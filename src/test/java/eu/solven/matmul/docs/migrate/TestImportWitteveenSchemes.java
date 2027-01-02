@@ -60,8 +60,9 @@ public class TestImportWitteveenSchemes {
 	/**
 	 * Cloudroom's names carry no coefficient-class tag ({@code 4x6x15_rank261.json}), so
 	 * the "already held" test uses the coarsest class: any scheme at that
-	 * {@code (shape, rank)} counts, and {@code schemes/ties/…} (a sub-directory) is not a
-	 * release file.
+	 * {@code (shape, rank)} counts. {@code schemes/ties/…} holds release files too: ties at a
+	 * rank already published elsewhere, read since e327c2b (2027-01-01, "audit every wired
+	 * upstream for unseen schemes"), so a tie we do not hold is planned like any other file.
 	 */
 	@Test
 	public void cloudroom_names_plan_at_the_coarsest_class() {
@@ -73,9 +74,10 @@ public class TestImportWitteveenSchemes {
 
 		List<Candidate> todo = ImportUpstreamSchemeRepos.plan(UpstreamSchemeRepos.CLOUDROOM.withExplicitMaxDim(Integer.MAX_VALUE), listing, have, 2, 32);
 
-		assertThat(todo).extracting(Candidate::path).containsExactly("schemes/4x6x15_rank261.json");
-		assertThat(todo.get(0).cls()).isEqualTo("Q");
-		assertThat(todo.get(0).rank()).isEqualTo(261);
+		assertThat(todo).extracting(Candidate::path).containsExactly("schemes/4x6x15_rank261.json",
+				"schemes/ties/6x6x6_rank153.json");
+		assertThat(todo).extracting(Candidate::cls).containsOnly("Q");
+		assertThat(todo).extracting(Candidate::rank).containsExactly(261, 153);
 	}
 
 	@Test
