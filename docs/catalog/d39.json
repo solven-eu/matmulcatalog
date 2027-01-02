@@ -1,0 +1,1004 @@
+{
+  "max_dim": 39,
+  "schemes": [
+    {
+      "format": [10, 19, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4355,
+      "additions": 433414,
+      "mergeable_products": 0,
+      "projection_margin": 138,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/10x18x19-r1993.json,sha256=c3e48d3ceb115abac012eb629cd75adfd19cdc43f55a963e8d2dcfbeea36dd3f)→⟨10,19,18⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/10x19x21-r2362.json,sha256=f2b059da613ebaeee94665431782270521a6031d1adb0cdb5832a760170d39fc)",
+      "file": "derived/section39/10x19x39-r4355-derived-dd12809.json",
+      "hash7": "dd12809",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [11, 16, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4016,
+      "additions": 155884,
+      "mergeable_products": 0,
+      "projection_margin": 90,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=Q,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/Q/11x12x16_m1278_Q.json,sha256=f14cb793ea2ab1b87c6cd52eeb5e224cf0599121e9c1bc94d100ce5749e6463e)→⟨11,16,12⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/frames/11x16x27_m2738_Q.json.gz,sha256=a05967f32b0ed6c85453c8eebef47fb08815e4b50634cdfc5b89784c189de692)",
+      "file": "derived/section39/11x16x39-r4016-derived-c05995d.json",
+      "hash7": "c05995d",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [12, 13, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 3559,
+      "additions": 357021,
+      "mergeable_products": 0,
+      "projection_margin": 99,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r16/12x13x15-r1415.json,sha256=b0bec9f9278aac8ee52cbda370e0d94f4c36e9d86d97491ad501d234a86758b7) +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/balanced/12x13x24_m2144_Q.json.gz,sha256=ddba92bb84e60b8b8602e14ce2991d412bc119489807657e08518ac9fdbcb645)",
+      "file": "derived/section39/12x13x39-r3559-derived-2371182.json",
+      "hash7": "2371182",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [16, 18, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 6210,
+      "additions": 245272,
+      "mergeable_products": 0,
+      "projection_margin": 60,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "2x3x3 ⊗ R[2x2x2; 3,3 | 7,6 | 4,4]→⟨8,6,13⟩",
+      "file": "derived/section39/16x18x39-r6210-derived-90f51ca.json",
+      "hash7": "90f51ca",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [21, 36, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 14760,
+      "additions": 3449661,
+      "mergeable_products": 0,
+      "projection_margin": 0,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "3x3x7 ∖[||0]→⟨3,6,3⟩ ⊗ Upstream(repo=aviv-stack/matmul-explicit-schemes,class=Q,commit=8fdaf94097014a4a09d933d3b27cc5d7c6c72627,path=r10/orly_2026-6x7x13_m369.json,sha256=da946f3706c88a7bafb32630cb497ad40b5670cb200fc15c23d09319bb164c0f)→⟨7,6,13⟩",
+      "file": "derived/section39/21x36x39-r14760-derived-cb35aec.json",
+      "hash7": "cb35aec",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [24, 36, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16560,
+      "additions": 2403576,
+      "mergeable_products": 0,
+      "projection_margin": 0,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "3x3x7 ∖[||0]→⟨3,6,3⟩ ⊗ R[2x2x2; 3,3 | 7,6 | 4,4]→⟨8,6,13⟩",
+      "file": "derived/section39/24x36x39-r16560-derived-b2986ff.json",
+      "hash7": "b2986ff",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [24, 39, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 18280,
+      "additions": 13506568,
+      "mergeable_products": 0,
+      "projection_margin": 0,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r13/4x13x13-r457.json,sha256=116ebaaa456250b301a9b784a21225e4132f921f3909845609e69bb60f7eb0e2) ⊗ 3x3x7 ∖[||0]→⟨6,3,3⟩",
+      "file": "derived/section39/24x39x39-r18280-derived-003f3b3.json",
+      "hash7": "003f3b3",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [26, 28, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 14210,
+      "additions": 1899376,
+      "mergeable_products": 0,
+      "projection_margin": 143,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/frames/11x26x28_m4604_Q.json.gz,sha256=2756b442f1a1b141f4cfde9eebe03a60c83ebd2dc8222b05d1d8ea53762b341d)→⟨26,28,11⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/frames/26x28x28_m9606_Q.json.gz,sha256=4ec3f37c62b19b6f569041410af1611bfe28b859bbade463555dcc432b9464c4)",
+      "file": "derived/section39/26x28x39-r14210-derived-b1d9d71.json",
+      "hash7": "b1d9d71",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [27, 30, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 15606,
+      "additions": 1110242,
+      "mergeable_products": 0,
+      "projection_margin": 68,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "9x27x30→⟨27,30,9⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b14ab50f9e04a0dfc35276151ebf1e8475f25324,path=schemes/balanced/27x30x30_m11526_Q.json.gz,sha256=fdec588e740eea9059a8bfe2988e9b73c976df4330ff1b0f1fa2d2c903401182)",
+      "file": "derived/section39/27x30x39-r15606-derived-fa5381c.json",
+      "hash7": "fa5381c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [27, 31, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16390,
+      "additions": 1846516,
+      "mergeable_products": 0,
+      "projection_margin": 70,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/balanced/9x27x31_m4242_Q.json.gz,sha256=ededf1f9e9b4f3ffa189f637fc216fd096a634aba675b628e0e25b1371557e11)→⟨27,31,9⟩ +p 27x30x31→⟨27,31,30⟩",
+      "file": "derived/section39/27x31x39-r16390-derived-a1e71c2.json",
+      "hash7": "a1e71c2",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [27, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 17030,
+      "additions": 3368680,
+      "mergeable_products": 0,
+      "projection_margin": 195,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/10x27x32-r4941.json,sha256=92d0d3c9da3a2f4be9edd3f281cf86270499f8625f67576484dfa6fc8157ccb8)→⟨27,32,10⟩ +p 27x29x32→⟨27,32,29⟩",
+      "file": "derived/section39/27x32x39-r17030-derived-3873270.json",
+      "hash7": "3873270",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [27, 36, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 18720,
+      "additions": 6365091,
+      "mergeable_products": 0,
+      "projection_margin": 0,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "3x3x7 ∖[||0]→⟨3,6,3⟩ ⊗ Upstream(repo=dronperminov/FastMatrixMultiplication,class=Q,commit=8e63d7055ba069f383fd67d16b3e4ac46bfc4828,path=schemes/results/Q/6x9x13_m468_Q.json,sha256=c970e1fec92098e8e4b8abbe2feba312dafa91e25d1584b9309157c8b13703f7)→⟨9,6,13⟩",
+      "file": "derived/section39/27x36x39-r18720-derived-4807e96.json",
+      "hash7": "4807e96",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [28, 28, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 14801,
+      "additions": 1550966,
+      "mergeable_products": 0,
+      "projection_margin": 142,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/10x28x28-r4511.json,sha256=5a34ec4f81dac376d218f53b40aacb5e3fb821b9fb4072ff9c6e1b8169568093)→⟨28,28,10⟩ +p Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/28x28x29_10290_rational/28x28x29_m10290_Q.json.gz,sha256=ba51f08cd2b4deec3f77d7d1db45fbb82f9ca407750d5a336bc1ec3d78cfc532)",
+      "file": "derived/section39/28x28x39-r14801-derived-9d3f472.json",
+      "hash7": "9d3f472",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [28, 29, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 15424,
+      "additions": 1530114,
+      "mergeable_products": 0,
+      "projection_margin": 100,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/10x28x29-r4685.json,sha256=ece1c663b06e1fd3d7e80f802cde6eaafb87385b535e7a6377f2ba3647a603f3)→⟨28,29,10⟩ +p Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/28x29x29_10739_rational/28x29x29_m10739_Q.json.gz,sha256=20b85778add184f928ce2017da2e88f0ef731e5e3e898c46681d016d0be02762)",
+      "file": "derived/section39/28x29x39-r15424-derived-cc013ec.json",
+      "hash7": "cc013ec",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [28, 30, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 15876,
+      "additions": 1705398,
+      "mergeable_products": 0,
+      "projection_margin": 104,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "9x28x30→⟨28,30,9⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/frames/28x30x30_m11632_Q.json.gz,sha256=c0b2b45b4de145519dff617ca7f8dd0e03492df83a35d754b61863ee2dc15c25)",
+      "file": "derived/section39/28x30x39-r15876-derived-1a68e85.json",
+      "hash7": "1a68e85",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [28, 31, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16655,
+      "additions": 1604833,
+      "mergeable_products": 0,
+      "projection_margin": 131,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r18/9x28x31-r4443.json,sha256=b40541ecbdbc6b72a390db6b7ffed89d66f5ce146c6f8202565ff50ca6d55f62)→⟨28,31,9⟩ +p 28x30x31→⟨28,31,30⟩",
+      "file": "derived/section39/28x31x39-r16655-derived-ad915b8.json",
+      "hash7": "ad915b8",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [29, 29, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16058,
+      "additions": 1726404,
+      "mergeable_products": 0,
+      "projection_margin": 94,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/window_derivatives/11x29x29_m5319_Q.json.gz,sha256=d8d29dd45da05c65eba27b68be3957b26384fd3062ac6124de5e507594e4db3f)→⟨29,29,11⟩ +p Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/28x29x29_10739_rational/28x29x29_m10739_Q.json.gz,sha256=20b85778add184f928ce2017da2e88f0ef731e5e3e898c46681d016d0be02762)→⟨29,29,28⟩",
+      "file": "derived/section39/29x29x39-r16058-derived-3699588.json",
+      "hash7": "3699588",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [29, 30, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16270,
+      "additions": 1917072,
+      "mergeable_products": 0,
+      "projection_margin": 140,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/balanced/8x29x30_m3981_Q.json.gz,sha256=b05497d2a6d40e1570dab94b78a1d180e8cbb8d300f5e5ac132c2b96d59635ac)→⟨29,30,8⟩ +p Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/29x30x31_12289_rational/29x30x31_m12289_Q.json.gz,sha256=ecea5c992a53fc95c427ebf4def35c5f989331537a4028c8d13bb290f910959c)",
+      "file": "derived/section39/29x30x39-r16270-derived-aa0589d.json",
+      "hash7": "aa0589d",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [29, 31, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16828,
+      "additions": 1625282,
+      "mergeable_products": 0,
+      "projection_margin": 141,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r15/8x29x31-r4090.json,sha256=9983a00240d6b34c0cc61f4393820e24d3d270c82ead99a3f7e7a4fe057c19d7)→⟨29,31,8⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b14ab50f9e04a0dfc35276151ebf1e8475f25324,path=schemes/balanced/29x31x31_m12738_Q.json.gz,sha256=643f67aa2cefcb533e6970c5892e9b42cf4ede9fd25cc902573022c091a1a533)",
+      "file": "derived/section39/29x31x39-r16828-derived-02a1fba.json",
+      "hash7": "02a1fba",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [29, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 17713,
+      "additions": 1057632,
+      "mergeable_products": 0,
+      "projection_margin": 186,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/window_derivatives/7x29x32_m3904_Q.json.gz,sha256=a663d49d7dc4d571318fa28c055663eff8e7e1349163598270aa7b7f848ab3bd)→⟨29,32,7⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b14ab50f9e04a0dfc35276151ebf1e8475f25324,path=schemes/balanced/29x32x32_m13809_Q.json.gz,sha256=9de3d42f2ab66f55c9b5a107de61da26d448bddc45aec3ba70b1211ac89dc239)",
+      "file": "derived/section39/29x32x39-r17713-derived-78d6689.json",
+      "hash7": "78d6689",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [30, 30, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 16434,
+      "additions": 2047305,
+      "mergeable_products": 0,
+      "projection_margin": 4,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "9x30x30→⟨30,30,9⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/frames/30x30x30_m11874_Q.json.gz,sha256=b8874ca54f07ca01aee26a32dfa870df850cc5173086306491530979014581c7)",
+      "file": "derived/section39/30x30x39-r16434-derived-d1d7d6e.json",
+      "hash7": "d1d7d6e",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [30, 31, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 17112,
+      "additions": 1928478,
+      "mergeable_products": 0,
+      "projection_margin": 83,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/paired_blocks/9x30x31_m4717_Q.json.gz,sha256=6345512844de08faf4443819774c325d84d275b5dc216b88249a4651b0437f7c)→⟨30,31,9⟩ +p Upstream(repo=gsidebottom/mat_mul,class=Q,commit=a39a5b6cb900de9a6f461277a1b99b5418b37bcd,path=large/30x30x31_12395_rational/30x30x31_m12395_Q.json.gz,sha256=f3208ba6eb40822a8135e38712b56fcb84ce4807db683ed6ada6b9147f529a3d)→⟨30,31,30⟩",
+      "file": "derived/section39/30x31x39-r17112-derived-7906d65.json",
+      "hash7": "7906d65",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [30, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 17936,
+      "additions": 2172884,
+      "mergeable_products": 0,
+      "projection_margin": 345,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x30x32-r4014.json,sha256=3c1a4ff85982a9d67be749ba69b925553c3db8ca47fea6037ce6719748ddc4cd)→⟨30,32,7⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/frames/30x32x32_m13922_Q.json.gz,sha256=7a9617f68b91d9cc0a4b706c2804b6f91aee5eea3e9fb5056935f97a03c15928)",
+      "file": "derived/section39/30x32x39-r17936-derived-26ca73c.json",
+      "hash7": "26ca73c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [31, 31, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 17807,
+      "additions": 1378589,
+      "mergeable_products": 0,
+      "projection_margin": 154,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/balanced/8x31x31_m4374_Q.json.gz,sha256=7d1564131a32c29eeae42ba441276aaa1be43d09add91b129c74cdb8d32b156a)→⟨31,31,8⟩ +p 31x31x31",
+      "file": "derived/section39/31x31x39-r17807-derived-1ce76ea.json",
+      "hash7": "1ce76ea",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [31, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 18322,
+      "additions": 8525112,
+      "mergeable_products": 0,
+      "projection_margin": 352,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Z,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x31x32-r4175.json,sha256=3fe868bf4eb24c0e4a162c17a94cf0730b6aa6983180251c548b205fec4735a8)→⟨31,32,7⟩ +p 31x32x32",
+      "file": "derived/section39/31x32x39-r18322-derived-e1c568c.json",
+      "hash7": "e1c568c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [32, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 18438,
+      "additions": 2290495,
+      "mergeable_products": 0,
+      "projection_margin": 366,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/paired_blocks/7x32x32_m4258_Q.json.gz,sha256=f34f4fde2dc969f620ed165f93d6a1b4164ac1effb881ebb76f23fd5f771b4d1)→⟨32,32,7⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/frames/32x32x32_m14180_Q.json.gz,sha256=030d4f4b3c5de620327c1e28fdb8d746283cd60395ed6519b49b8c91a51599a8)",
+      "file": "derived/section39/32x32x39-r18438-derived-099085c.json",
+      "hash7": "099085c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [38, 38, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 25524,
+      "additions": 7257378,
+      "mergeable_products": 0,
+      "projection_margin": 1444,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "naive-38x38x1 +p 38x38x38",
+      "file": "derived/section39/38x38x39-r25524-derived-f567668.json",
+      "hash7": "f567668",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [39, 39, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 27028,
+      "additions": 2792036,
+      "mergeable_products": 0,
+      "projection_margin": 192,
+      "source": "Khoruzhii, Gelß & Pokutta 2026 (LITA)",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "TA_lita(n=39)",
+      "file": "derived/section39/39x39x39-r27028-derived-b475de4.json",
+      "hash7": "b475de4",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "used_as_base": {"by_concat": 1, "total": 1}
+    },
+    {
+      "format": [3, 28, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 2268,
+      "additions": 49230,
+      "mergeable_products": 0,
+      "projection_margin": 297,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/3x13x28_m756_Q.json.gz,sha256=4aea664c4e47999b6ea26de557304ebf6e1e03132624dc7e1090485a2275d32e)→⟨3,28,13⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/window_derivatives/3x26x28_m1512_Q.json.gz,sha256=47fd61765c278a18ec747dd2d3f653d31a25e68b1df6f66a0ad7ef3ea25aa940)→⟨3,28,26⟩",
+      "file": "derived/section39/3x28x39-r2268-derived-ff34b8b.json",
+      "hash7": "ff34b8b",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [3, 32, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 2592,
+      "additions": 54766,
+      "mergeable_products": 0,
+      "projection_margin": 504,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/3x9x32_m608_Q.json.gz,sha256=dcfc13c89c2565ce40879816b3e6255c86e3d30de9dc966f6720fffde3e7f9b9)→⟨3,32,9⟩ +p 3x30x32→⟨3,32,30⟩",
+      "file": "derived/section39/3x32x39-r2592-derived-062632c.json",
+      "hash7": "062632c",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [3, 5, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 429,
+      "additions": 6178,
+      "mergeable_products": 0,
+      "projection_margin": 43,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/rectangular_windows/3x5x12_m132_Q.json.gz,sha256=bed76f2d55b62e230ded332c8f534944e02bab8a37e7709729a7826ef26dc9f5) +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/window_derivatives/3x5x27_m297_Q.json.gz,sha256=60770d9ce0616aae50fa0b0620d9c7505a78a3de673ecb6f4684137bded2c242)",
+      "file": "derived/section39/3x5x39-r429-derived-021544d.json",
+      "hash7": "021544d",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [3, 8, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 660,
+      "additions": 33848,
+      "mergeable_products": 0,
+      "projection_margin": 126,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/balanced/3x8x19_m324_Q.json.gz,sha256=4dd1c515baa1157a33e70a487108dabf518f3665ac15a19b4a1644d99480558f) +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=eec185e189d809d7a97093c2936d3ff221139418,path=schemes/balanced/3x8x20_m336_Q.json.gz,sha256=bbce54f36abe2c5786a7938b3b6f908be77c1d832177779fb5c63c849fbc6582)",
+      "file": "derived/section39/3x8x39-r660-derived-af45926.json",
+      "hash7": "af45926",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [7, 13, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 2196,
+      "additions": 70092,
+      "mergeable_products": 0,
+      "projection_margin": 125,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/results/ZT/7x7x13_m436_ZT.json,sha256=875d9bd2a156b2229d19d748b73ceba887bd6ef7b16133d499c670e9ead3db2c)→⟨7,13,7⟩ +p Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/7x13x32_m1760_Q.json.gz,sha256=4ca295ef503bd12d58eebe36e13841a4a9a1459ed7cb2ca5b6ec0e0635d16e6e)",
+      "file": "derived/section39/7x13x39-r2196-derived-44ad6b9.json",
+      "hash7": "44ad6b9",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [7, 24, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 3942,
+      "additions": 327236,
+      "mergeable_products": 0,
+      "projection_margin": 308,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=e9e2bb395b218fa5e729f4697a0f910bf98bbb7a,path=schemes/rectangular_windows/7x9x24_m936_Q.json.gz,sha256=a046d0547468fe7de1989b0cd6bee00ea603ee72da35908fee6add02f281678a)→⟨7,24,9⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r14/7x24x30-r3006.json,sha256=397e9fc45939e4db7d8a2dfe8a3981bdfbc4de83c2efa860c8478f47ac08e7b6)",
+      "file": "derived/section39/7x24x39-r3942-derived-e55811f.json",
+      "hash7": "e55811f",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [7, 30, 39],
+      "max_dim": 39,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4890,
+      "additions": 657784,
+      "mergeable_products": 0,
+      "projection_margin": 558,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/7x18x30-r2258.json,sha256=b28e99b1ec6218828b34f5c242ed9682eef51642ed8bc1d84e20d22aeec1de7a)→⟨7,30,18⟩ +p Upstream(repo=avivorly/matmul-explicit-schemes,class=Q,commit=5409bc96ac7af970e59cacd66c7bc1a17c6e843f,path=r12/7x21x30-r2632.json,sha256=f70a6b8e222f11b1f0417b09158a9fd35c865b17330230f35029ca935b66669e)→⟨7,30,21⟩",
+      "file": "derived/section39/7x30x39-r4890-derived-35b4546.json",
+      "hash7": "35b4546",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [13, 16, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4657,
+      "additions": 490412,
+      "mergeable_products": 0,
+      "projection_margin": 95,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/odd_windows/13x16x39_m4657_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/odd_windows/13x16x39_m4657_Q.json.gz,sha256=786bd5f6ba9de2a1daf358e99dc4e26b5d3d2e5a37c09dc3fff7b2cdcad930e7)",
+      "file": "known/section39/13x16x39-r4657-paprzycki_2026-5d99fd1.json",
+      "hash7": "5d99fd1",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [14, 15, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 4694,
+      "additions": 499670,
+      "mergeable_products": 0,
+      "projection_margin": 88,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/odd_windows/14x15x39_m4694_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/odd_windows/14x15x39_m4694_Q.json.gz,sha256=bcfcfef2eef441dd5ed26a6476907791179592775ecc2bc542e653d194c1e243)",
+      "file": "known/section39/14x15x39-r4694-paprzycki_2026-e0f1541.json",
+      "hash7": "e0f1541",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [4, 7, 39],
+      "max_dim": 39,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 746,
+      "additions": 36003,
+      "mergeable_products": 0,
+      "projection_margin": 42,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/odd_windows/4x7x39_m746_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/odd_windows/4x7x39_m746_Q.json.gz,sha256=40b6d35f011944522eb7727ff9ad134d61fe7f162848ca5dd78f246b35ddb6fc)",
+      "file": "known/section39/4x7x39-r746-paprzycki_2026-339bfe8.json",
+      "hash7": "339bfe8",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    }
+  ]
+}
