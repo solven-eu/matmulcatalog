@@ -838,12 +838,32 @@ public class Verifier {
 	 * (the full-tensor {@link #residualNonCubicFp} is not).
 	 */
 	public static boolean passesRandomMatmulSpotCheckFp(NonCubicBilinearAlgorithm alg, int p, int samples) {
+		return spotCheckFpOutcome(alg, p, samples) == SPOT_AGREES;
+	}
+
+	/** {@link #spotCheckFpOutcome}: a coefficient's denominator is divisible by {@code p}. */
+	public static final int SPOT_NOT_REPRESENTABLE = -1;
+	/** {@link #spotCheckFpOutcome}: every sample agrees with matmul mod {@code p} (evidence, not proof). */
+	public static final int SPOT_AGREES = 0;
+	/**
+	 * {@link #spotCheckFpOutcome}: a sample disagrees. Exact integer arithmetic, so this is a witness: the
+	 * scheme does not compute matmul mod {@code p}, and (if representable) its exact residual mod {@code p}
+	 * is nonzero — as is its characteristic-0 residual, which would otherwise reduce to zero mod {@code p}.
+	 */
+	public static final int SPOT_DISAGREES = 1;
+
+	/**
+	 * Three-way {@link #passesRandomMatmulSpotCheckFp}: separates "not representable mod {@code p}" from
+	 * "a random sample disagrees", so a caller may use a disagreement as a proof of refutation (it is one:
+	 * the arithmetic is exact) while never mistaking an unrepresentable scheme for a wrong one.
+	 */
+	public static int spotCheckFpOutcome(NonCubicBilinearAlgorithm alg, int p, int samples) {
 		int n = alg.n, m = alg.m, pp = alg.p, r = alg.r;
 		int dimU = n * m, dimV = m * pp, dimW = n * pp;
 		int[][] uM = new int[dimU][r], vM = new int[dimV][r], wM = new int[dimW][r];
 		if (!reduceFactorModP(alg.u(), uM, p) || !reduceFactorModP(alg.v(), vM, p)
 				|| !reduceFactorModP(alg.w(), wM, p)) {
-			return false;  // not representable mod p
+			return SPOT_NOT_REPRESENTABLE;
 		}
 		java.util.Random rng = new java.util.Random(0xC0DE);
 		for (int trial = 0; trial < samples; trial++) {
@@ -865,11 +885,11 @@ public class Verifier {
 					for (int k = 0; k < r; k++) got += (long) wM[c][k] * ((alpha[k] * beta[k]) % p);
 					long want = 0;
 					for (int j = 0; j < m; j++) want += (long) aFlat[i * m + j] * bFlat[j * pp + l];
-					if ((((got - want) % p) + p) % p != 0) return false;
+					if ((((got - want) % p) + p) % p != 0) return SPOT_DISAGREES;
 				}
 			}
 		}
-		return true;
+		return SPOT_AGREES;
 	}
 
 	/** Convenience: 5 samples over GF(p). */
