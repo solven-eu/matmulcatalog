@@ -7,6 +7,41 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2027-01-02 — shared-product merges on the Q coverage stubs at dims 33–48: only projections gain; the band is far from its concat/Kron fixpoint (PARTLY DIGESTED, PR pair `merge-pass-coverage-33-48`)
+
+**Claim.** The coverage sweeps (schemes#46/#49/#52) built their dim 33–48 Q stubs by concat/Kron and never priced
+`SharedFactorMerge`. A stratified sample shows concat/Kron/SumInner stubs have no unpriced shared products; only
+`Project` stubs do (written by the #46 pilot before #152 priced projections after their free merges).
+
+**Repro.** `MergeSharedOnCoverage --field=Q --min=33 --max=48 --sample=300` (sample), then
+`--op=Project --execute` (apply); cascade candidates from the coverage DP (`predict.py`, concat/Kron over
+catalog ranks) with and without the new stubs, swept by `SchemeSweep --mode=materialize --strategies=concat,kron`.
+
+**Breakdown** (12 877 catalog-best Q stubs at max dim 33–48; sample 257, 11 strata by band × top lineage op):
+
+| Top op | Sampled | With a saving | Mean saved / stub | Max |
+| --- | ---: | ---: | ---: | ---: |
+| ConcatCols / ConcatRows / KronProduct / SumInner / Atom | 229 | 0 | 0 | 0 |
+| Project (30 in the band, all at dims 33–40) | 27 | 23 (85 %) | 11.2 | 30 |
+
+- Time: median 0.3–12 s per stub, up to 75 s (one ⟨46,46,46⟩:40832 replay ran out of a 6 GB heap).
+- Applied to all 30 `Project` stubs: 24 shrink (−307 products), 22 kept as records (2 were then beaten by
+  the cascade of their own shape). Best: Q⟨14,18,35⟩ 5028 → 4998, Q⟨16,16,35⟩ 4969 → 4941, Q⟨16,28,35⟩ 8643 → 8615.
+- Cascade: the DP names 62 shapes whose prediction the new bests lower; one sweep round wins 46 of them
+  (e.g. Q⟨29,35,45⟩ 22755 → 22541, Q⟨30,35,42⟩ 21477 → 21285); a second prediction finds nothing more.
+  68 new stubs, −2 782 products in total (merges −277, cascade −2 505). All bounds.
+- Recombination planner (`KinRowReduction`): no candidate — the 93 stubs in the band holding a
+  `Recombination` node hold it under Concat/Kron, never at the top.
+
+**Status / follow-ups.**
+- **The band is not at its concat/Kron fixpoint against today's catalog:** the same DP predicts 3 397 Q shapes
+  at max dim 33–48 improvable, about 111 000 products in total, independent of this pass. The cause is the
+  ≤ 32 records that landed after the bands were swept (closure #50, projection #55, pin neighbours #56). A
+  re-cascade of 33–48 is the biggest open gain here.
+- Q 49–56 (schemes#57, in progress): expect gains only on `Project` stubs, if any.
+- Z/F3/F2 33–48 (in progress): same expectation for Z; for F2/F3 run the merge mod p
+  (`MergeSharedOnCoverage --field=F2|F3`), where more products coincide; not measured.
+
 ## 2027-01-02 — snap and solve on the C-only schemes: Kaporin ⟨4,4,4⟩=48 has REAL points, no rational one found yet (OPEN)
 
 **Claim.** The catalog holds no R-only scheme and 3 C-only ones. None of them could be turned into a
