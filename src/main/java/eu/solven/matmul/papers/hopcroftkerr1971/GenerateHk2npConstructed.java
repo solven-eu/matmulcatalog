@@ -240,29 +240,13 @@ public class GenerateHk2npConstructed {
 		return out;
 	}
 
+	/** A double read through {@link eu.solven.matmul.Rational#ofDouble}, the one double→rational bridge (exact
+	 *  fraction first; no window of our own: TestExactOnlyDecisions), or null when it is numerical. */
 	static BigFraction rationalizeOne(double v) {
 		if (v == 0.0) return BigFraction.ZERO;
-		long rounded = Math.round(v);
-		if (Math.abs(v - rounded) < 1e-9) return new BigFraction(rounded);
-		// continued fractions, denominator-capped
-		boolean neg = v < 0;
-		double x = Math.abs(v);
-		long hPrev = 0, h = 1, kPrev = 1, kk = 0;
-		double frac = x;
-		for (int it = 0; it < 64; it++) {
-			long a = (long) Math.floor(frac);
-			long hN = a * h + hPrev, kN = a * kk + kPrev;
-			if (kN > 1_000_000_000L || kN <= 0) return null;
-			hPrev = h; h = hN;
-			kPrev = kk; kk = kN;
-			if (kk > 0 && Math.abs((double) h / kk - x) <= 1e-12 * Math.max(1.0, x)) {
-				return new BigFraction(neg ? -h : h, kk);
-			}
-			double rem = frac - a;
-			if (rem < 1e-15) return null;
-			frac = 1.0 / rem;
-		}
-		return null;
+		eu.solven.matmul.Rational q = eu.solven.matmul.Rational.ofDouble(v);
+		if (q.den().bitCount() == 1 && q.den().bitLength() > 40) return null;
+		return new BigFraction(q.num(), q.den());
 	}
 
 	/**
@@ -326,13 +310,6 @@ public class GenerateHk2npConstructed {
 	}
 
 	private static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
-		for (double[][] f : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : f) {
-				for (double v : row) {
-					if (Math.abs(v - Math.round(v)) > 1e-9) return false;
-				}
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 }

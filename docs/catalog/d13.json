@@ -4312,7 +4312,7 @@
       "external_cited": false,
       "bud_score": 146,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_recombination": 1, "total": 1}
+      "used_as_base": {"by_recombination": 1, "by_concat": 1, "total": 2}
     },
     {
       "format": [6, 7, 13],
@@ -5052,8 +5052,7 @@
       "external_best_rank": 615,
       "external_best_source": "fmm-lille",
       "external_cited": true,
-      "bud_score": 144,
-      "pareto_rank_buds": true
+      "bud_score": 144
     },
     {
       "format": [9, 11, 13],
@@ -10380,6 +10379,7 @@
       "verified": true,
       "atom": true,
       "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=Q,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/results/Q/3x8x13_m232_Q.json,sha256=a984376783106f0d859ec08b69bdfedeb482e546abf936a27d7a6353f332c327)",
       "file": "known/section13/3x8x13-r232-perminov_Q-63a38ef.json",
       "hash7": "63a38ef",
       "fields_not": [
@@ -10400,7 +10400,7 @@
       "external_cited": true,
       "bud_score": 160,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 3, "total": 3}
+      "used_as_base": {"by_concat": 5, "total": 5}
     },
     {
       "format": [3, 8, 13],
@@ -11791,6 +11791,126 @@
       "bud_score": 53
     },
     {
+      "format": [4, 6, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 232,
+      "additions": 3503,
+      "has_buds": true,
+      "buds": "28×U⟨1,1,2⟩ + 3×U⟨1,1,3⟩ + 9×V⟨2,1,1⟩ + 2×W⟨1,2,1⟩ + 145×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 38,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/cyclic_families/blocks/4x6x13_m232_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/cyclic_families/blocks/4x6x13_m232_ZT.json.gz,sha256=42eab290bf08472bdc3191d19ffe89675696fbe57b8d285684c15c9692d477c5)",
+      "file": "known/section13/4x6x13-r232-paprzycki_2026-1b6938d.json",
+      "hash7": "1b6938d",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 227,
+        "details_url": "https://fmm.univ-lille.fr/4x6x13.html",
+        "references": [
+          "Perminov:2026aa"
+        ]
+      },
+      "external_best_rank": 227,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 87,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [4, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 262,
+      "additions": 3703,
+      "has_buds": true,
+      "buds": "16×U⟨1,1,2⟩ + 1×W⟨1,2,1⟩ + 3×W⟨1,3,1⟩ + 219×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 27,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/cyclic_cuts/4x7x13_m262_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/cyclic_cuts/4x7x13_m262_Q.json.gz,sha256=fd9cafd60db522405c3256960aaf14a1e6c4c73980e87fdab3a3b6a77bca12d7)",
+      "file": "known/section13/4x7x13-r262-paprzycki_2026-2836282.json",
+      "hash7": "2836282",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 265, "details_url": "https://fmm.univ-lille.fr/4x7x13.html"},
+      "external_best_rank": 265,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 43,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [4, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": false,
+      "rank": 263,
+      "additions": 3526,
+      "has_buds": true,
+      "buds": "23×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 3×W⟨1,3,1⟩ + 205×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 34,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/cyclic_cuts/4x7x13_m263_Z.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Z,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/cyclic_cuts/4x7x13_m263_Z.json.gz,sha256=8ae729fd0e6bfb1c59c5e85182dccab5475bbd0b2a0ce7c7a9e260d95f460ad5)",
+      "file": "known/section13/4x7x13-r263-paprzycki_2026-57926df.json",
+      "hash7": "57926df",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 265, "details_url": "https://fmm.univ-lille.fr/4x7x13.html"},
+      "external_best_rank": 265,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 58,
+      "pareto_rank_buds": true
+    },
+    {
       "format": [4, 7, 13],
       "max_dim": 13,
       "fields": [
@@ -11931,6 +12051,43 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 53
+    },
+    {
+      "format": [4, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 273,
+      "additions": 4487,
+      "has_buds": true,
+      "buds": "29×U⟨1,1,2⟩ + 14×V⟨2,1,1⟩ + 6×V⟨3,1,1⟩ + 2×W⟨1,2,1⟩ + 165×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 49,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/cyclic_families/blocks/4x7x13_m273_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/cyclic_families/blocks/4x7x13_m273_ZT.json.gz,sha256=ffd674498f4bcc2fabbd0559deacb4f58ff91688f10d7b1475a280ec4f7c41ac)",
+      "file": "known/section13/4x7x13-r273-paprzycki_2026-2b32f7b.json",
+      "hash7": "2b32f7b",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 265, "details_url": "https://fmm.univ-lille.fr/4x7x13.html"},
+      "external_best_rank": 265,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "bud_score": 108,
+      "pareto_rank_buds": true
     },
     {
       "format": [4, 8, 13],
@@ -12539,6 +12696,7 @@
       "verified": true,
       "atom": true,
       "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/results/ZT/5x11x13_m497_ZT.json,sha256=75e822c1e4e4041418d29606068abe909f10ad6517a9612a5a29f336d01d69f5)",
       "file": "known/section13/5x11x13-r497-perminov_ZT-7134fbf.json",
       "hash7": "7134fbf",
       "explicitable": true,
@@ -12548,7 +12706,7 @@
       "external_cited": false,
       "bud_score": 132,
       "pareto_rank_buds": true,
-      "used_as_base": {"by_concat": 2, "total": 2}
+      "used_as_base": {"by_concat": 4, "total": 4}
     },
     {
       "format": [5, 11, 13],
@@ -13282,6 +13440,50 @@
       "format": [5, 5, 13],
       "max_dim": 13,
       "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 227,
+      "additions": 2633,
+      "has_buds": true,
+      "buds": "22×U⟨1,1,2⟩ + 7×V⟨2,1,1⟩ + 169×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 23,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/rectangular_windows/bases/5x5x13_m227_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/rectangular_windows/bases/5x5x13_m227_Q.json.gz,sha256=0fb9a4a30c988446196a0e06969a7df84b1ac692619eae3ba746bd526e25c6fb)",
+      "file": "known/section13/5x5x13-r227-paprzycki_2026-44c030f.json",
+      "hash7": "44c030f",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 227,
+        "details_url": "https://fmm.univ-lille.fr/5x5x13.html",
+        "references": [
+          "Perminov:2026aa"
+        ]
+      },
+      "external_best_rank": 227,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 58,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 5, 13],
+      "max_dim": 13,
+      "fields": [
         "F2",
         "F3",
         "Z",
@@ -13659,6 +13861,42 @@
         "C"
       ],
       "zt": true,
+      "rank": 274,
+      "additions": 5171,
+      "has_buds": true,
+      "buds": "16×U⟨1,1,2⟩ + 4×U⟨1,1,7⟩ + 1×U⟨1,1,8⟩ + 206×⟨1,1,1⟩",
+      "mergeable_products": 4,
+      "projection_margin": 27,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/5x6x13_m274_ZT.json",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/5x6x13_m274_ZT.json,sha256=b17870851ad09c5fab7d5503e9e3d97d0d080ddfd09cb86f4707ced51167552a)",
+      "file": "known/section13/5x6x13-r274-paprzycki_2026-cdb7fc4.json",
+      "hash7": "cdb7fc4",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 278, "details_url": "https://fmm.univ-lille.fr/5x6x13.html"},
+      "external_best_rank": 270,
+      "external_best_source": "perminov",
+      "external_cited": false,
+      "bud_score": 68
+    },
+    {
+      "format": [5, 6, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
       "rank": 280,
       "additions": 3509,
       "has_buds": true,
@@ -13733,6 +13971,44 @@
         "R",
         "C"
       ],
+      "zt": false,
+      "rank": 324,
+      "additions": 4157,
+      "has_buds": true,
+      "buds": "25×U⟨1,1,2⟩ + 274×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 30,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/cyclic_cuts/5x7x13_m324_Z.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Z,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/cyclic_cuts/5x7x13_m324_Z.json.gz,sha256=28e4613553729b5fd2abd5e453b4b761ced0d16e80a57df7bc3d6809808f0824)",
+      "file": "known/section13/5x7x13-r324-paprzycki_2026-3e55cdd.json",
+      "hash7": "3e55cdd",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 325, "details_url": "https://fmm.univ-lille.fr/5x7x13.html"},
+      "external_best_rank": 325,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "solven_discovery": true,
+      "bud_score": 50,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
       "zt": true,
       "rank": 326,
       "additions": 4534,
@@ -13756,6 +14032,42 @@
       "external_best_source": "fmm-lille",
       "external_cited": false,
       "bud_score": 100
+    },
+    {
+      "format": [5, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 335,
+      "additions": 6318,
+      "has_buds": true,
+      "buds": "15×U⟨1,1,2⟩ + 9×U⟨1,1,7⟩ + 1×U⟨1,1,8⟩ + 2×V⟨2,1,1⟩ + 2×V⟨3,1,1⟩ + 3×V⟨4,1,1⟩ + 212×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 61,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/cyclic_families/blocks/5x7x13_m335_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/cyclic_families/blocks/5x7x13_m335_ZT.json.gz,sha256=fd9069b5bf0c072cd996ef0522977d53873fac836045bc53defb428b40098341)",
+      "file": "known/section13/5x7x13-r335-paprzycki_2026-7b4f5f3.json",
+      "hash7": "7b4f5f3",
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 325, "details_url": "https://fmm.univ-lille.fr/5x7x13.html"},
+      "external_best_rank": 325,
+      "external_best_source": "fmm-lille",
+      "external_cited": false,
+      "bud_score": 123
     },
     {
       "format": [5, 8, 13],
@@ -13885,6 +14197,49 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 92,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [5, 8, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 389,
+      "additions": 6417,
+      "has_buds": true,
+      "buds": "28×U⟨1,1,2⟩ + 22×V⟨2,1,1⟩ + 15×V⟨3,1,1⟩ + 6×V⟨4,1,1⟩ + 4×W⟨1,2,1⟩ + 212×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 54,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/cyclic_families/blocks/5x8x13_m389_ZT.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=ZT,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/cyclic_families/blocks/5x8x13_m389_ZT.json.gz,sha256=0a6a2887bb7f76319f8f33ec69dcc616c61417f194a83ae9c1387ff684dd0ef9)",
+      "file": "known/section13/5x8x13-r389-paprzycki_2026-de48410.json",
+      "hash7": "de48410",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 362,
+        "details_url": "https://fmm.univ-lille.fr/5x8x13.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 362,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 177,
       "pareto_rank_buds": true
     },
     {
@@ -15973,6 +16328,48 @@
         "C"
       ],
       "zt": true,
+      "rank": 436,
+      "additions": 9782,
+      "has_buds": true,
+      "buds": "20×U⟨1,1,2⟩ + 1×U⟨1,1,3⟩ + 5×V⟨2,1,1⟩ + 1×V⟨4,1,1⟩ + 1×V⟨5,1,1⟩ + 1×V⟨6,1,1⟩ + 1×W⟨1,2,1⟩ + 1×W⟨1,3,1⟩ + 3×W⟨1,4,1⟩ + 351×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 41,
+      "buds_certainty": "exact",
+      "source": "Perminov 2023",
+      "source_scheme_url": "https://github.com/dronperminov/FastMatrixMultiplication/blob/0c8ebc335fdf9a01a11aa85d78f226d7652d98f2/schemes/results/ZT/7x7x13_m436_ZT.json",
+      "year": 2023,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=dronperminov/FastMatrixMultiplication,class=ZT,commit=0c8ebc335fdf9a01a11aa85d78f226d7652d98f2,path=schemes/results/ZT/7x7x13_m436_ZT.json,sha256=875d9bd2a156b2229d19d748b73ceba887bd6ef7b16133d499c670e9ead3db2c)",
+      "file": "known/section13/7x7x13-r436-perminov_ZT-2abc4e9.json",
+      "hash7": "2abc4e9",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 439,
+        "details_url": "https://fmm.univ-lille.fr/7x7x13.html",
+        "references": [
+          "Orly:2026aa"
+        ]
+      },
+      "external_best_rank": 436,
+      "external_best_source": "perminov",
+      "external_cited": true,
+      "bud_score": 85,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [7, 7, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
       "rank": 437,
       "additions": 9740,
       "has_buds": true,
@@ -16002,7 +16399,6 @@
       "external_best_source": "perminov",
       "external_cited": true,
       "bud_score": 85,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_recombination": 1, "total": 1}
     },
     {
@@ -17205,6 +17601,44 @@
       "format": [8, 8, 13],
       "max_dim": 13,
       "fields": [
+        "F3",
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 554,
+      "additions": 13103,
+      "has_buds": true,
+      "buds": "16×U⟨1,1,2⟩ + 2×V⟨2,1,1⟩ + 2×W⟨1,2,1⟩ + 514×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 25,
+      "buds_certainty": "exact",
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/construction/coordinates/alternatives/base/8x8x13_m554_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=construction/coordinates/alternatives/base/8x8x13_m554_Q.json.gz,sha256=1ca0d18f9b344e3a46fa95da7416cb3e512ce134375e92d3643993b0fcbab658)",
+      "file": "known/section13/8x8x13-r554-paprzycki_2026-8d86317.json",
+      "hash7": "8d86317",
+      "fields_not": [
+        "F2",
+        "Z"
+      ],
+      "explicitable": true,
+      "fmm_lille": {"best_rank": 559, "details_url": "https://fmm.univ-lille.fr/8x8x13.html"},
+      "external_best_rank": 554,
+      "external_best_source": "perminov",
+      "external_cited": false,
+      "bud_score": 40,
+      "pareto_rank_buds": true
+    },
+    {
+      "format": [8, 8, 13],
+      "max_dim": 13,
+      "fields": [
         "F2",
         "F3",
         "Z",
@@ -17311,8 +17745,50 @@
       "external_best_source": "fmm-lille",
       "external_cited": true,
       "bud_score": 120,
-      "pareto_rank_buds": true,
       "used_as_base": {"by_recombination": 16, "by_concat": 1, "total": 17}
+    },
+    {
+      "format": [8, 9, 13],
+      "max_dim": 13,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": false,
+      "rank": 615,
+      "additions": 12151,
+      "has_buds": true,
+      "buds": "72×U⟨1,1,2⟩ + 471×⟨1,1,1⟩",
+      "mergeable_products": 0,
+      "projection_margin": 31,
+      "buds_certainty": "exact",
+      "source": "Cloudroom Math 2026",
+      "source_scheme_url": "https://github.com/matyasstoch/cloudroom-math/blob/c1afe73b1f6dc3175c702c72a7dffe36a9588ddb/schemes/ties/8x9x13_rank615.json",
+      "source_paper_url": "https://github.com/matyasstoch/cloudroom-math",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=matyasstoch/cloudroom-math,class=Z,commit=c1afe73b1f6dc3175c702c72a7dffe36a9588ddb,path=schemes/ties/8x9x13_rank615.json,sha256=dffe2e04fa6dadcd6f8cbdeb28fa47fd780b6678af0ad9f9751df9970974de3b)",
+      "file": "known/section13/8x9x13-r615-cloudroom_2026-82aa868.json",
+      "hash7": "82aa868",
+      "explicitable": true,
+      "fmm_lille": {
+        "best_rank": 615,
+        "details_url": "https://fmm.univ-lille.fr/8x9x13.html",
+        "references": [
+          "Perminov:2026aa"
+        ]
+      },
+      "external_best_rank": 615,
+      "external_best_source": "fmm-lille",
+      "external_cited": true,
+      "bud_score": 144,
+      "pareto_rank_buds": true
     },
     {
       "format": [8, 9, 13],

@@ -139,10 +139,9 @@ public final class ImportKhoruzhiiLita {
 				ok = Verifier.isExactNonCubic(alg);
 				tier = "exact-symbolic (BigInteger over lcm denominator, " + est + " terms)";
 			} else {
-				double eps = 1e-8 * Math.sqrt(alg.n * alg.p) * Math.sqrt(alg.r) * loaded.maxDenominator();
-				ok = Verifier.passesRandomMatmulSpotCheck(alg, 20, eps);
-				tier = "random matmul spot-check (20 samples, eps=" + eps + "; exact term estimate " + est
-						+ " exceeds the " + maxExactTerms + " cap — NOT an algebraic proof)";
+				ok = Verifier.passesRandomMatmulSpotCheckExact(alg, 20);
+				tier = "random matmul spot-check mod 31-bit primes (20 samples, exact arithmetic; exact term estimate "
+						+ est + " exceeds the " + maxExactTerms + " cap — randomised, not an algebraic proof)";
 			}
 			if (!ok) {
 				failures.add(stem + ": VERIFICATION FAILED — " + tier);

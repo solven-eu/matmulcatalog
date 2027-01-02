@@ -60,7 +60,7 @@ public class TestSpotCheckScale {
 	@Test
 	public void the_epsilon_argument_is_not_a_seed() throws Exception {
 		NonCubicBilinearAlgorithm broken = padded(1, true);
-		assertThat(Verifier.passesRandomMatmulSpotCheck(broken, 2_000, 42L)).as("ε = 42 accepts a wrong scheme")
+		assertThat(Verifier.passesRandomMatmulSpotCheckNumerical(broken, 2_000, 42L)).as("ε = 42 accepts a wrong scheme")
 				.isTrue();
 		assertThat(Verifier.passesRandomMatmulSpotCheck(broken)).isFalse();
 

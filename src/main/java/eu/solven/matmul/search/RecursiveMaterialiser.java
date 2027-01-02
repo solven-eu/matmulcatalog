@@ -354,21 +354,19 @@ public final class RecursiveMaterialiser {
 		// cube (denominators) was written by a --field=Z sweep as a "WIN" over the Z catalog, stamped
 		// fields_not=[Z] by the funnel, and offered again on every pass (2026-12-31, ⟨18..32⟩ cubes).
 		if (f == eu.solven.matmul.algebra.Field.Z && !integral(alg)) return false;
+		// Z / Q: exact residues mod a 31-bit prime, never doubles. The double check cancels large integers
+		// catastrophically and rejected a valid ⟨22,24,26⟩ concat on every pass (2027-01-01: its ⟨2,22,24⟩ block
+		// carries integer coefficients up to 3.8·10⁵³). R / C may carry irrational (double-only) coefficients,
+		// which the exact check cannot read, so they keep the double check.
+		if (f == eu.solven.matmul.algebra.Field.Z || f == eu.solven.matmul.algebra.Field.Q) {
+			return Verifier.passesRandomMatmulSpotCheckExact(alg);
+		}
 		return Verifier.passesRandomMatmulSpotCheck(alg);
 	}
 
 	/** Every U/V/W coefficient is an integer (a Z scheme). */
 	static boolean integral(NonCubicBilinearAlgorithm alg) {
-		for (eu.solven.matmul.FactorMatrix fm : new eu.solven.matmul.FactorMatrix[] { alg.u(), alg.v(), alg.w() }) {
-			if (fm instanceof eu.solven.matmul.SparseFactorMatrix s) {
-				if (!s.isIntegral()) return false;
-			} else {
-				boolean[] ok = { true };
-				fm.forEachNonZero((r, c, v) -> ok[0] &= v == Math.rint(v));
-				if (!ok[0]) return false;
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 
 	public RecursiveMaterialiser registerDerivedAnyway(boolean v) {

@@ -36,7 +36,7 @@ public class TestFmmLille17VerifyImported {
         // report 2026-06-03.)
         JsonNode root = SchemeIO.parseJson(f);
         NonCubicBilinearAlgorithm alg = SchemeIO.readBilinear(f);
-        boolean ok = Verifier.passesRandomMatmulSpotCheck(alg, 20_000, 42L);
+        boolean ok = Verifier.passesRandomMatmulSpotCheckNumerical(alg, 20_000, 42L);
         assertThat(ok).as("FMM ⟨17,17,17⟩ should pass sampled matmul verification").isTrue();
 
         // Field tag: the unified fields[] should declare Q (rational coefficients).

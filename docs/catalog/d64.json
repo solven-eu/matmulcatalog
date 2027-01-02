@@ -1,0 +1,60 @@
+{
+  "max_dim": 64,
+  "schemes": [
+    {
+      "format": [64, 64, 64],
+      "max_dim": 64,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 99260,
+      "additions": 26765544,
+      "mergeable_products": 0,
+      "projection_margin": 8,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "2x2x2 ⊗ Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=b144891d1636c1e5cbe978a23f5173da71d81d8a,path=schemes/frames/32x32x32_m14180_Q.json.gz,sha256=030d4f4b3c5de620327c1e28fdb8d746283cd60395ed6519b49b8c91a51599a8)",
+      "file": "derived/section64/64x64x64-r99260-derived-3e55577.json",
+      "hash7": "3e55577",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [4, 8, 64],
+      "max_dim": 64,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 1375,
+      "additions": 87222,
+      "mergeable_products": 0,
+      "projection_margin": 72,
+      "source": "Paprzycki 2026",
+      "source_scheme_url": "https://github.com/compxed/fmm-4x4x6/blob/3116db866f4ee5b93554f8c2a8e1d7f978ef5467/schemes/balanced/4x8x64_m1375_Q.json.gz",
+      "source_paper_url": "https://github.com/compxed/fmm-4x4x6",
+      "year": 2026,
+      "verified": true,
+      "atom": true,
+      "complex": false,
+      "lineage_compact": "Upstream(repo=compxed/fmm-4x4x6,class=Q,commit=3116db866f4ee5b93554f8c2a8e1d7f978ef5467,path=schemes/balanced/4x8x64_m1375_Q.json.gz,sha256=a064a83df23459bec7a420180d8a10330657f4aa8bae71c4633856379c5f1a73)",
+      "file": "known/section64/4x8x64-r1375-paprzycki_2026-3e6984a.json",
+      "hash7": "3e6984a",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    }
+  ]
+}

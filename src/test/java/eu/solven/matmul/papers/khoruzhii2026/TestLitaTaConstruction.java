@@ -57,7 +57,7 @@ class TestLitaTaConstruction {
 			assertThat(verdict.ok())
 					.as("matmul spot-check for <%d,%d,%d>", n, n, n)
 					.isTrue();
-			assertThat(Verifier.passesRandomMatmulSpotCheck(alg, 16, 1e-5))
+			assertThat(Verifier.passesRandomMatmulSpotCheckExact(alg, 16))
 					.as("independent dense spot-check for <%d,%d,%d>", n, n, n)
 					.isTrue();
 		}

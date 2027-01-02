@@ -101,6 +101,24 @@ public class NonCubicBilinearAlgorithm {
 	@Deprecated
 	public double[][] denseW() { return ((SparseFactorMatrix) wMat).toDense(); }
 
+	/**
+	 * Every U/V/W coefficient is an integer, decided on the EXACT values. Never test this on the
+	 * {@code double} view ({@link #denseU()} + a tolerance): {@code 1 + 1/d} for a large {@code d} rounds to
+	 * {@code 1.0}, which called rational schemes integer (Aviv Orly's, 2026-12-31). Guard:
+	 * {@code TestExactOnlyDecisions}.
+	 */
+	public boolean isIntegral() {
+		return isIntegral(uMat) && isIntegral(vMat) && isIntegral(wMat);
+	}
+
+	private static boolean isIntegral(FactorMatrix f) {
+		if (f instanceof SparseFactorMatrix s) return s.isIntegral();
+		// A non-sparse factor holds plain doubles: a double is an integer iff it equals its rounding (no tolerance).
+		boolean[] ok = { true };
+		f.forEachNonZero((row, col, v) -> ok[0] &= Double.isFinite(v) && v == Math.rint(v));
+		return ok[0];
+	}
+
 	/** The ⟨n,m,p⟩ shape of this algorithm (orientation-significant). */
 	public Shape shape() {
 		return Shape.of(n, m, p);
