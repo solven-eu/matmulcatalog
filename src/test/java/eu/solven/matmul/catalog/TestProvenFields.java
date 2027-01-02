@@ -68,6 +68,28 @@ public class TestProvenFields {
 		assertThat(s.fieldsNot()).contains("Z", "Q", "R", "C");
 	}
 
+	/**
+	 * The refutation shortcut: a GF(p) sample that disagrees refutes F_p (and a sample mod a large prime refutes
+	 * characteristic 0) before the full residual runs, which took over an hour per dense dim-30 F3 stub in the
+	 * 2027-01 projection sweep. It must refute exactly what the full residual refutes, and must never take an
+	 * unrepresentable scheme for a wrong one.
+	 */
+	@Test
+	public void spot_refutation_agrees_with_the_full_residual() {
+		Map<String, String> why = new java.util.LinkedHashMap<>();
+		ProvenFields.Stamp s = ProvenFields.prove(at47, List.of("F2"), why);
+		assertThat(s.fieldsNot()).contains("F3");
+		assertThat(why.get("F3")).contains("random matmul sample mod 3");
+		assertThat(eu.solven.matmul.verifiers.Verifier.residualNonCubicFp(at47, 3).wrong()).isPositive();
+		assertThat(eu.solven.matmul.verifiers.Verifier.spotCheckFpOutcome(at47, 2, 40))
+				.isEqualTo(eu.solven.matmul.verifiers.Verifier.SPOT_AGREES);
+		// a ½ is not representable mod 2: reported as such, never as a disagreement
+		assertThat(eu.solven.matmul.verifiers.Verifier.spotCheckFpOutcome(TestFieldRefutation.scaled(2), 2, 40))
+				.isEqualTo(eu.solven.matmul.verifiers.Verifier.SPOT_NOT_REPRESENTABLE);
+		assertThat(eu.solven.matmul.verifiers.Verifier.spotCheckFpOutcome(TestFieldRefutation.scaled(1), 3, 40))
+				.isEqualTo(eu.solven.matmul.verifiers.Verifier.SPOT_AGREES);
+	}
+
 	/** An F₂ claim on an integer char-0-exact scheme is widened by the residual (#119's rule). */
 	@Test
 	public void f2_claim_on_an_integer_exact_scheme_is_widened() {

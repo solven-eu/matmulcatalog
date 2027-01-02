@@ -50,6 +50,9 @@ public final class ProvenFields {
 
 	private ProvenFields() {}
 
+	/** GF(p) samples of the refutation shortcut: a wrong scheme passes each with probability at most 1/2. */
+	static final int SPOT_SAMPLES = 40;
+
 	/**
 	 * @param fields     to stamp, canonical order ({@link FieldRefutation#UNIVERSE}), then non-universe tags
 	 * @param fieldsNot  refuted fields, canonical order, disjoint from {@code fields}
@@ -72,7 +75,10 @@ public final class ProvenFields {
 		if (!d.numerical()) {
 			boolean char0 = FieldRefutation.claimsChar0(claim);
 			if (!char0) {
-				char0 = Verifier.isExactNonCubic(alg);
+				// A disagreeing sample mod a large prime is an exact witness that the char-0 residual is
+				// nonzero: skip the full exact check, which costs hours on a dense dim-30 scheme.
+				char0 = Verifier.spotCheckFpOutcome(alg, Verifier.SPOT_PRIME_CHAR0, 3) != Verifier.SPOT_DISAGREES
+						&& Verifier.isExactNonCubic(alg);
 				if (!char0) {
 					String r = "the exact characteristic-0 residual is nonzero";
 					why.putIfAbsent("Z", r);
@@ -85,6 +91,12 @@ public final class ProvenFields {
 				for (int p : new int[] { 2, 3 }) {
 					String f = "F" + p;
 					if (why.containsKey(f) || claim.contains(f)) continue;
+					// Same shortcut mod p: a disagreeing GF(p) sample refutes F_p exactly, in about a second,
+					// where the full residual below runs for an hour on a dense dim-30 F3 stub.
+					if (Verifier.spotCheckFpOutcome(alg, p, SPOT_SAMPLES) == Verifier.SPOT_DISAGREES) {
+						why.put(f, "a random matmul sample mod " + p + " disagrees (exact arithmetic)");
+						continue;
+					}
 					Verifier.FpReduction red = Verifier.residualNonCubicFp(alg, p);
 					if (red.exact()) proven.add(f);
 					else if (red.representable() && red.wrong() > 0) {
