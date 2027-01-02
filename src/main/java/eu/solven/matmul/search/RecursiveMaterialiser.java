@@ -363,16 +363,7 @@ public final class RecursiveMaterialiser {
 
 	/** Every U/V/W coefficient is an integer (a Z scheme). */
 	static boolean integral(NonCubicBilinearAlgorithm alg) {
-		for (eu.solven.matmul.FactorMatrix fm : new eu.solven.matmul.FactorMatrix[] { alg.u(), alg.v(), alg.w() }) {
-			if (fm instanceof eu.solven.matmul.SparseFactorMatrix s) {
-				if (!s.isIntegral()) return false;
-			} else {
-				boolean[] ok = { true };
-				fm.forEachNonZero((r, c, v) -> ok[0] &= v == Math.rint(v));
-				if (!ok[0]) return false;
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 
 	public RecursiveMaterialiser registerDerivedAnyway(boolean v) {

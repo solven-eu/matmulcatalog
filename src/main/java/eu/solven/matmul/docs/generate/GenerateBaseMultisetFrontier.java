@@ -168,16 +168,7 @@ public final class GenerateBaseMultisetFrontier {
 	}
 
 	private static boolean isInteger(NonCubicBilinearAlgorithm x) {
-		for (double[][] M : new double[][][] { x.denseU(), x.denseV(), x.denseW() }) {
-			for (double[] row : M) {
-				for (double v : row) {
-					if (Math.abs(v - Math.rint(v)) > 1e-9) {
-						return false;
-					}
-				}
-			}
-		}
-		return true;
+		return x.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 
 	private static String arg(String[] args, String key, String def) {

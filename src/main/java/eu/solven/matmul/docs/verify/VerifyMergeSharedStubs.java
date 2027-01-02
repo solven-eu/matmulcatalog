@@ -30,7 +30,7 @@ import tools.jackson.databind.JsonNode;
  * <ul>
  * <li><b>replay</b>: its content hash must start with the stamped {@code hash}, its rank equal {@code m};</li>
  * <li><b>coefficients</b>: no claimed field is contradicted by the replayed coefficients;</li>
- * <li><b>spot</b> (every stub, every claimed field): random matmul over GF(q), exact integers: q = 1 000 003
+ * <li><b>spot</b> (every stub, every claimed field; {@link Verifier#spotCheckFailuresOverFields}): random matmul over GF(q), exact integers: q = 1 000 003
  * for a characteristic-0 claim (Z/Q/R/C), q = 2 / 3 for F2 / F3 with more samples;</li>
  * <li><b>full</b> (every stub with max dim ≤ {@code --full-max-dim}, plus a stratified sample of the larger
  * ones): the whole tensor residual mod a prime ({@link Verifier#residualNonCubicFp}) — mod 2 147 483 647 for a
@@ -49,7 +49,6 @@ import tools.jackson.databind.JsonNode;
  */
 @Slf4j
 public final class VerifyMergeSharedStubs {
-	static final int SPOT_PRIME = 1_000_003;
 	static final int FULL_PRIME = 2_147_483_647;
 	private static final Set<String> CHAR_ZERO = Set.of("Z", "Q", "R", "C");
 
@@ -76,10 +75,8 @@ public final class VerifyMergeSharedStubs {
 	static List<String> check(NonCubicBilinearAlgorithm a, List<String> fields, boolean full) {
 		List<String> out = new ArrayList<>();
 		for (String why : SchemeIO.fieldsContradictedByCoefficients(a, fields)) out.add("coefficients: " + why);
+		out.addAll(Verifier.spotCheckFailuresOverFields(a, fields));
 		boolean charZero = fields.stream().anyMatch(CHAR_ZERO::contains);
-		if (charZero && !Verifier.passesRandomMatmulSpotCheckFp(a, SPOT_PRIME, 3)) out.add("spot mod " + SPOT_PRIME);
-		if (fields.contains("F2") && !Verifier.passesRandomMatmulSpotCheckFp(a, 2, 40)) out.add("spot mod 2");
-		if (fields.contains("F3") && !Verifier.passesRandomMatmulSpotCheckFp(a, 3, 30)) out.add("spot mod 3");
 		if (full) {
 			if (charZero && !Verifier.residualNonCubicFp(a, FULL_PRIME).exact()) out.add("full mod " + FULL_PRIME);
 			if (fields.contains("F2") && !Verifier.residualNonCubicFp(a, 2).exact()) out.add("full mod 2");

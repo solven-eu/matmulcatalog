@@ -192,14 +192,7 @@ public final class RestampStubFields {
 	}
 
 	private static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
-		for (double[][] mat : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : mat) {
-				for (double v : row) {
-					if (v != Math.rint(v)) return false;
-				}
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 
 	/** Sorted canonical "NxMxP" (orientation-agnostic match). */
