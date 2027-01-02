@@ -152,8 +152,10 @@ public class Verifier {
 		return Math.sqrt(sumSq);
 	}
 
+	/** Exact validity of a cubic scheme: {@link #isExactNonCubic} on its exact coefficients (never the Frobenius
+	 *  {@link #residual} under a tolerance, which is a display number). */
 	public static boolean isExact(BilinearAlgorithm alg) {
-		return residual(alg) < 1e-10;
+		return isExactNonCubic(NonCubicBilinearAlgorithm.fromCubic(alg));
 	}
 
 	/**
@@ -506,7 +508,8 @@ public class Verifier {
 	public enum VerifyStrategy {
 		/** {@link #isExactNonCubic} — a real algebraic proof; memory ∝ distinct product terms. */
 		EXACT_SYMBOLIC,
-		/** {@link #passesRandomMatmulSpotCheck} — O(dim) memory, randomised (false-accept ≈ 0). */
+		/** {@link #passesRandomMatmulSpotCheck} — O(dim) memory, randomised mod 31-bit primes (exact arithmetic,
+		 *  false-accept ≤ (2/q)^samples). */
 		RANDOM_SPOT_CHECK
 	}
 
@@ -605,7 +608,7 @@ public class Verifier {
 	/** Rounding allowance per unit of summed-term magnitude (~10⁴ ulps: generous for depth and rank). */
 	static final double SPOT_CHECK_RELATIVE = 1e-12;
 
-	public static boolean passesRandomMatmulSpotCheck(NonCubicBilinearAlgorithm alg,
+	public static boolean passesRandomMatmulSpotCheckNumerical(NonCubicBilinearAlgorithm alg,
 			int samples, double epsilon) {
 		java.util.Random rng = new java.util.Random(0xC0DE);
 		int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
@@ -658,11 +661,52 @@ public class Verifier {
 		return true;
 	}
 
-	/** Convenience: 5 samples, ε scaled to algorithm size for safe default. */
-	public static boolean passesRandomMatmulSpotCheck(NonCubicBilinearAlgorithm alg) {
+	/** {@link #passesRandomMatmulSpotCheckNumerical(NonCubicBilinearAlgorithm, int, double)}: 5 samples, ε scaled to
+	 *  the algorithm's size. NUMERICAL: only for schemes whose coefficients are not rationals (R / C). */
+	public static boolean passesRandomMatmulSpotCheckNumerical(NonCubicBilinearAlgorithm alg) {
 		// Heuristic ε: ~1e-9 per (n·p) entry, scaled by sqrt(r) for accumulated rounding.
 		double eps = 1e-9 * Math.sqrt(alg.n * alg.p) * Math.sqrt(alg.r);
-		return passesRandomMatmulSpotCheck(alg, 5, eps);
+		return passesRandomMatmulSpotCheckNumerical(alg, 5, eps);
+	}
+
+	/**
+	 * THE random matmul spot-check: exact residues mod 31-bit primes ({@link #passesRandomMatmulSpotCheckExact}), never
+	 * {@code double}s. A floating-point verdict may not decide anything the catalog records (exact-only decisions,
+	 * 2027-01-02): a valid Z scheme with coefficients up to 3.8·10⁵³ cancels catastrophically in doubles and was rejected
+	 * on every pass (⟨22,24,26⟩, #150), a wrong one can hide in the tolerance, and the modular check costs the same.
+	 *
+	 * <p>The only exception is a scheme whose coefficients are not rationals at all (a raw double's binary expansion,
+	 * {@link #hasNumericalCoefficient}: an R / C scheme): no residue exists, so it alone falls back to the labelled
+	 * {@link #passesRandomMatmulSpotCheckNumerical}, and nothing rational (Z, Q, F_p) is ever stamped from that
+	 * (see {@code ProvenFields}). Guard: {@code TestExactOnlyDecisions}.</p>
+	 */
+	public static boolean passesRandomMatmulSpotCheck(NonCubicBilinearAlgorithm alg) {
+		if (passesRandomMatmulSpotCheckExact(alg)) return true;
+		return hasNumericalCoefficient(alg) && passesRandomMatmulSpotCheckNumerical(alg);
+	}
+
+	/** Some coefficient is a raw double's binary expansion (a power-of-two denominator above 2⁴⁰): a numerical,
+	 *  R-only coefficient, not a rational a scheme was written with. Same rule as {@code FieldRefutation}. */
+	public static boolean hasNumericalCoefficient(NonCubicBilinearAlgorithm alg) {
+		for (FactorMatrix f : new FactorMatrix[] { alg.u(), alg.v(), alg.w() }) {
+			if (f instanceof eu.solven.matmul.SparseFactorMatrix s) {
+				if (s.isIntegral()) continue;
+				boolean[] hit = { false };
+				for (int k = 0; k < s.cols() && !hit[0]; k++) {
+					s.forEachExactInColumn(k, (row, q) -> hit[0] |= isNumericalDenominator(q.den()));
+				}
+				if (hit[0]) return true;
+			} else {
+				boolean[] hit = { false };
+				f.forEachNonZero((row, col, v) -> hit[0] |= isNumericalDenominator(eu.solven.matmul.Rational.ofDouble(v).den()));
+				if (hit[0]) return true;
+			}
+		}
+		return false;
+	}
+
+	static boolean isNumericalDenominator(BigInteger den) {
+		return den.bitCount() == 1 && den.bitLength() > 40;
 	}
 
 	/** 31-bit primes of {@link #passesRandomMatmulSpotCheckExact}: the next is tried when a denominator is a multiple of one. */
@@ -794,12 +838,32 @@ public class Verifier {
 	 * (the full-tensor {@link #residualNonCubicFp} is not).
 	 */
 	public static boolean passesRandomMatmulSpotCheckFp(NonCubicBilinearAlgorithm alg, int p, int samples) {
+		return spotCheckFpOutcome(alg, p, samples) == SPOT_AGREES;
+	}
+
+	/** {@link #spotCheckFpOutcome}: a coefficient's denominator is divisible by {@code p}. */
+	public static final int SPOT_NOT_REPRESENTABLE = -1;
+	/** {@link #spotCheckFpOutcome}: every sample agrees with matmul mod {@code p} (evidence, not proof). */
+	public static final int SPOT_AGREES = 0;
+	/**
+	 * {@link #spotCheckFpOutcome}: a sample disagrees. Exact integer arithmetic, so this is a witness: the
+	 * scheme does not compute matmul mod {@code p}, and (if representable) its exact residual mod {@code p}
+	 * is nonzero — as is its characteristic-0 residual, which would otherwise reduce to zero mod {@code p}.
+	 */
+	public static final int SPOT_DISAGREES = 1;
+
+	/**
+	 * Three-way {@link #passesRandomMatmulSpotCheckFp}: separates "not representable mod {@code p}" from
+	 * "a random sample disagrees", so a caller may use a disagreement as a proof of refutation (it is one:
+	 * the arithmetic is exact) while never mistaking an unrepresentable scheme for a wrong one.
+	 */
+	public static int spotCheckFpOutcome(NonCubicBilinearAlgorithm alg, int p, int samples) {
 		int n = alg.n, m = alg.m, pp = alg.p, r = alg.r;
 		int dimU = n * m, dimV = m * pp, dimW = n * pp;
 		int[][] uM = new int[dimU][r], vM = new int[dimV][r], wM = new int[dimW][r];
 		if (!reduceFactorModP(alg.u(), uM, p) || !reduceFactorModP(alg.v(), vM, p)
 				|| !reduceFactorModP(alg.w(), wM, p)) {
-			return false;  // not representable mod p
+			return SPOT_NOT_REPRESENTABLE;
 		}
 		java.util.Random rng = new java.util.Random(0xC0DE);
 		for (int trial = 0; trial < samples; trial++) {
@@ -821,11 +885,11 @@ public class Verifier {
 					for (int k = 0; k < r; k++) got += (long) wM[c][k] * ((alpha[k] * beta[k]) % p);
 					long want = 0;
 					for (int j = 0; j < m; j++) want += (long) aFlat[i * m + j] * bFlat[j * pp + l];
-					if ((((got - want) % p) + p) % p != 0) return false;
+					if ((((got - want) % p) + p) % p != 0) return SPOT_DISAGREES;
 				}
 			}
 		}
-		return true;
+		return SPOT_AGREES;
 	}
 
 	/** Convenience: 5 samples over GF(p). */
@@ -1013,8 +1077,64 @@ public class Verifier {
 		return Math.sqrt(sumSq);
 	}
 
+	/**
+	 * Exact validity of a non-bilinear (commutative) scheme, in rationals: every product
+	 * {@code (Σ Ua·a + Σ Ub·b)(Σ Va·a + Σ Vb·b)} is expanded sparsely, weighted by {@code W}, and the accumulated
+	 * coefficient of each commutative monomial {@code x·y} in each output must be exactly the matmul one (1 on
+	 * {@code A[i,j]·B[j,l]} in {@code C[i,l]}, 0 elsewhere, A·A and B·B included). Coefficients are read through
+	 * {@link eu.solven.matmul.Rational#ofDouble}, the value a writer records. Not the Frobenius
+	 * {@link #residualNonBilinear} under a tolerance, which is a display number (exact-only decisions, 2027-01-02).
+	 * A coefficient that is not a rational (numerical) fails.
+	 */
 	public static boolean isExactNonBilinear(NonBilinearAlgorithm alg) {
-		return residualNonBilinear(alg) < 1e-10;
+		int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
+		int na = n * m, nb = m * p, nv = na + nb;
+		java.util.HashMap<Long, eu.solven.matmul.Rational> acc = new java.util.HashMap<>();
+		for (int k = 0; k < r; k++) {
+			java.util.List<int[]> idx1 = new java.util.ArrayList<>(), idx2 = new java.util.ArrayList<>();
+			java.util.List<eu.solven.matmul.Rational> c1 = new java.util.ArrayList<>(), c2 = new java.util.ArrayList<>();
+			for (int x = 0; x < nv; x++) {
+				double a = x < na ? alg.Ua[x][k] : alg.Ub[x - na][k];
+				double b = x < na ? alg.Va[x][k] : alg.Vb[x - na][k];
+				if (a != 0.0) { idx1.add(new int[] { x }); c1.add(exactOrNull(a)); }
+				if (b != 0.0) { idx2.add(new int[] { x }); c2.add(exactOrNull(b)); }
+			}
+			if (c1.contains(null) || c2.contains(null)) return false;
+			for (int il = 0; il < n * p; il++) {
+				double wd = alg.W[il][k];
+				if (wd == 0.0) continue;
+				eu.solven.matmul.Rational w = exactOrNull(wd);
+				if (w == null) return false;
+				for (int s1 = 0; s1 < c1.size(); s1++) {
+					eu.solven.matmul.Rational uw = c1.get(s1).multiply(w);
+					int x = idx1.get(s1)[0];
+					for (int s2 = 0; s2 < c2.size(); s2++) {
+						int y = idx2.get(s2)[0];
+						long key = ((long) il * nv + Math.min(x, y)) * nv + Math.max(x, y);
+						acc.merge(key, uw.multiply(c2.get(s2)), eu.solven.matmul.Rational::add);
+					}
+				}
+			}
+		}
+		// Every matmul monomial must be present with coefficient 1; every other accumulated one must vanish.
+		for (int i = 0; i < n; i++) {
+			for (int l = 0; l < p; l++) {
+				int il = i * p + l;
+				for (int j = 0; j < m; j++) {
+					long key = ((long) il * nv + (i * m + j)) * nv + (na + j * p + l);
+					eu.solven.matmul.Rational got = acc.remove(key);
+					if (got == null || !got.equals(eu.solven.matmul.Rational.ONE)) return false;
+				}
+			}
+		}
+		for (eu.solven.matmul.Rational q : acc.values()) if (!q.isZero()) return false;
+		return true;
+	}
+
+	/** A plain double read as the rational a writer records, or null when it is numerical (not a rational). */
+	private static eu.solven.matmul.Rational exactOrNull(double v) {
+		eu.solven.matmul.Rational q = eu.solven.matmul.Rational.ofDouble(v);
+		return isNumericalDenominator(q.den()) ? null : q;
 	}
 
 	/**
@@ -1030,7 +1150,7 @@ public class Verifier {
 	 * For schemes with integer or low-denominator rational coefficients,
 	 * a single random sample is usually decisive.</p>
 	 */
-	public static boolean passesRandomMatmulSpotCheckNB(NonBilinearAlgorithm alg,
+	public static boolean passesRandomMatmulSpotCheckNBNumerical(NonBilinearAlgorithm alg,
 			int samples, double magnitude, double eps, long seed) {
 		int n = alg.n, m = alg.m, p = alg.p, r = alg.r;
 		java.util.Random rng = new java.util.Random(seed);
@@ -1086,9 +1206,10 @@ public class Verifier {
 		return true;
 	}
 
-	/** Default 5-sample, magnitude=1, eps=1e-9, seed=0 spot-check. */
+	/** The non-bilinear check a caller may decide on: {@link #isExactNonBilinear} (exact rationals). The
+	 *  floating-point {@link #passesRandomMatmulSpotCheckNBNumerical} is a probe only. */
 	public static boolean passesRandomMatmulSpotCheckNB(NonBilinearAlgorithm alg) {
-		return passesRandomMatmulSpotCheckNB(alg, 5, 1.0, 1e-9, 0L);
+		return isExactNonBilinear(alg);
 	}
 
 	/**
@@ -1393,58 +1514,12 @@ public class Verifier {
 	}
 
 	/**
-	 * Map a coefficient to its residue mod p, or -1 if not representable.
-	 * Integers take the fast path; non-integers are rationalised by
-	 * continued-fraction convergents (same approach as SchemeIO's writer).
+	 * A plain double's residue mod p, or -1 if not representable: read through {@link eu.solven.matmul.Rational#ofDouble},
+	 * the one double→rational bridge (the same value a writer records), then reduced exactly. No tolerance of its own.
 	 */
 	private static int coefModP(double v, int p) {
-		long rounded = Math.round(v);
-		if (Math.abs(v - rounded) < 1e-9) {
-			return (int) (((rounded % p) + p) % p);
-		}
-		long[] frac = rationalizeToFraction(v);
-		if (frac == null) return -1; // irrational / huge denominator: not reducible
-		long num = frac[0], den = frac[1];
-		if (den % p == 0) return -1; // denominator kills the reduction (e.g. 1/2 mod 2)
-		int denInv = modInverse((int) (((den % p) + p) % p), p);
-		long numMod = ((num % p) + p) % p;
-		return (int) ((numMod * denInv) % p);
-	}
-
-	/** Continued-fraction recovery of the exact {@code [num, den]} a double encodes. */
-	private static long[] rationalizeToFraction(double v) {
-		final long DEN_CAP = 1_000_000L;
-		final double TOL = 1e-12;
-		boolean neg = v < 0;
-		double x = Math.abs(v);
-		long hPrev = 0, h = 1, kPrev = 1, k = 0;
-		double frac = x;
-		for (int iter = 0; iter < 64; iter++) {
-			long a = (long) Math.floor(frac);
-			long hNext = a * h + hPrev;
-			long kNext = a * k + kPrev;
-			if (kNext > DEN_CAP || kNext <= 0) return null;
-			hPrev = h; h = hNext;
-			kPrev = k; k = kNext;
-			if (k > 0 && Math.abs((double) h / (double) k - x) <= TOL * Math.max(1.0, x)) {
-				return new long[] { neg ? -h : h, k };
-			}
-			double rem = frac - a;
-			if (rem < 1e-15) return null; // converged on an integer — handled upstream
-			frac = 1.0 / rem;
-		}
-		return null;
-	}
-
-	/** Modular inverse for prime modulus via Fermat ({@code a^(p-2) mod p}). */
-	private static int modInverse(int a, int p) {
-		long result = 1, base = a, exp = p - 2L;
-		while (exp > 0) {
-			if ((exp & 1) == 1) result = result * base % p;
-			base = base * base % p;
-			exp >>= 1;
-		}
-		return (int) result;
+		if (v == Math.rint(v) && Math.abs(v) < 9.0e15) return (int) Math.floorMod((long) v, (long) p);
+		return residueModP(eu.solven.matmul.Rational.ofDouble(v), java.math.BigInteger.valueOf(p));
 	}
 
 	/**

@@ -566,7 +566,11 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			case Lineage.RecombinationWithPairN r -> { collectLeafFields(r.base(), out); for (Lineage.Node lf : r.leaves()) collectLeafFields(lf, out); }
 			case Lineage.AugmentSquareDiscard a -> collectLeafFields(a.square(), out);
 			case Lineage.Dce d -> collectLeafFields(d.child(), out);
-			case Lineage.MergeShared ms -> collectLeafFields(ms.child(), out);
+			case Lineage.MergeShared ms -> {
+				collectLeafFields(ms.child(), out);
+				// a characteristic-p merge layer is valid over GF(p) only
+				if (ms.step().mod() != 0) out.add(List.of(ms.step().mod() == 2 ? "F2" : "F" + ms.step().mod()));
+			}
 			case Lineage.Transpose t -> collectLeafFields(t.child(), out);
 			case Lineage.OrientAs o -> collectLeafFields(o.child(), out);
 			case Lineage.AxisFlip af -> collectLeafFields(af.child(), out);
@@ -716,7 +720,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 			}
 			case Lineage.AugmentSquareDiscard a -> inferFieldRecursive(a.square(), unknown, visited);
 			case Lineage.Dce d -> inferFieldRecursive(d.child(), unknown, visited);
-			case Lineage.MergeShared ms -> inferFieldRecursive(ms.child(), unknown, visited);
+			case Lineage.MergeShared ms -> ms.step().mod() == 2 ? Optional.of(Field.F2)
+					: ms.step().mod() == 3 ? Optional.of(Field.F3)
+					: inferFieldRecursive(ms.child(), unknown, visited);
 			case Lineage.Transpose t -> inferFieldRecursive(t.child(), unknown, visited);
 			case Lineage.OrientAs o -> inferFieldRecursive(o.child(), unknown, visited);
 			// Axis-flip / axis-permute are symmetry rewrites of an underlying scheme —
@@ -931,6 +937,9 @@ public final class FieldAwareLookup implements Recombination.AlgorithmLookup {
 	static final long PARSE_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
 	private static final Cache<Path, CompactScheme> PARSE_CACHE = CacheBuilder.newBuilder()
 			.maximumWeight(PARSE_CACHE_BYTE_BUDGET)
+			// One segment: Guava's default 4 split the budget, so a replayed stub above 1/32 of the heap was
+			// evicted on insert and replayed again by the next lookup (2027-01-01).
+			.concurrencyLevel(1)
 			// Bytes, plus a per-entry floor so the count bound of the small-scheme working set holds.
 			.weigher((Path k, CompactScheme c) -> (int) Math.min(Integer.MAX_VALUE,
 					Math.max(PARSE_CACHE_BYTE_BUDGET / PARSE_CACHE_CAPACITY, c.byteSize())))

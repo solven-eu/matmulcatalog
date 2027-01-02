@@ -58,7 +58,16 @@ public class TestContentHashExact {
 		}
 		System.out.println("checked " + checked + " explicit files, moved " + moved.size() + ", skipped " + skip + ", references " + kinds);
 		moved.stream().limit(40).forEach(System.out::println);
-		assertThat(checked).isGreaterThan(1000);
+		// Not blind, without an absolute floor on explicit files: they shrink by design (copies become pins,
+		// derived schemes become stubs: 1,000+ in 2026-12, 965 on 2027-01-02 after schemes#51 pinned 56
+		// Perminov copies). The catalog as a whole only grows, and every explicit bilinear file must be read.
+		int files = checked + skip.values().stream().mapToInt(Integer::intValue).sum();
+		int unreadable = skip.entrySet().stream().filter(e -> e.getKey().startsWith("unreadable"))
+				.mapToInt(java.util.Map.Entry::getValue).sum();
+		assertThat(files).as("the walk found the catalog (stubs + explicit files)").isGreaterThan(30_000);
+		assertThat(checked).as("explicit bilinear files re-hashed").isPositive();
+		assertThat(unreadable).as("explicit files the reader could not decode, vs re-hashed")
+				.isLessThanOrEqualTo(checked / 20);
 		assertThat(moved).isEmpty();
 	}
 
@@ -135,11 +144,13 @@ public class TestContentHashExact {
 	/** Every exact coefficient is what {@link Rational#ofDouble} reads back from its own double. */
 	static boolean doubleIdentifiable(NonCubicBilinearAlgorithm a) {
 		for (eu.solven.matmul.FactorMatrix f : List.of(a.u(), a.v(), a.w())) {
-			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s) || s.isIntegral()) continue;
+			if (!(f instanceof eu.solven.matmul.SparseFactorMatrix s)) continue;
+			// Integers too: beyond 2^53 a double holds only a neighbour (Orly's 2x14x22-r441 carries 40-digit
+			// integer coefficients; the integral factors used to be skipped and the stub reported as "moved").
 			boolean[] ok = { true };
 			for (int k = 0; k < s.cols() && ok[0]; k++) {
 				s.forEachExactInColumn(k, (row, q) -> {
-					if (ok[0] && !q.isInteger() && !Rational.ofDouble(q.doubleValue()).equals(q)) ok[0] = false;
+					if (ok[0] && !Rational.ofDouble(q.doubleValue()).equals(q)) ok[0] = false;
 				});
 			}
 			if (!ok[0]) return false;

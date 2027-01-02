@@ -138,6 +138,9 @@ public final class SchemeIO {
 			if (pinned.isPresent()) return pinned.get();
 		}
 		if (isReduced(root)) return readReduced(root);
+		// dimension/format + rank + dense rows (Lyle's repositories; Perminov's results/ since 2026-12-29):
+		// never claims a file carrying "n", so our own layouts are unaffected.
+		if (eu.solven.matmul.io.DenseRowSchemeJson.matches(root)) return eu.solven.matmul.io.DenseRowSchemeJson.read(root);
 		return root.has("u_sparse") ? fromJsonSparse(root) : fromJson(root);
 	}
 
@@ -426,15 +429,11 @@ public final class SchemeIO {
 	}
 
 	private static long reducedDenominatorOfDouble(double v) {
-		if (Math.abs(v - Math.rint(v)) < INTEGER_TOL) return 1L;
-		String frac = rationalize(v);  // "p/q" in lowest terms, or null when not resolvable
-		if (frac == null) return 1L;
-		int slash = frac.indexOf('/');
-		try {
-			return Long.parseLong(frac.substring(slash + 1).trim());
-		} catch (NumberFormatException e) {
-			return 1L;
-		}
+		// The value the reader records (Rational.ofDouble, the one double→rational bridge), not a tolerance of
+		// our own; a numerical coefficient (a raw binary expansion) is "unresolvable" → 1, as before.
+		java.math.BigInteger den = Rational.ofDouble(v).den();
+		if (den.bitLength() > 62 || (den.bitCount() == 1 && den.bitLength() > 40)) return 1L;
+		return den.longValue();
 	}
 
 	private static long gcd(long a, long b) {
@@ -517,23 +516,10 @@ public final class SchemeIO {
 			}
 			return ok[0];
 		}
+		// A plain double is ternary iff it IS -1, 0 or 1 (no tolerance: TestExactOnlyDecisions).
 		boolean[] ok = { true };
-		f.forEachNonZero((row, col, c) -> {
-			double rounded = Math.rint(c);
-			if (Math.abs(c - rounded) > 1e-9 || rounded < -1.0 || rounded > 1.0) ok[0] = false;
-		});
+		f.forEachNonZero((row, col, c) -> ok[0] &= c == 1.0 || c == -1.0);
 		return ok[0];
-	}
-
-	private static boolean isTernary(double[][] mat) {
-		for (double[] row : mat) {
-			for (double c : row) {
-				double rounded = Math.rint(c);
-				if (Math.abs(c - rounded) > 1e-9) return false;  // non-integer
-				if (rounded < -1.0 || rounded > 1.0) return false;  // outside {-1,0,1}
-			}
-		}
-		return true;
 	}
 
 	/**
@@ -863,7 +849,8 @@ public final class SchemeIO {
 					rats(g.path("scale")), ints(g.path("basis" + x)), ints(g.path("basis" + y)), rats2(g.path("coef" + x)),
 					rats2(g.path("coef" + y))));
 		}
-		return new eu.solven.matmul.recombination.SharedFactorMerge.Step(ints(node.path("drop")), groups);
+		int mod = node.has("mod") ? node.get("mod").asInt() : 0;
+		return new eu.solven.matmul.recombination.SharedFactorMerge.Step(ints(node.path("drop")), groups, mod);
 	}
 
 	private static int[] ints(JsonNode a) {
@@ -2512,17 +2499,13 @@ public final class SchemeIO {
 			return null;
 		}
 		double v = c.doubleValue();
-		String frac = rationalize(v);
-		if (frac != null) {
-			changed[0] = true;
-			return JsonNodeFactory.instance.textNode(frac);
-		}
-		long rounded = Math.round(v);
-		if (Math.abs(v - rounded) < INTEGER_TOL) {
-			changed[0] = true;
-			return JsonNodeFactory.instance.numberNode(rounded);
-		}
-		return null;  // genuine irrational / huge denominator — keep the lossless double
+		// Rational.ofDouble: the one double→rational bridge, exact-fraction first (the loose continued fraction read
+		// He's 2125597/3226944 as 447082/678731). A numerical value (a raw binary expansion) keeps its lossless double.
+		Rational q = Rational.ofDouble(v);
+		if (q.den().bitCount() == 1 && q.den().bitLength() > 40) return null;
+		changed[0] = true;
+		if (q.isInteger() && q.num().bitLength() < 63) return JsonNodeFactory.instance.numberNode(q.num().longValue());
+		return JsonNodeFactory.instance.textNode(q.toString());
 	}
 
 	/**

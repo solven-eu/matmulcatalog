@@ -265,6 +265,42 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * Disk-presence guards for the merge-after-projection sweeps (2027-01-01, {@code ProjectionMerge}): the
+	 * closure now prices a projection after its free merges, in the sweep's characteristic. One row per field and
+	 * mechanism: Q⟨7,11,22⟩ 1091 → 1088 (projection + 10 rational merges); F₂⟨15,23,23⟩ 4744 → 4723 (67 merges
+	 * mod 2); F₃⟨16,17,18⟩ 2884 → 2844 (projection of ⟨16,18,18⟩ + 48 merges mod 3); Z⟨9,23,23⟩ → 2843 (26 integer merges of a projection, still
+	 * valid over every field); F₂⟨15,15,15⟩ 2014 → 2008 (free merges
+	 * mod 2 of an F₂-only stub, {@code ApplyMergePlanToStubs --field=F2}). The mechanism is guarded by
+	 * {@code TestProjectionMerge} / {@code TestSharedFactorMerge}. Bounds, ≤.
+	 */
+	@Test
+	public void retains_merge_after_projection_wins() {
+		assertThat(lookup.findRank(7, 11, 22)).as("Q⟨7,11,22⟩ merged projection").isLessThanOrEqualTo(1088);
+		FieldAwareLookup f2 = new FieldAwareLookup("F2");
+		assertThat(f2.findRank(15, 23, 23)).as("F2⟨15,23,23⟩ projection merged mod 2").isLessThanOrEqualTo(4723);
+		assertThat(f2.findRank(15, 15, 15)).as("F2⟨15,15,15⟩ F2-only stub merged mod 2").isLessThanOrEqualTo(2008);
+		assertThat(new FieldAwareLookup("F3").findRank(16, 17, 18)).as("F3⟨16,17,18⟩ projection merged mod 3")
+				.isLessThanOrEqualTo(2844);
+		assertThat(new FieldAwareLookup("Z").findRank(9, 23, 23)).as("Z⟨9,23,23⟩ integer merges of a projection")
+				.isLessThanOrEqualTo(2843);
+	}
+
+	/**
+	 * The 2027-01 projection sweep at max dims 25–32 (projections priced after their free merges, then a
+	 * concat/Kron cascade to a fixpoint): Z⟨31,31,31⟩ 16682 → 16026, Q⟨24,28,29⟩ 9959 → 9883 and
+	 * F₃⟨17,28,32⟩ 8466 → 8384 (an F₃-only stub, merged mod 3). Each is a merged projection of a larger
+	 * held parent that the default closure does not re-derive. Bounds, ≤.
+	 */
+	@Test
+	public void retains_projection_25_32_wins() {
+		assertThat(new FieldAwareLookup("Z").findRank(31, 31, 31)).as("Z⟨31,31,31⟩ merged projection")
+				.isLessThanOrEqualTo(16026);
+		assertThat(lookup.findRank(24, 28, 29)).as("Q⟨24,28,29⟩ merged projection").isLessThanOrEqualTo(9883);
+		assertThat(new FieldAwareLookup("F3").findRank(17, 28, 32)).as("F3⟨17,28,32⟩ projection merged mod 3")
+				.isLessThanOrEqualTo(8384);
+	}
+
+	/**
 	 * Disk-presence guards for the fmm-gap 2026-07-07 dim-7-outer-base wins
 	 * (`Recombination(base=⟨3,4,7⟩:63 DPS, deficient block)`). The default pool
 	 * caps non-cubic bases at maxBaseDim=5, so the COMPUTE pipeline cannot
@@ -873,6 +909,28 @@ public class TestSweepSpotsSota {
 			"Q, 28, 29, 32, 12240", // concat on the new pins (cascade), was 12320
 	})
 	public void exact_import_gate_records_hold(String field, int n, int m, int p, int bound) {
+		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
+		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
+	}
+
+	/**
+	 * Records of the 2027-01 closure at dims ≤ 32 (concat/Kron DP to a fixpoint per field, projection of
+	 * monotonicity-dominated shapes, F2 recombination on the top gaps), on top of schemes#47 and #48. Read
+	 * back from disk per field. Upper bounds (≤): each is a stub whose lineage the daily rank check replays.
+	 */
+	@ParameterizedTest(name = "{0}⟨{1},{2},{3}⟩ ≤ {4}")
+	@CsvSource({
+			// Concat ⟨2,22,24⟩ + ⟨22,24,24⟩: the ⟨2,22,24⟩ block carries integers up to 3.8·10⁵³, which the
+			// double spot-check rejected on every pass until the Z/Q gate became exact. Was 7708.
+			"Z, 22, 24, 26, 7696",
+			"Z, 28, 28, 32, 12896", // ⟨2,4,4⟩ ⊗ a Paprzycki 2026 pin (compxed), was 13601
+			"Z, 21, 21, 31, 7403",  // projection of ⟨21,21,32⟩, was 7785
+			"F3, 19, 19, 19, 3854", // projection of ⟨19,19,20⟩, was 4016
+			"F3, 28, 28, 32, 12809", // concat on an Orly pin, was 12878
+			"Q, 27, 31, 32, 13220", // concat on an Orly pin, was 13247; FMM-Lille 13609
+			"F2, 9, 18, 23, 2252",  // projection of ⟨9,18,24⟩, was 2292
+	})
+	public void closure_2027_01_records_hold(String field, int n, int m, int p, int bound) {
 		FieldAwareLookup l = "Q".equals(field) ? lookup : new FieldAwareLookup(field);
 		assertThat(l.findRank(n, m, p)).as("%s⟨%d,%d,%d⟩", field, n, m, p).isLessThanOrEqualTo(bound);
 	}

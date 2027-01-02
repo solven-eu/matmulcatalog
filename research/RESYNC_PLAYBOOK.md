@@ -21,7 +21,7 @@ is the same sequence plus the closure step.
 |---|---|---|---|
 | **FMM-Lille** (`fmm.univ-lille.fr`) | the index of best ranks per format (≤ 32), per-format pages with recipes, tensor artifacts `{shape}_tensor.mpl.bz2` | digest: `SyncReferenceCatalogs --fmm`; artifacts by hand: `ImportFmmTensorArtifacts` (parser `io.MapleTensorParser`); unverified index rows: `references/fmm-artifact-audit.json` | aggregator — `GenerateCatalogManifest` resolves the per-format citation |
 | **Sedoglavic `fmm_digest`** | the same index as a JSON digest (`references/sedoglavic-fmm-sota.json`) | `ScanUpstreamSources --refresh` (both layouts; a digest that reads as 0 entries warns, never "0 gaps") | — |
-| **Perminov** (`dronperminov/FastMatrixMultiplication`) | `status.json` (≤ 16, per Q/Z/ZT), `schemes/results/*` (his own explicit schemes incl. the serendipitous reaction bases), `schemes/known/<sub>/` (mirrors of others), the 17–32 serendipitous band (`references/perminov-serendipitous-17-32.json`, static) | `SyncReferenceCatalogs --perminov`; `ImportPerminovSchemes` (results/ only; keyed `(shape, rank, ZT⊂Z⊂Q)` from content; warns on an unmapped `known/<sub>`) | `PerminovKnownAttribution` (sub-folder → author; third-party files under `results/` listed explicitly) |
+| **Perminov** (`dronperminov/FastMatrixMultiplication`) | `status.json` (≤ 16, per Q/Z/ZT), `schemes/results/*` (his own explicit schemes incl. the serendipitous reaction bases), `schemes/known/<sub>/` (mirrors of others), the 17–32 serendipitous band (`references/perminov-serendipitous-17-32.json`, static) | `SyncReferenceCatalogs --perminov`; `ImportPerminovSchemes` (results/ plus the `known/tensor` files that beat the catalog in their class; pins only; keyed `(shape, rank, ZT⊂Z⊂Q)` from content; warns on an unmapped `known/<sub>`; every unreadable file is a workflow warning) | `PerminovKnownAttribution` (sub-folder → author; third-party files under `results/` listed explicitly) |
 | **Witteveen 2026** (`MerlijnW70/fmm-schemes`, CC BY 4.0) | explicit ZT schemes ≤ 16 | `UpstreamSchemeRepos.WITTEVEEN` → `ImportUpstreamSchemeRepos` | `Witteveen 2026`, REFERENCES [90] |
 | **Cloudroom Math 2026** (`matyasstoch/cloudroom-math`, Apache-2.0) | explicit schemes, mostly 17–32 | `UpstreamSchemeRepos.CLOUDROOM` → `ImportUpstreamSchemeRepos` | `Cloudroom Math 2026`, REFERENCES [91], issue #12 |
 | **mizopl / we*star 2026** (`mizopl/we-star`, MIT) | explicit ZT/Z rank schemes ≤ 16 (`zt_rank_schemes/`) and 48 addition-reduced SLPs in Perminov's `_reduced` layout (`slp_addition_reduced/`); a Perminov-format `status.json` | `UpstreamSchemeRepos.MIZOPL` → `ImportUpstreamSchemeRepos` (a program is replayed with `SlpJson` and attached to the scheme we hold with the same matrices as `min_additions` + `slp`, or written as a new scheme); `ScanUpstreamSources` reads the `status.json` on the Q / Z / ZT axes | `mizopl 2026`, REFERENCES [92], issue #20; Perminov mirrors four under `known/mizopl/` (`PerminovKnownAttribution` → SKIP_FRESH_IMPORT) |
@@ -53,7 +53,7 @@ $M eu.solven.matmul.docs.verify.SyncReferenceCatalogs -Dexec.args="--fmm"
 scripts/scan-perminov-contributors.sh
 
 # 2. explicit schemes we lack (each importer: content-keyed idempotence, exact gate, dry-run available)
-$M eu.solven.matmul.docs.migrate.ImportPerminovSchemes            # results/*; warns on new known/<sub>
+$M eu.solven.matmul.docs.migrate.ImportPerminovSchemes            # results/* + known/tensor records, as pins; warns on new known/<sub>
 $M eu.solven.matmul.docs.migrate.ImportUpstreamSchemeRepos        # every registry repo
 $M eu.solven.matmul.docs.migrate.ImportKhoruzhiiLita -Dexec.args="--download --execute"
 
@@ -190,6 +190,8 @@ entry with the numbers.
 | scan parsed Sedoglavic's old map layout only → 0 entries, "0 gaps" (2026-10-09 layout change) | both layouts + 0-entries warning; `sedoglavic_digest_is_read_in_both_layouts` |
 | importer keyed by `(shape, rank)` from filenames → ZT records and content-distinct bases skipped | `KnownSchemeKeys` + `TestKnownSchemeKeys` |
 | new `known/<sub>` mirrors invisible (Witteveen, LITA, Cloudroom) | unmapped-subtree warning + `TestImportPerminovSchemes` |
+| a new upstream JSON layout fails every file, job green (Perminov's `dimension`/`rank`, 2026-12-29: 22 files, 3 days) | `::warning` annotation per file + `TestImportPerminovSchemes.the_importer_decodes_the_dimension_rank_layout` |
+| `known/tensor` ternary records reachable by no channel (ZT ⟨4,8,12⟩=272, ⟨6,8,9⟩=296) | status.json-driven `tensorCandidates` + `TestImportPerminovSchemes.tensor_candidates_*` |
 | audit entries never expired → rows hidden after the index moved | `index_rank` on every entry, `FmmArtifactAudit` + `TestFmmArtifactAudit` |
 | exact verifier rejected denominators > 1024 → two bases "FAIL" every run | `TestExactVerifierLargeDenominators` |
 | re-stamp "succeeded" without writing (`updateFields` never clobbers) | `TestRestampContributedProvenance` |

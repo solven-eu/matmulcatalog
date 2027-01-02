@@ -128,7 +128,8 @@ public final class MaterialiseSubstitutionProjections {
 					if (pr <= 0 || pr >= eu.solven.matmul.recombination.Recombination.SotaResolver.UNKNOWN_RANK) {
 						continue;
 					}
-					if (hopeless(P, dn, dm, dp, pr, upper)) {
+					// free merges after the drop can win from a parent the margin alone calls hopeless
+					if (hopeless(P, dn, dm, dp, pr, upper + eu.solven.matmul.search.ProjectionMerge.slack(upper))) {
 						continue;
 					}
 					Optional<Parent> parent = parentCache.computeIfAbsent(P[0] + "x" + P[1] + "x" + P[2],
@@ -150,8 +151,12 @@ public final class MaterialiseSubstitutionProjections {
 							node = new Lineage.SubstProject(node, axis, idx);
 							how.append(" ⊖").append("nmp".charAt(axis)).append(idx).append("→").append(cur.r);
 						}
-						if (cur.r < upper && (best == null || cur.r < best.alg().r)) {
-							best = new Win(t, upper == Long.MAX_VALUE ? -1 : (int) upper, cur, node, how.toString());
+						// price after the free merges the drop exposes (ProjectionMerge; exact, recorded as MergeShared)
+						eu.solven.matmul.search.ProjectionMerge.Merged mg = eu.solven.matmul.search.ProjectionMerge
+								.after(cur, node, eu.solven.matmul.algebra.Field.Q);
+						if (mg.saved() > 0) how.append(" merge-").append(mg.saved()).append("→").append(mg.alg().r);
+						if (mg.alg().r < upper && (best == null || mg.alg().r < best.alg().r)) {
+							best = new Win(t, upper == Long.MAX_VALUE ? -1 : (int) upper, mg.alg(), mg.tree(), how.toString());
 						}
 					}
 				}
@@ -252,11 +257,11 @@ public final class MaterialiseSubstitutionProjections {
 	 *  prove the disk artifact replays to the built scheme. */
 	static void persist(Win w, FieldAwareLookup lookup, LineageReplayer replayer) throws IOException {
 		NonCubicBilinearAlgorithm alg = w.alg();
-		// Verification: the sampled identity check (the documented big-shape path — the symbolic
+		// Verification: the sampled identity check, mod 31-bit primes (exact; the documented big-shape path — the symbolic
 		// expansion behind Verifier.isExactNonCubic is quadratic in the factor density and the
 		// substitution makes V dense: >6 min on one ⟨13,14,14⟩). The lemma is exact by construction
 		// and TestSubstitutionProjection proves it symbolically on small instances.
-		if (!Verifier.passesRandomMatmulSpotCheck(alg, 8, 1e-6)) {
+		if (!Verifier.passesRandomMatmulSpotCheckExact(alg, 8)) {
 			throw new IllegalStateException("substitution-projected scheme fails the spot check: " + w.how());
 		}
 		List<String> fields = fieldsOf(alg);
@@ -303,15 +308,6 @@ public final class MaterialiseSubstitutionProjections {
 	}
 
 	private static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
-		for (double[][] f : List.of(alg.denseU(), alg.denseV(), alg.denseW())) {
-			for (double[] row : f) {
-				for (double x : row) {
-					if (Math.abs(x - Math.rint(x)) > 1e-9) {
-						return false;
-					}
-				}
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 }

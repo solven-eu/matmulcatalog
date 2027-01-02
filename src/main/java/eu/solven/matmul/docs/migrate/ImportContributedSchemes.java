@@ -268,21 +268,7 @@ public final class ImportContributedSchemes {
 	}
 
 	static boolean allIntegers(NonCubicBilinearAlgorithm alg) {
-		// Exact coefficients decide: the double view within 1e-9 called 17 of Aviv Orly's rational schemes
-		// integer (a coefficient like 1 + 1/d for a large d rounds to 1.0), so they were pinned as class Z
-		// while their fields (ProvenFields, exact) said Q only (2026-12-31).
-		if (alg.u() instanceof eu.solven.matmul.SparseFactorMatrix u && alg.v() instanceof eu.solven.matmul.SparseFactorMatrix v
-				&& alg.w() instanceof eu.solven.matmul.SparseFactorMatrix w) {
-			return u.isIntegral() && v.isIntegral() && w.isIntegral();
-		}
-		for (double[][] f : new double[][][] { alg.denseU(), alg.denseV(), alg.denseW() }) {
-			for (double[] row : f) {
-				for (double v : row) {
-					if (Math.abs(v - Math.round(v)) > 1e-9) return false;
-				}
-			}
-		}
-		return true;
+		return alg.isIntegral(); // exact: never the double view under a tolerance (TestExactOnlyDecisions)
 	}
 
 	private static List<File> expand(List<Path> inputs) throws IOException {

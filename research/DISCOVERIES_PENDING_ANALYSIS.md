@@ -7,6 +7,58 @@ materialised scheme JSON), move it from here to its permanent home.
 
 ---
 
+## 2027-01-02 — snap and solve on the C-only schemes: Kaporin ⟨4,4,4⟩=48 has REAL points, no rational one found yet (OPEN)
+
+**Claim.** The catalog holds no R-only scheme and 3 C-only ones. None of them could be turned into a
+new exact Q scheme by snap and solve in a ~1.5 h attempt, but Kaporin's ⟨4,4,4⟩=48 family has real
+points (so R⟨4,4,4⟩=48 holds inside it), and it is **not** the DPS family.
+
+| C-only scheme | Q counterpart at the same rank | Outcome |
+| --- | --- | --- |
+| AlphaEvolve ⟨3,4,7⟩=63 | DPS 2025 (`3x4x7-r63-dumas_pernet_sedoglavic_2025`, Q/F3) | Historical only: DPS *is* its rationalisation by an isotropy action (identical rank profile, see below). A real-point homotopy from it stalled (residual 5e-3 at μ = 1e-3) and was stopped. |
+| AlphaEvolve ⟨4,4,4⟩=48 | DPS 2025 | Skipped: already rationalised by DPS. |
+| Kaporin 2024 ⟨4,4,4⟩=48 | DPS 2025 and Paprzycki 2026 are Q, but a **different** family | Real point found; rational point not found. |
+
+**Invariants (rank profile).** Multiset of `(rank U_r, rank V_r, rank W_r)` over the products, an
+isotropy invariant:
+- DPS ⟨4,4,4⟩=48 and AlphaEvolve ⟨4,4,4⟩=48: 32 × (1,1,1) + 16 × (2,2,2).
+- Kaporin ⟨4,4,4⟩=48 and its real point: 32 × (1,1,1) + 16 × (4,4,4). Not equivalent to DPS.
+- AlphaEvolve and DPS ⟨3,4,7⟩=63: the same profile (10·(1,1,1), 12·(1,2,1), 12·(1,3,1), 2·(1,4,1),
+  6·(2,1,2), 15·(2,2,2), 6·(2,3,2)), consistent with DPS's isotropy projection.
+
+**What worked.**
+1. Kaporin's file is numerical (residual 5.7e-12); Levenberg–Marquardt polishes it to 4.6e-16.
+2. Homotopy toward the reals (penalty μ‖Im z‖², μ = 1e-4 → 100): at μ = 0.1 it lands on a **real**
+   solution, residual 3.9e-16, max |Im| 1e-24, same rank profile. Fully dense (no zero coefficient).
+3. Local dimension at that point: Jacobian nullity **151** = 142 trivial (GL₄³ mod scalars: 46;
+   per-product rescaling: 96) + **9 genuine moduli**.
+
+**Where it got stuck.** Fixing coordinates one at a time to simple rationals (0, ±1/4, ±1/2, ±3/4),
+re-projecting after each, reaches an isolated point after 151 fixes, but the other 2,153
+coordinates are then algebraic, not rational (2,145 of them are not within 1e-10 of any fraction
+with denominator ≤ 64). Zeros first: only 46 coordinates could be driven to 0 before the next jump
+(0.34) failed. Reason: generic coordinates are not a rational parametrisation of the family, so the
+0-dimensional fibre has degree > 1. The trilinear trick (U, V rational ⇒ W by an exact linear solve,
+`SnapAndSolve.solveW`) only helps once U and V are both rational and on the variety.
+
+**Next ideas (not tried).**
+- Keep Kaporin's Z₃ cyclic symmetry through the homotopy (a third of the unknowns), then normalise
+  the 32 rank-one products with GL₄³ (rational gauge: four generic vectors to the standard basis).
+- Look for a rational point on the 9-dimensional moduli directly: choose the fixed set so that the
+  remaining unknowns enter linearly (fix V and W of a product block, solve U exactly, alternate).
+- Hensel/p-adic: a solution mod p on the same component (flip-graph search over F_p seeded with the
+  profile), lifted and rationally reconstructed.
+
+**Repro.** `research/snap-and-solve/` (Python, numpy + scipy): `run_kap.py`, then
+`snap.py kap_mu0.1.npy 0` and `snap_zero.py kap_mu0.1.npy 1 kapzero`. The exact last step and its
+tests: `eu.solven.matmul.search.SnapAndSolve`, `TestSnapAndSolve` (recovers DPS ⟨4,4,4⟩=48 exactly
+from a copy with 1e-10 noise on U and V; refuses a (U, V) no W completes).
+
+**Status.** OPEN. Nothing registered: a real point with algebraic coefficients is not an exact scheme
+(exact-only rule), and no rank changes.
+
+---
+
 ## 2027-01-01 — FMM-Lille gap census after schemes#38–#41 (+ open #39): 4 index rows left, none backed by a valid FMM artifact; ⟨4,18,21⟩ newly audited `index_only` (OPEN)
 
 **Claim.** Counted from scheme content (not the manifest) on schemes master `c2b7ac133` plus the files

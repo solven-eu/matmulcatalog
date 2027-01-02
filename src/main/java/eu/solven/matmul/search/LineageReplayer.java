@@ -101,16 +101,22 @@ public final class LineageReplayer {
 	private static final Pattern TA_SZ = Pattern.compile("TA_sz\\(n=(\\d+)\\)");
 
 	/**
-	 * Byte budget of {@link #STUB_CACHE}: an eighth of the heap, weighed by the retained bytes of the sparse factors
-	 * ({@link eu.solven.matmul.catalog.CompactScheme#approxBytes}): a cross-call cache of canonical path → replayed
-	 * scheme, whose entries differ in size by orders of magnitude. It used to weigh dense cells (a budget of
-	 * heap/32 cells), which a sparse scheme with a large shared denominator (a BigInteger per
-	 * non-zero, ~100 bytes) outweighs: at 33..40 the replay caches, the pin cache and the parse cache together held
-	 * ~10 GB of BigIntegers and every heavy shape of a sweep ran out of memory (2027-01-01).
+	 * Byte budget of {@link #STUB_CACHE}: an eighth of the heap (the pin, parse and cube caches share the rest),
+	 * weighed by the retained bytes of the sparse factors ({@link #weighBytes}, i.e.
+	 * {@link eu.solven.matmul.catalog.CompactScheme#approxBytes}): a cross-call cache of canonical path → replayed
+	 * scheme, whose entries differ in size by orders of magnitude.
+	 *
+	 * <p>Until 2027-01-01 it weighed dense cells (a budget of heap/32 cells, i.e. 8 bytes assumed per cell), which a
+	 * sparse exact rational scheme outweighs: a {@code BigInteger} per non-zero, ~80-100 bytes. Two runs hit it the same
+	 * day: at dims 33..40 the replay, pin and parse caches together held ~10 GB of BigIntegers and every heavy shape of a
+	 * sweep ran out of memory; and whole-catalog drivers over the dim-30+ serendipitous stubs (built on He / Sidebottom
+	 * rational pins) filled 4 GB and 6 GB heaps alike after ~1,600 files ({@code RecordBudGroupings}). Guard:
+	 * {@code TestStubCacheWeight}. The caches also use a single segment (see {@link #STUB_CACHE}).</p>
 	 */
 	static final long STUB_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 8);
 
-	private static int weighBytes(Path k, NonCubicBilinearAlgorithm a) {
+	/** A cached replay's weight: its estimated retained bytes (sparse exact storage, or 8 per dense cell). */
+	static int weighBytes(Path k, NonCubicBilinearAlgorithm a) {
 		return (int) Math.min(Integer.MAX_VALUE, eu.solven.matmul.catalog.CompactScheme.approxBytes(a));
 	}
 
@@ -125,14 +131,20 @@ public final class LineageReplayer {
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.maximumWeight(STUB_CACHE_BYTE_BUDGET)
 					.weigher(LineageReplayer::weighBytes)
-					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
+					// One segment: Guava splits the weight budget evenly across segments and never keeps an entry
+					// heavier than its segment's share, so with one segment per core a dim-22+ replay (hundreds of
+					// MB) was evicted on insert and rebuilt by every stub standing on it (as UpstreamPin.DECODED).
+					.concurrencyLevel(1)
 					.build();
 	/** {@link #STUB_CACHE} for {@link #replayRecordingLegacy} replays. */
 	private static final com.google.common.cache.Cache<Path, NonCubicBilinearAlgorithm> LEGACY_STUB_CACHE =
 			com.google.common.cache.CacheBuilder.newBuilder()
 					.maximumWeight(STUB_CACHE_BYTE_BUDGET / 2)
 					.weigher(LineageReplayer::weighBytes)
-					.concurrencyLevel(Math.max(1, Runtime.getRuntime().availableProcessors()))
+					// One segment: Guava splits the weight budget evenly across segments and never keeps an entry
+					// heavier than its segment's share, so with one segment per core a dim-22+ replay (hundreds of
+					// MB) was evicted on insert and rebuilt by every stub standing on it (as UpstreamPin.DECODED).
+					.concurrencyLevel(1)
 					.build();
 
 	/**

@@ -39,10 +39,7 @@ public class TestMapleSchemeParser {
 	public void fmm_lille_scheme_computes_matmul() throws Exception {
 		assertThat(RAW).exists();
 		NonCubicBilinearAlgorithm alg = MapleSchemeParser.parseRawFmmLille(RAW, 17, 17, 17);
-		// epsilon scaled relative to dimensions and rank — Q-rational coefs with
-		// 1/8 denominators only contribute trivial rounding, so a tight bound works.
-		double eps = 1e-6 * Math.sqrt(alg.n * alg.p) * Math.sqrt(alg.r);
-		assertThat(Verifier.passesRandomMatmulSpotCheck(alg, 5, eps))
+		assertThat(Verifier.passesRandomMatmulSpotCheckExact(alg, 5))
 				.as("FMM-Lille ⟨17,17,17⟩ raw.mpl scheme must compute matrix multiplication")
 				.isTrue();
 	}
@@ -81,8 +78,7 @@ public class TestMapleSchemeParser {
 		assertThat(alg.m).isEqualTo(17);
 		assertThat(alg.p).isEqualTo(17);
 		assertThat(alg.r).isEqualTo(2945);
-		double eps = 1e-6 * Math.sqrt(alg.n * alg.p) * Math.sqrt(alg.r);
-		assertThat(Verifier.passesRandomMatmulSpotCheck(alg, 5, eps))
+		assertThat(Verifier.passesRandomMatmulSpotCheckExact(alg, 5))
 				.as("FMM-Lille catalog JSON must round-trip to a correct ⟨17,17,17⟩ scheme")
 				.isTrue();
 	}

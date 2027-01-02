@@ -260,7 +260,10 @@ canonical user-facing version is the "Fields covered" legend in the SPA
 - **Sweeps default to `--field=Q`** (user requirement). All char-0 NC
   search/sweep/gap-closing work runs over `Q` — the FMM/Perminov digest
   scope; a `Q` lookup admits Z+Q ingredients. R and Q are often the same
-  in practice (the catalog holds ~1 R-only scheme), but `Q` is required
+  in practice (2027-01: the catalog holds no R-only scheme and 3 C-only
+  ones — AlphaEvolve ⟨4,4,4⟩=48 and ⟨3,4,7⟩=63, Kaporin ⟨4,4,4⟩=48 — each
+  with a Q scheme at the same rank; turning a numerical or complex scheme
+  into an exact Q one: `search.SnapAndSolve`), but `Q` is required
   by default. Pass `R` only when R-only ingredients are deliberately
   wanted — and treat an R-only *derived* stub (a composition of Q/Z
   atoms stamped `["R","C"]`, e.g. `17x19x20-r3780`) as field drift to
@@ -427,6 +430,18 @@ Canonical examples (all from real silent regressions in this repo):
   exact now; any new lineage op must compose in `Rational`. Guards:
   `TestSubstitutionProjection.drop_is_exact_on_rational_coefficients` +
   `ScanStubHashDrift`'s `numerical` column (run with `-Dmatmul.replay.cache=`).
+
+- **Exact-only decisions (2027-01-02).** A floating-point result never decides anything the catalog records:
+  accepting or rejecting a scheme, stamping a field (Z vs Q, F2/F3, ZT), calling a coefficient an integer, rank,
+  hash. Not even as a first check — a floating-point rejection is untrustworthy (the valid Z⟨22,24,26⟩, integers up
+  to 3.8·10⁵³, was rejected on every pass, #150) and the exact check mod a prime costs the same. Integer tests read
+  the exact coefficients (`NonCubicBilinearAlgorithm.isIntegral`, never `denseU()` + a tolerance: `1 + 1/d` rounds to
+  `1.0`, which pinned 17 of Aviv Orly's Q schemes as Z); validity is `Verifier.passesRandomMatmulSpotCheck` (exact
+  residues; only a scheme with non-rational coefficients falls back to the labelled `…Numerical` check),
+  `isExactNonCubic`, `isExactNonBilinear`, `spotCheckFailuresOverFields`; a plain double becomes a rational through
+  `Rational.ofDouble` only. Floating point stays in numerical searches (gated exactly before a write), R/C-only
+  schemes and displays. Guard: `TestExactOnlyDecisions` (every tolerance comparison or numerical check outside
+  `docs.explore` sits in an allowlisted file, with the reason it cannot reach a catalog write).
 
 **Two registries must never be able to contradict each other in silence.** When
 you add a source of truth (a bounds file, a curated list, a formula helper),
@@ -648,6 +663,17 @@ Don't waste cycles speculatively scraping when the user can paste a
 local path. Don't assume a paper isn't behind a paywall without trying.
 Don't commit downloaded PDFs to the repo unless the user explicitly OKs
 it (most are copyrighted).
+
+## Pull requests: draft until ready to merge
+
+A pull request that is not ready to merge is a **draft** (`gh pr create --draft`,
+or `gh pr ready N --undo`). That covers a PR still being pushed to (a sweep or an agent
+still adding stubs), one waiting on another PR, and one whose checks are not done.
+Never signal "not ready" only in the title or body ("in progress", "do not merge
+yet"): the user merges PRs that are not drafts. Mark it ready (`gh pr ready N`) only
+once its content is final and checked. Brief every agent that opens PRs with this rule.
+(Origin, 2027-01-02: schemes#52 was open, not a draft, with "(in progress)" in its
+title while stubs were still being added; #152 said "Do not merge yet" in its body.)
 
 ## Don't bypass safety in git operations
 

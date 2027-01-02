@@ -65,7 +65,7 @@ public class TestMapleLRPParserDebug {
 
 			try {
 				NonCubicBilinearAlgorithm alg = new NonCubicBilinearAlgorithm(n, m, p, U, V, W);
-				boolean ok = Verifier.passesRandomMatmulSpotCheck(alg, 2, 1e-6);
+				boolean ok = Verifier.passesRandomMatmulSpotCheckNumerical(alg, 2, 1e-6);
 				double resid = computeApproxResidual(alg);
 				System.out.printf("conv uCol=%s vCol=%s wCol=%s : numeric_ok=%s residual~%.3f%n",
 						uCol, vCol, wCol, ok, resid);
