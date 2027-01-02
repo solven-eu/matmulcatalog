@@ -649,6 +649,17 @@ local path. Don't assume a paper isn't behind a paywall without trying.
 Don't commit downloaded PDFs to the repo unless the user explicitly OKs
 it (most are copyrighted).
 
+## Pull requests: draft until ready to merge
+
+A pull request that is not ready to merge is a **draft** (`gh pr create --draft`,
+or `gh pr ready N --undo`). That covers a PR still being pushed to (a sweep or an agent
+still adding stubs), one waiting on another PR, and one whose checks are not done.
+Never signal "not ready" only in the title or body ("in progress", "do not merge
+yet"): the user merges PRs that are not drafts. Mark it ready (`gh pr ready N`) only
+once its content is final and checked. Brief every agent that opens PRs with this rule.
+(Origin, 2027-01-02: schemes#52 was open, not a draft, with "(in progress)" in its
+title while stubs were still being added; #152 said "Do not merge yet" in its body.)
+
 ## Don't bypass safety in git operations
 
 Never use `--no-verify` or skip GPG signing unless the user explicitly
