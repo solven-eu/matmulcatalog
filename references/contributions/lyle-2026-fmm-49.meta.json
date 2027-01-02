@@ -1,0 +1,10 @@
+{
+  "_comment": "Provenance for ImportContributedSchemes --meta=<this file> (UTF-8). Covers 51 verified non-commutative matrix multiplication schemes (49 global records + 2 pure-ternary ZT records) from github.com/waydelyle/fmm-49-tensor-records-and-obstructions release v1.0.1 (commit 13dc82f37386299fbb5157e73528dca8877eb3e3, Zenodo DOI 10.5281/zenodo.25771784, MIT License). Record and conversion instructions: references/contributions/lyle-2026-fmm-49.md.",
+  "note": "lyle_2026",
+  "source": "Lyle 2026",
+  "year": 2026,
+  "source_url": "https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions/releases/tag/v1.0.1",
+  "discovery": "TBD",
+  "discovery_note": "Wayde Lyle, Forty-Nine Exact Matrix Multiplication Tensor World Records, Two Pure-Ternary Records, and Cyclic Trace-Invariant and Mod-4 Obstruction Theorems (2026), release v1.0.1 (commit 13dc82f37386299fbb5157e73528dca8877eb3e3), https://github.com/waydelyle/fmm-49-tensor-records-and-obstructions/releases/tag/v1.0.1, Zenodo DOI https://doi.org/10.5281/zenodo.25771784 (Concept DOI https://doi.org/10.5281/zenodo.25771783), MIT License. All 51 schemes (49 global all-field records across dims <= 32 plus 2 pure-ternary ZT records: 3x14x15:462 ZT and 6x15x15:867 ZT) strictly improve live solven-eu/matmulcatalog master (3fdc31a) on their claimed fields, saving -699 multiplications vs live Q across the 49 global records (-701 incl. 3x14x15:462 ZT) and -7 vs live ZT across the 2 ZT records. Verified across all 499,664,263 scalar Brent equations with 0 mismatches in exact 128-bit LCM-cleared integer arithmetic. Stamped discovery: TBD pending maintainer audit.",
+  "notes": "Converted from upstream release v1.0.1 JSON (format, rank, convention, U, V, W) to MatMulCatalog SchemeIO sparse format (n, m, u_sparse, v_sparse, w_sparse, col-major W) via tools/import_lyle_2026_fmm49.py with zero coefficient changes (3 files with convention='direct' have W transposed to Perminov/SchemeIO col-major C^T). MIT License: credit Wayde Lyle. Record: references/contributions/lyle-2026-fmm-49.md."
+}
