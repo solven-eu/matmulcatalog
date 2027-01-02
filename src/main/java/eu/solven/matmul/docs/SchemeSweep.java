@@ -857,8 +857,10 @@ public final class SchemeSweep {
 		String shape = String.format("⟨%d,%d,%d⟩", n, m, p);
 		int catalogRank = catalogBaseline(lookup, n, m, p);
 		try {
-			Optional<RecursiveMaterialiser.Result> r = withOomRetry(shape, () -> mat.materialise(n, m, p),
-					SchemeSweep::releaseMemoryCaches);
+			Optional<RecursiveMaterialiser.Result> r = withOomRetry(shape, () -> mat.materialise(n, m, p), () -> {
+				releaseMemoryCaches();
+				mat.releaseInstanceCaches();
+			});
 			if (r.isEmpty()) {
 				results.incrementAndGet(3);
 			} else {

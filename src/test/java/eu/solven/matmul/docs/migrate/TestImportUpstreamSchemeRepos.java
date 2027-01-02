@@ -338,4 +338,11 @@ public class TestImportUpstreamSchemeRepos {
 		assertThat(cr.parse("schemes/ties/5x5x5_rank93.json", null)).isPresent();
 		assertThat(cr.parse("third_party/perminov/2x3x15_m75_85d2_ZT.json", null)).isEmpty();
 	}
+
+	/** The sync's default band follows the coverage cap: at 32 it skipped 213 published shapes above 32. */
+	@Test
+	public void default_max_dim_is_the_catalog_coverage_cap() {
+		assertThat(ImportUpstreamSchemeRepos.DEFAULT_MAX_DIM)
+				.isEqualTo(eu.solven.matmul.catalog.CatalogLimits.CATALOG_MAX_DIM).isEqualTo(64);
+	}
 }

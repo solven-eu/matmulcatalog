@@ -107,6 +107,13 @@ public final class ImportUpstreamSchemeRepos {
 		return "-Xmx " + (Runtime.getRuntime().maxMemory() >> 20) + " MB";
 	}
 
+	/**
+	 * Default {@code --max-dim}: the catalog's coverage cap, not the FMM range. At 32 (until 2027-01-01) the
+	 * 3-hourly sync skipped every published scheme above 32 in silence: 213 shapes of max dim 33-64 that an
+	 * outside repository publishes (Cloudroom's compxed, Shukla) and we held nothing for.
+	 */
+	static final int DEFAULT_MAX_DIM = eu.solven.matmul.catalog.CatalogLimits.CATALOG_MAX_DIM;
+
 	/** The ledger reason of a file that ran this JVM out of memory. */
 	static String outOfMemoryReason() {
 		return "out of memory with " + heapDescription() + ": retry with --retry-refused on a bigger heap";
@@ -114,7 +121,7 @@ public final class ImportUpstreamSchemeRepos {
 
 	public static void main(String[] args) throws Exception {
 		int minDim = intArg(args, "--min-dim", 2);
-		int maxDim = intArg(args, "--max-dim", eu.solven.matmul.catalog.CatalogLimits.CATALOG_MAX_DIM);
+		int maxDim = intArg(args, "--max-dim", DEFAULT_MAX_DIM);
 		int limit = intArg(args, "--limit", 0);
 		boolean dryRun = List.of(args).contains("--dry-run");
 		// Above a repository's explicit-import cap: pin (commit + sha256) instead of committing

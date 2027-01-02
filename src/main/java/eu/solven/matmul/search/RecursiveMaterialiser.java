@@ -271,15 +271,32 @@ public final class RecursiveMaterialiser {
 	 *  oriented/replayed hash — see {@link #durableLeafRef}. */
 	private record ParentHit(NonCubicBilinearAlgorithm alg, Path path) {}
 
-	private final Map<String, ParentHit> parentCache =
-			java.util.Collections.synchronizedMap(
-					new java.util.LinkedHashMap<String, ParentHit>(64, 0.75f, true) {
-						@Override
-						protected boolean removeEldestEntry(
-								Map.Entry<String, ParentHit> eldest) {
-							return size() > PARENT_CACHE_MAX;
-						}
-					});
+	/**
+	 * Byte budget of one materialiser's {@link #parentCache}: a sixteenth of the heap. The cache used to be
+	 * bounded by count only (48): above dim 32 every child is a stub resolved here, each replay hundreds of MB
+	 * (rational factors), and a 4-thread 41..48 sweep's four caches held most of a 10 GB heap, beyond the reach
+	 * of the caches an OutOfMemoryError releases: 441 shapes failed in an hour (2027-01-02). Small entries
+	 * weigh at least budget/48, so the count bound still holds for them.
+	 */
+	static final long PARENT_CACHE_BYTE_BUDGET = Math.max(64L << 20, Runtime.getRuntime().maxMemory() / 16);
+
+	private final com.google.common.cache.Cache<String, ParentHit> parentCache =
+			com.google.common.cache.CacheBuilder.newBuilder()
+					.maximumWeight(PARENT_CACHE_BYTE_BUDGET)
+					.weigher((String k, ParentHit h) -> (int) Math.min(Integer.MAX_VALUE, Math.max(
+							PARENT_CACHE_BYTE_BUDGET / PARENT_CACHE_MAX,
+							eu.solven.matmul.catalog.CompactScheme.approxBytes(h.alg()))))
+					.build();
+
+	/**
+	 * Drop this materialiser's in-memory schemes (resolved parents, this run's memo): what a sweep releases,
+	 * with the static caches, to recover from an OutOfMemoryError. Everything is rebuilt on demand.
+	 */
+	public void releaseInstanceCaches() {
+		parentCache.invalidateAll();
+		derived.clear();
+		derivedLineage.clear();
+	}
 
 	public RecursiveMaterialiser(FieldAwareLookup diskLookup,
 			List<BlockSplitSearch.NamedBase> pool,
@@ -1510,7 +1527,7 @@ public final class RecursiveMaterialiser {
 	 *  stamped hash (always resolvable) instead of the in-memory oriented hash. */
 	private ParentHit resolveParentHit(int N, int M, int P) {
 		String key = N + "x" + M + "x" + P;
-		ParentHit cached = parentCache.get(key);
+		ParentHit cached = parentCache.getIfPresent(key);
 		if (cached != null) return cached;
 		ParentHit resolved = resolveParentUncached(N, M, P);
 		if (resolved != null) parentCache.put(key, resolved);
@@ -1635,7 +1652,7 @@ public final class RecursiveMaterialiser {
 	/** Drop every orientation of {@code ⟨n,m,p⟩} from the projection-parent cache. */
 	private void invalidateParentCache(int n, int m, int p) {
 		int[][] perms = { { n, m, p }, { n, p, m }, { m, n, p }, { m, p, n }, { p, n, m }, { p, m, n } };
-		for (int[] q : perms) parentCache.remove(q[0] + "x" + q[1] + "x" + q[2]);
+		for (int[] q : perms) parentCache.invalidate(q[0] + "x" + q[1] + "x" + q[2]);
 	}
 
 	/** Standalone plain-Kronecker probe: the cheapest {@code ⟨n1,m1,p1⟩⊗⟨n2,m2,p2⟩}
