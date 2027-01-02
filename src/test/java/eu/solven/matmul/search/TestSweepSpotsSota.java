@@ -286,6 +286,21 @@ public class TestSweepSpotsSota {
 	}
 
 	/**
+	 * The 2027-01 projection sweep at max dims 25–32 (projections priced after their free merges, then a
+	 * concat/Kron cascade to a fixpoint): Z⟨31,31,31⟩ 16682 → 16026, Q⟨24,28,29⟩ 9959 → 9883 and
+	 * F₃⟨17,28,32⟩ 8466 → 8384 (an F₃-only stub, merged mod 3). Each is a merged projection of a larger
+	 * held parent that the default closure does not re-derive. Bounds, ≤.
+	 */
+	@Test
+	public void retains_projection_25_32_wins() {
+		assertThat(new FieldAwareLookup("Z").findRank(31, 31, 31)).as("Z⟨31,31,31⟩ merged projection")
+				.isLessThanOrEqualTo(16026);
+		assertThat(lookup.findRank(24, 28, 29)).as("Q⟨24,28,29⟩ merged projection").isLessThanOrEqualTo(9883);
+		assertThat(new FieldAwareLookup("F3").findRank(17, 28, 32)).as("F3⟨17,28,32⟩ projection merged mod 3")
+				.isLessThanOrEqualTo(8384);
+	}
+
+	/**
 	 * Disk-presence guards for the fmm-gap 2026-07-07 dim-7-outer-base wins
 	 * (`Recombination(base=⟨3,4,7⟩:63 DPS, deficient block)`). The default pool
 	 * caps non-cubic bases at maxBaseDim=5, so the COMPUTE pipeline cannot
