@@ -131,12 +131,23 @@ class TestFindByHashReadsStampsFirst {
 		NonCubicBilinearAlgorithm s = NonCubicBilinearAlgorithm.naive(2, 2, 2);
 		eu.solven.matmul.Rational big = new eu.solven.matmul.Rational(java.math.BigInteger.TEN.pow(30),
 				java.math.BigInteger.valueOf(3));
+		// Distinct numerators: since 82e06fb equal numerators share one instance, so only distinct values
+		// each cost a BigInteger (the shared case is pinned below).
 		eu.solven.matmul.Rational[][] u = grid(s.u()), v = grid(s.v()), w = grid(s.w());
-		for (int k = 0; k < s.r; k++) for (int i = 0; i < u.length; i++) if (!u[i][k].isZero()) u[i][k] = big;
+		int distinct = 0;
+		for (int k = 0; k < s.r; k++)
+			for (int i = 0; i < u.length; i++)
+				if (!u[i][k].isZero()) u[i][k] = big.add(eu.solven.matmul.Rational.of(distinct++));
 		NonCubicBilinearAlgorithm exact = NonCubicBilinearAlgorithm.fromExactDense(2, 2, 2, u, v, w);
 		assertThat(((eu.solven.matmul.SparseFactorMatrix) exact.u()).isBig()).isTrue();
-		long nnz = exact.u().nonZeros() + exact.v().nonZeros() + exact.w().nonZeros();
-		assertThat(CompactScheme.of(exact).byteSize()).as("a BigInteger per non-zero, not 12 bytes")
-				.isGreaterThan(30L * nnz);
+		assertThat(((eu.solven.matmul.SparseFactorMatrix) exact.u()).estimatedBytes())
+				.as("a BigInteger per distinct non-zero numerator, not 4 bytes").isGreaterThan(56L * distinct);
+
+		// Equal numerators share one instance: the estimate counts it once.
+		eu.solven.matmul.Rational[][] us = grid(s.u());
+		for (int k = 0; k < s.r; k++) for (int i = 0; i < us.length; i++) if (!us[i][k].isZero()) us[i][k] = big;
+		NonCubicBilinearAlgorithm shared = NonCubicBilinearAlgorithm.fromExactDense(2, 2, 2, us, v, w);
+		assertThat(((eu.solven.matmul.SparseFactorMatrix) shared.u()).estimatedBytes())
+				.as("one shared BigInteger").isLessThan(((eu.solven.matmul.SparseFactorMatrix) exact.u()).estimatedBytes());
 	}
 }

@@ -58,7 +58,16 @@ public class TestContentHashExact {
 		}
 		System.out.println("checked " + checked + " explicit files, moved " + moved.size() + ", skipped " + skip + ", references " + kinds);
 		moved.stream().limit(40).forEach(System.out::println);
-		assertThat(checked).isGreaterThan(1000);
+		// Not blind, without an absolute floor on explicit files: they shrink by design (copies become pins,
+		// derived schemes become stubs: 1,000+ in 2026-12, 965 on 2027-01-02 after schemes#51 pinned 56
+		// Perminov copies). The catalog as a whole only grows, and every explicit bilinear file must be read.
+		int files = checked + skip.values().stream().mapToInt(Integer::intValue).sum();
+		int unreadable = skip.entrySet().stream().filter(e -> e.getKey().startsWith("unreadable"))
+				.mapToInt(java.util.Map.Entry::getValue).sum();
+		assertThat(files).as("the walk found the catalog (stubs + explicit files)").isGreaterThan(30_000);
+		assertThat(checked).as("explicit bilinear files re-hashed").isPositive();
+		assertThat(unreadable).as("explicit files the reader could not decode, vs re-hashed")
+				.isLessThanOrEqualTo(checked / 20);
 		assertThat(moved).isEmpty();
 	}
 
