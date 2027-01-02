@@ -313,6 +313,58 @@
       "format": [4, 6, 48],
       "max_dim": 48,
       "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 853,
+      "additions": 53866,
+      "mergeable_products": 1,
+      "projection_margin": 90,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "4x6x49 ∖[||46]",
+      "file": "derived/section48/4x6x48-r853-derived-e50be26.json",
+      "hash7": "e50be26",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "used_as_base": {"by_projection": 1, "total": 1}
+    },
+    {
+      "format": [5, 6, 48],
+      "max_dim": 48,
+      "fields": [
+        "F2",
+        "F3",
+        "Z",
+        "Q",
+        "R",
+        "C"
+      ],
+      "zt": true,
+      "rank": 1050,
+      "additions": 13221,
+      "mergeable_products": 18,
+      "projection_margin": 115,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "5x7x48 ∖[|6|]",
+      "file": "derived/section48/5x6x48-r1050-derived-8071b04.json",
+      "hash7": "8071b04",
+      "explicitable": true
+    },
+    {
+      "format": [4, 6, 48],
+      "max_dim": 48,
+      "fields": [
         "F2",
         "F3",
         "Z",
@@ -423,7 +475,7 @@
       "file": "known/section48/5x7x48-r1104-paprzycki_2026-1675c59.json",
       "hash7": "1675c59",
       "explicitable": true,
-      "used_as_base": {"by_projection": 1, "total": 1}
+      "used_as_base": {"by_projection": 3, "total": 3}
     }
   ]
 }

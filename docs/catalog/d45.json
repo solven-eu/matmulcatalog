@@ -2,6 +2,58 @@
   "max_dim": 45,
   "schemes": [
     {
+      "format": [15, 17, 45],
+      "max_dim": 45,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 6702,
+      "additions": 434469,
+      "mergeable_products": 23,
+      "projection_margin": 176,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "16x17x45 ∖[12||]",
+      "file": "derived/section45/15x17x45-r6702-derived-506ba5e.json",
+      "hash7": "506ba5e",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
+      "format": [16, 16, 45],
+      "max_dim": 45,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 6684,
+      "additions": 431009,
+      "mergeable_products": 21,
+      "projection_margin": 156,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "16x17x45 ∖[|16|]",
+      "file": "derived/section45/16x16x45-r6684-derived-81b9770.json",
+      "hash7": "81b9770",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
       "format": [2, 6, 45],
       "max_dim": 45,
       "fields": [
@@ -285,6 +337,33 @@
       "explicitable": true
     },
     {
+      "format": [4, 6, 45],
+      "max_dim": 45,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 812,
+      "additions": 48471,
+      "mergeable_products": 1,
+      "projection_margin": 84,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "4x6x46 ∖[||40]",
+      "file": "derived/section45/4x6x45-r812-derived-4d10250.json",
+      "hash7": "4d10250",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true,
+      "used_as_base": {"by_projection": 1, "total": 1}
+    },
+    {
       "format": [5, 5, 45],
       "max_dim": 45,
       "fields": [
@@ -413,7 +492,8 @@
         "F3",
         "Z"
       ],
-      "explicitable": true
+      "explicitable": true,
+      "used_as_base": {"by_projection": 3, "total": 3}
     },
     {
       "format": [4, 6, 45],
@@ -472,7 +552,7 @@
         "Z"
       ],
       "explicitable": true,
-      "used_as_base": {"by_projection": 1, "total": 1}
+      "used_as_base": {"by_projection": 2, "total": 2}
     },
     {
       "format": [4, 7, 45],

@@ -283,6 +283,32 @@
       "explicitable": true
     },
     {
+      "format": [4, 6, 43],
+      "max_dim": 43,
+      "fields": [
+        "Q",
+        "R",
+        "C"
+      ],
+      "rank": 782,
+      "additions": 45392,
+      "mergeable_products": 1,
+      "projection_margin": 80,
+      "source": "unknown",
+      "verified": true,
+      "atom": false,
+      "complex": false,
+      "lineage_compact": "4x6x44 ∖[||33]",
+      "file": "derived/section43/4x6x43-r782-derived-4ca1162.json",
+      "hash7": "4ca1162",
+      "fields_not": [
+        "F2",
+        "F3",
+        "Z"
+      ],
+      "explicitable": true
+    },
+    {
       "format": [5, 5, 43],
       "max_dim": 43,
       "fields": [
@@ -454,9 +480,9 @@
       "verified": true,
       "atom": false,
       "complex": false,
-      "lineage_compact": "7x8x43 ∖[|7|]",
-      "file": "derived/section43/7x7x43-r1490-derived-cdd774b.json",
-      "hash7": "cdd774b",
+      "lineage_compact": "7x8x43^ABC->BAC ∖[7||]",
+      "file": "derived/section43/7x7x43-r1490-derived-0f9f45d.json",
+      "hash7": "0f9f45d",
       "fields_not": [
         "F2",
         "F3",
@@ -520,7 +546,8 @@
         "F3",
         "Z"
       ],
-      "explicitable": true
+      "explicitable": true,
+      "used_as_base": {"by_projection": 1, "total": 1}
     },
     {
       "format": [4, 7, 43],
@@ -664,7 +691,7 @@
         "Z"
       ],
       "explicitable": true,
-      "used_as_base": {"by_projection": 3, "total": 3}
+      "used_as_base": {"by_projection": 4, "total": 4}
     },
     {
       "format": [7, 8, 43],
